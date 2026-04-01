@@ -1,0 +1,135 @@
+T10E0 000:183.449   SEGGER J-Link V7.82 Log File
+T10E0 000:183.588   DLL Compiled: Oct 13 2022 13:32:51
+T10E0 000:183.598   Logging started @ 2025-04-02 13:46
+T10E0 000:183.607 - 183.612ms
+T10E0 000:183.621 JLINK_SetWarnOutHandler(...)
+T10E0 000:183.631 - 0.015ms
+T10E0 000:183.641 JLINK_OpenEx(...)
+T10E0 000:186.001   Firmware: J-Link Pro V4 V12 PLUS Aug compiled 22 2024 12:34:52 
+T10E0 000:186.228   Firmware: J-Link Pro V4 V12 PLUS Aug compiled 22 2024 12:34:52 
+T10E0 000:186.395   Decompressing FW timestamp took 132 us
+T10E0 000:187.779   Hardware: V12.00
+T10E0 000:187.798   S/N: 601022439
+T10E0 000:187.808   OEM: SEGGER
+T10E0 000:187.818   Feature(s): FlashBP, GDB, JFlash, FlashDL, RDI
+T10E0 000:188.436   USB speed mode: High speed (480 MBit/s)
+T10E0 000:188.611   TELNET listener socket opened on port 19021
+T10E0 000:188.701   WEBSRV WEBSRV_Init(): Starting webserver thread(s)
+T10E0 000:188.797   WEBSRV Webserver running on local port 19080
+T10E0 000:195.617 - 12.001ms returns "O.K."
+T10E0 000:195.663 JLINK_GetEmuCaps()
+T10E0 000:195.671 - 0.010ms returns 0xB9FF7BBF
+T10E0 000:195.680 JLINK_TIF_GetAvailable(...)
+T10E0 000:195.878 - 0.202ms
+T10E0 000:195.888 JLINK_SetErrorOutHandler(...)
+T10E0 000:195.894 - 0.009ms
+T10E0 000:195.915 JLINK_ExecCommand("ProjectFile = "E:\COD\Mine\2025_COD_Balance\CHASSMIS\cod-h7-template-main\MDK-ARM\JLinkSettings.ini"", ...). 
+T10E0 000:203.923   Device "ARM7" selected.
+T10E0 000:204.177 - 8.269ms returns 0x00
+T10E0 000:204.200 JLINK_ExecCommand("Device = STM32H723VGTx", ...). 
+T10E0 000:204.833   Flash bank @ 0x90000000: SFL: Parsing sectorization info from ELF file
+T10E0 000:204.851     FlashDevice.SectorInfo[0]: .SectorSize = 0x00010000, .SectorStartAddr = 0x00000000
+T10E0 000:204.865   OFL: Init() N/A
+T10E0 000:204.875   OFL: UnInit() N/A
+T10E0 000:204.884   OFL: EraseSector() N/A
+T10E0 000:204.893   OFL: ProgramPage() N/A
+T10E0 000:204.902   OFL: EraseChip() N/A
+T10E0 000:204.911   OFL: BlankCheck() N/A
+T10E0 000:204.920   OFL: Verify() N/A
+T10E0 000:204.933   OFL: SEGGER_FL_Erase() present @ offset 0x000004E1
+T10E0 000:204.943   OFL: SEGGER_FL_Program() present @ offset 0x000004BD
+T10E0 000:204.952   OFL: SEGGER_FL_Read() N/A
+T10E0 000:204.962   OFL: SEGGER_OPEN_Read() N/A
+T10E0 000:204.971   OFL: SEGGER_FL_CalcCRC() present @ offset 0x00000511
+T10E0 000:204.980   OFL: SEGGER_FL_Start() present @ offset 0x00000529
+T10E0 000:204.989   OFL: SEGGER_FL_GetFlashInfo() present @ offset 0x00000215
+T10E0 000:204.999   OFL: SEGGER_FL_Verify() N/A
+T10E0 000:205.009   OFL: SEGGER_FL_CheckBlank() present @ offset 0x000004FD
+T10E0 000:205.018   OFL: SEGGER_FL_Prepare() present @ offset 0x00000335
+T10E0 000:205.027   OFL: SEGGER_FL_Restore() present @ offset 0x00000459
+T10E0 000:205.037   OFL: SEGGER_FL_EraseChip() N/A
+T10E0 000:208.450   Device "STM32H723VG" selected.
+T10E0 000:208.870 - 4.673ms returns 0x00
+T10E0 000:208.891 JLINK_ExecCommand("DisableConnectionTimeout", ...). 
+T10E0 000:208.901 - 0.004ms returns 0x01
+T10E0 000:208.909 JLINK_GetHardwareVersion()
+T10E0 000:208.916 - 0.010ms returns 120000
+T10E0 000:208.926 JLINK_GetDLLVersion()
+T10E0 000:208.932 - 0.009ms returns 78200
+T10E0 000:208.939 JLINK_GetOEMString(...)
+T10E0 000:208.946 JLINK_GetFirmwareString(...)
+T10E0 000:208.953 - 0.009ms
+T10E0 000:208.966 JLINK_GetDLLVersion()
+T10E0 000:208.974 - 0.011ms returns 78200
+T10E0 000:208.981 JLINK_GetCompileDateTime()
+T10E0 000:208.987 - 0.009ms
+T10E0 000:208.995 JLINK_GetFirmwareString(...)
+T10E0 000:209.001 - 0.008ms
+T10E0 000:209.008 JLINK_GetHardwareVersion()
+T10E0 000:209.014 - 0.008ms returns 120000
+T10E0 000:209.021 JLINK_GetSN()
+T10E0 000:209.028 - 0.009ms returns 601022439
+T10E0 000:209.035 JLINK_GetOEMString(...)
+T10E0 000:209.043 JLINK_TIF_Select(JLINKARM_TIF_SWD)
+T10E0 000:209.837 - 0.807ms returns 0x00
+T10E0 000:209.857 JLINK_HasError()
+T10E0 000:209.871 JLINK_SetSpeed(5000)
+T10E0 000:210.012 - 0.153ms
+T10E0 000:210.762 JLINK_HasError()
+T10E0 000:210.779 JLINK_SetResetType(JLINKARM_RESET_TYPE_NORMAL)
+T10E0 000:210.786 - 0.063ms returns JLINKARM_RESET_TYPE_NORMAL
+T10E0 000:210.849 JLINK_Reset()
+T10E0 000:211.064   ConfigTargetSettings() start
+T10E0 000:211.075    J-Link Script File: Executing ConfigTargetSettings()
+T10E0 000:211.093   ConfigTargetSettings() end
+T10E0 000:314.473   Failed to attach to CPU. Trying connect under reset.
+T10E0 000:939.944   STM32 (connect): Can not attach to CPU. Trying connect under reset.
+T10E0 001:095.820   
+  ***** Error: 
+T10E0 001:095.897   STM32: Connecting to CPU via connect under reset failed.
+T10E0 001:238.919   ConfigTargetSettings() start
+T10E0 001:238.952    J-Link Script File: Executing ConfigTargetSettings()
+T10E0 001:238.965   ConfigTargetSettings() end
+T10E0 001:343.046   STM32 (connect): Can not attach to CPU. Trying connect under reset.
+T10E0 001:500.631   
+  ***** Error: 
+T10E0 001:500.714   STM32: Connecting to CPU via connect under reset failed.
+T10E0 001:551.601 - 1340.774ms
+T10E0 001:551.643 JLINK_GetId()
+T10E0 001:551.913   ConfigTargetSettings() start
+T10E0 001:551.933    J-Link Script File: Executing ConfigTargetSettings()
+T10E0 001:551.946   ConfigTargetSettings() end
+T10E0 001:658.762   STM32 (connect): Can not attach to CPU. Trying connect under reset.
+T10E0 001:813.910   
+  ***** Error: 
+T10E0 001:813.972   STM32: Connecting to CPU via connect under reset failed.
+T10E0 001:956.967   ConfigTargetSettings() start
+T10E0 001:957.024    J-Link Script File: Executing ConfigTargetSettings()
+T10E0 001:957.050   ConfigTargetSettings() end
+T10E0 002:063.695   STM32 (connect): Can not attach to CPU. Trying connect under reset.
+T10E0 002:218.733   
+  ***** Error: 
+T10E0 002:218.797   STM32: Connecting to CPU via connect under reset failed.
+T10E0 002:269.174 - 717.574ms returns 0x00000000
+T10E0 002:270.216 JLINK_GetId()
+T10E0 002:270.442   ConfigTargetSettings() start
+T10E0 002:270.470    J-Link Script File: Executing ConfigTargetSettings()
+T10E0 002:270.491   ConfigTargetSettings() end
+T10E0 002:375.229   STM32 (connect): Can not attach to CPU. Trying connect under reset.
+T10E0 002:529.883   
+  ***** Error: 
+T10E0 002:529.954   STM32: Connecting to CPU via connect under reset failed.
+T10E0 002:672.859   ConfigTargetSettings() start
+T10E0 002:672.897    J-Link Script File: Executing ConfigTargetSettings()
+T10E0 002:672.911   ConfigTargetSettings() end
+T10E0 002:777.019   STM32 (connect): Can not attach to CPU. Trying connect under reset.
+T10E0 002:933.222   
+  ***** Error: 
+T10E0 002:933.284   STM32: Connecting to CPU via connect under reset failed.
+T10E0 002:984.585 - 714.449ms returns 0x00000000
+T10E0 002:990.415 JLINK_GetFirmwareString(...)
+T10E0 002:990.446 - 0.034ms
+T10E0 007:212.316 JLINK_Close()
+T10E0 007:225.518 - 13.240ms
+T10E0 007:225.561   
+T10E0 007:225.568   Closed
