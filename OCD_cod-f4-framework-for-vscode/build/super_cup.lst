@@ -1,0 +1,359 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"super_cup.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.getSuperCupInfo,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	getSuperCupInfo:
+  26              	.LVL0:
+  27              	.LFB130:
+  28              		.file 1 "Components/Device/Src/super_cup.c"
+   1:Components/Device/Src/super_cup.c **** /**
+   2:Components/Device/Src/super_cup.c ****  * @file super_cup.c
+   3:Components/Device/Src/super_cup.c ****  * @brief 超级电容管理模块实现
+   4:Components/Device/Src/super_cup.c ****  * @details 该模块实现了超级电容的初始化、数据更新等功能
+   5:Components/Device/Src/super_cup.c ****  * @author Gao Xing
+   6:Components/Device/Src/super_cup.c ****  * @date 2025-02-14
+   7:Components/Device/Src/super_cup.c ****  * @version v1.0
+   8:Components/Device/Src/super_cup.c ****  */
+   9:Components/Device/Src/super_cup.c **** 
+  10:Components/Device/Src/super_cup.c **** #include "super_cup.h"
+  11:Components/Device/Src/super_cup.c **** #include "referee_system.h"
+  12:Components/Device/Src/super_cup.c **** #include "bsp_can.h"
+  13:Components/Device/Src/super_cup.c **** #include <stdlib.h>
+  14:Components/Device/Src/super_cup.c **** #include <string.h>
+  15:Components/Device/Src/super_cup.c **** 
+  16:Components/Device/Src/super_cup.c **** static SuperCup_Instance_s *super_cup_instance = NULL;
+  17:Components/Device/Src/super_cup.c **** 
+  18:Components/Device/Src/super_cup.c **** /**
+  19:Components/Device/Src/super_cup.c ****  * @brief 处理CAN接收到的超级电容数据
+  20:Components/Device/Src/super_cup.c ****  * @param[in] can_instance CAN实例指针
+  21:Components/Device/Src/super_cup.c ****  * @note 该函数将接收到的CAN数据解析为超级电容的功率测量值和容量信息
+  22:Components/Device/Src/super_cup.c ****  */
+  23:Components/Device/Src/super_cup.c **** static void getSuperCupInfo(CAN_Instance *can_instance)
+  24:Components/Device/Src/super_cup.c **** {
+  29              		.loc 1 24 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		@ link register save eliminated.
+  25:Components/Device/Src/super_cup.c ****     uint16_t chassis_power_buff;
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s 			page 2
+
+
+  34              		.loc 1 25 5 view .LVU1
+  26:Components/Device/Src/super_cup.c ****     uint16_t battery_voltage_buff;
+  35              		.loc 1 26 5 view .LVU2
+  27:Components/Device/Src/super_cup.c ****     uint8_t cap_max_power_buff;
+  36              		.loc 1 27 5 view .LVU3
+  28:Components/Device/Src/super_cup.c ****     uint8_t cup_capacity;
+  37              		.loc 1 28 5 view .LVU4
+  29:Components/Device/Src/super_cup.c **** 
+  30:Components/Device/Src/super_cup.c ****     chassis_power_buff = (uint16_t)(can_instance->rx_data[0] << 8 | can_instance->rx_data[1]);
+  38              		.loc 1 30 5 view .LVU5
+  39              		.loc 1 30 58 is_stmt 0 view .LVU6
+  40 0000 90F83030 		ldrb	r3, [r0, #48]	@ zero_extendqisi2
+  41              		.loc 1 30 90 view .LVU7
+  42 0004 90F83110 		ldrb	r1, [r0, #49]	@ zero_extendqisi2
+  43              		.loc 1 30 24 view .LVU8
+  44 0008 41EA0321 		orr	r1, r1, r3, lsl #8
+  45              	.LVL1:
+  31:Components/Device/Src/super_cup.c ****     battery_voltage_buff = (uint16_t)(can_instance->rx_data[2] << 8 | can_instance->rx_data[3]);
+  46              		.loc 1 31 5 is_stmt 1 view .LVU9
+  47              		.loc 1 31 60 is_stmt 0 view .LVU10
+  48 000c 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+  49              		.loc 1 31 92 view .LVU11
+  50 0010 90F83320 		ldrb	r2, [r0, #51]	@ zero_extendqisi2
+  51              		.loc 1 31 26 view .LVU12
+  52 0014 42EA0322 		orr	r2, r2, r3, lsl #8
+  53              	.LVL2:
+  32:Components/Device/Src/super_cup.c ****     cap_max_power_buff = can_instance->rx_data[4];
+  54              		.loc 1 32 5 is_stmt 1 view .LVU13
+  55              		.loc 1 32 24 is_stmt 0 view .LVU14
+  56 0018 90F834C0 		ldrb	ip, [r0, #52]	@ zero_extendqisi2
+  57              	.LVL3:
+  33:Components/Device/Src/super_cup.c ****     cup_capacity = can_instance->rx_data[5];
+  58              		.loc 1 33 5 is_stmt 1 view .LVU15
+  59              		.loc 1 33 18 is_stmt 0 view .LVU16
+  60 001c 90F83500 		ldrb	r0, [r0, #53]	@ zero_extendqisi2
+  61              	.LVL4:
+  34:Components/Device/Src/super_cup.c **** 
+  35:Components/Device/Src/super_cup.c ****     super_cup_instance->chassis_power_measure = chassis_power_buff;
+  62              		.loc 1 35 5 is_stmt 1 view .LVU17
+  63              		.loc 1 35 23 is_stmt 0 view .LVU18
+  64 0020 034B     		ldr	r3, .L2
+  65 0022 1B68     		ldr	r3, [r3]
+  66              		.loc 1 35 47 view .LVU19
+  67 0024 9980     		strh	r1, [r3, #4]	@ movhi
+  36:Components/Device/Src/super_cup.c ****     super_cup_instance->battery_voltage = battery_voltage_buff;
+  68              		.loc 1 36 5 is_stmt 1 view .LVU20
+  69              		.loc 1 36 41 is_stmt 0 view .LVU21
+  70 0026 DA80     		strh	r2, [r3, #6]	@ movhi
+  37:Components/Device/Src/super_cup.c ****     super_cup_instance->cap_max_power = cap_max_power_buff;
+  71              		.loc 1 37 5 is_stmt 1 view .LVU22
+  72              		.loc 1 37 39 is_stmt 0 view .LVU23
+  73 0028 83F809C0 		strb	ip, [r3, #9]
+  38:Components/Device/Src/super_cup.c ****     super_cup_instance->cup_capacity = cup_capacity;
+  74              		.loc 1 38 5 is_stmt 1 view .LVU24
+  75              		.loc 1 38 38 is_stmt 0 view .LVU25
+  76 002c 1872     		strb	r0, [r3, #8]
+  39:Components/Device/Src/super_cup.c **** }
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s 			page 3
+
+
+  77              		.loc 1 39 1 view .LVU26
+  78 002e 7047     		bx	lr
+  79              	.L3:
+  80              		.align	2
+  81              	.L2:
+  82 0030 00000000 		.word	.LANCHOR0
+  83              		.cfi_endproc
+  84              	.LFE130:
+  86              		.section	.text.initSuperCup,"ax",%progbits
+  87              		.align	1
+  88              		.global	initSuperCup
+  89              		.syntax unified
+  90              		.thumb
+  91              		.thumb_func
+  93              	initSuperCup:
+  94              	.LVL5:
+  95              	.LFB131:
+  40:Components/Device/Src/super_cup.c **** 
+  41:Components/Device/Src/super_cup.c **** /**
+  42:Components/Device/Src/super_cup.c ****  * @brief 初始化超级电容实例
+  43:Components/Device/Src/super_cup.c ****  * @param[in] config 超级电容初始化配置结构体指针
+  44:Components/Device/Src/super_cup.c ****  * @return SuperCup_Instance_s* 成功返回实例指针，失败返回NULL
+  45:Components/Device/Src/super_cup.c ****  * @note 该函数会分配内存并初始化CAN通信
+  46:Components/Device/Src/super_cup.c ****  */
+  47:Components/Device/Src/super_cup.c **** SuperCup_Instance_s *initSuperCup(SuperCup_Init_Config_s *config)
+  48:Components/Device/Src/super_cup.c **** {
+  96              		.loc 1 48 1 is_stmt 1 view -0
+  97              		.cfi_startproc
+  98              		@ args = 0, pretend = 0, frame = 0
+  99              		@ frame_needed = 0, uses_anonymous_args = 0
+ 100              		.loc 1 48 1 is_stmt 0 view .LVU28
+ 101 0000 38B5     		push	{r3, r4, r5, lr}
+ 102              	.LCFI0:
+ 103              		.cfi_def_cfa_offset 16
+ 104              		.cfi_offset 3, -16
+ 105              		.cfi_offset 4, -12
+ 106              		.cfi_offset 5, -8
+ 107              		.cfi_offset 14, -4
+ 108 0002 0546     		mov	r5, r0
+  49:Components/Device/Src/super_cup.c ****     SuperCup_Instance_s *super_cup = (SuperCup_Instance_s *)malloc(sizeof(SuperCup_Instance_s));
+ 109              		.loc 1 49 5 is_stmt 1 view .LVU29
+ 110              		.loc 1 49 61 is_stmt 0 view .LVU30
+ 111 0004 0C20     		movs	r0, #12
+ 112              	.LVL6:
+ 113              		.loc 1 49 61 view .LVU31
+ 114 0006 FFF7FEFF 		bl	malloc
+ 115              	.LVL7:
+  50:Components/Device/Src/super_cup.c ****     if (super_cup == NULL)
+ 116              		.loc 1 50 5 is_stmt 1 view .LVU32
+ 117              		.loc 1 50 8 is_stmt 0 view .LVU33
+ 118 000a 0446     		mov	r4, r0
+ 119 000c 58B1     		cbz	r0, .L4
+  51:Components/Device/Src/super_cup.c ****     {
+  52:Components/Device/Src/super_cup.c ****         return NULL;
+  53:Components/Device/Src/super_cup.c ****     }
+  54:Components/Device/Src/super_cup.c ****     memset(super_cup, 0, sizeof(SuperCup_Instance_s));
+ 120              		.loc 1 54 5 is_stmt 1 view .LVU34
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s 			page 4
+
+
+ 121 000e 0023     		movs	r3, #0
+ 122 0010 0360     		str	r3, [r0]	@ unaligned
+ 123 0012 4360     		str	r3, [r0, #4]	@ unaligned
+ 124 0014 8360     		str	r3, [r0, #8]	@ unaligned
+  55:Components/Device/Src/super_cup.c **** 
+  56:Components/Device/Src/super_cup.c ****     config->can_config.onCANRevMsg = getSuperCupInfo;
+ 125              		.loc 1 56 5 view .LVU35
+ 126              		.loc 1 56 36 is_stmt 0 view .LVU36
+ 127 0016 054B     		ldr	r3, .L7
+ 128 0018 EB60     		str	r3, [r5, #12]
+  57:Components/Device/Src/super_cup.c ****     super_cup->can_instance = initCANInstance(&config->can_config);
+ 129              		.loc 1 57 5 is_stmt 1 view .LVU37
+ 130              		.loc 1 57 31 is_stmt 0 view .LVU38
+ 131 001a 2846     		mov	r0, r5
+ 132              	.LVL8:
+ 133              		.loc 1 57 31 view .LVU39
+ 134 001c FFF7FEFF 		bl	initCANInstance
+ 135              	.LVL9:
+ 136              		.loc 1 57 29 view .LVU40
+ 137 0020 2060     		str	r0, [r4]
+  58:Components/Device/Src/super_cup.c **** 
+  59:Components/Device/Src/super_cup.c ****     super_cup_instance = super_cup;
+ 138              		.loc 1 59 5 is_stmt 1 view .LVU41
+ 139              		.loc 1 59 24 is_stmt 0 view .LVU42
+ 140 0022 034B     		ldr	r3, .L7+4
+ 141 0024 1C60     		str	r4, [r3]
+  60:Components/Device/Src/super_cup.c **** 
+  61:Components/Device/Src/super_cup.c ****     return super_cup;
+ 142              		.loc 1 61 5 is_stmt 1 view .LVU43
+ 143              	.L4:
+  62:Components/Device/Src/super_cup.c **** }
+ 144              		.loc 1 62 1 is_stmt 0 view .LVU44
+ 145 0026 2046     		mov	r0, r4
+ 146 0028 38BD     		pop	{r3, r4, r5, pc}
+ 147              	.LVL10:
+ 148              	.L8:
+ 149              		.loc 1 62 1 view .LVU45
+ 150 002a 00BF     		.align	2
+ 151              	.L7:
+ 152 002c 00000000 		.word	getSuperCupInfo
+ 153 0030 00000000 		.word	.LANCHOR0
+ 154              		.cfi_endproc
+ 155              	.LFE131:
+ 157              		.section	.text.updateSuperCupInfo,"ax",%progbits
+ 158              		.align	1
+ 159              		.global	updateSuperCupInfo
+ 160              		.syntax unified
+ 161              		.thumb
+ 162              		.thumb_func
+ 164              	updateSuperCupInfo:
+ 165              	.LVL11:
+ 166              	.LFB132:
+  63:Components/Device/Src/super_cup.c **** 
+  64:Components/Device/Src/super_cup.c **** /**
+  65:Components/Device/Src/super_cup.c ****  * @brief 更新超级电容信息
+  66:Components/Device/Src/super_cup.c ****  * @param[in] cup 超级电容实例指针
+  67:Components/Device/Src/super_cup.c ****  * @details 该函数从裁判系统获取底盘功率限制和缓冲能量，并通过CAN发送给
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s 			page 5
+
+
+  68:Components/Device/Src/super_cup.c ****  */
+  69:Components/Device/Src/super_cup.c **** void updateSuperCupInfo(SuperCup_Instance_s *cup)
+  70:Components/Device/Src/super_cup.c **** {
+ 167              		.loc 1 70 1 is_stmt 1 view -0
+ 168              		.cfi_startproc
+ 169              		@ args = 0, pretend = 0, frame = 0
+ 170              		@ frame_needed = 0, uses_anonymous_args = 0
+ 171              		.loc 1 70 1 is_stmt 0 view .LVU47
+ 172 0000 08B5     		push	{r3, lr}
+ 173              	.LCFI1:
+ 174              		.cfi_def_cfa_offset 8
+ 175              		.cfi_offset 3, -8
+ 176              		.cfi_offset 14, -4
+  71:Components/Device/Src/super_cup.c ****     uint16_t chassis_power_limit;
+ 177              		.loc 1 71 5 is_stmt 1 view .LVU48
+  72:Components/Device/Src/super_cup.c ****     uint16_t chassis_buffer_energy;
+ 178              		.loc 1 72 5 view .LVU49
+  73:Components/Device/Src/super_cup.c ****     chassis_power_limit = Referee_Info.robot_status.chassis_power_limit;
+ 179              		.loc 1 73 5 view .LVU50
+ 180              		.loc 1 73 25 is_stmt 0 view .LVU51
+ 181 0002 0C4B     		ldr	r3, .L11
+ 182 0004 B3F84320 		ldrh	r2, [r3, #67]	@ unaligned
+ 183              	.LVL12:
+  74:Components/Device/Src/super_cup.c ****     chassis_buffer_energy = Referee_Info.power_heat_data.buffer_energy;
+ 184              		.loc 1 74 5 is_stmt 1 view .LVU52
+ 185              		.loc 1 74 27 is_stmt 0 view .LVU53
+ 186 0008 B3F84630 		ldrh	r3, [r3, #70]	@ unaligned
+ 187              	.LVL13:
+  75:Components/Device/Src/super_cup.c **** 
+  76:Components/Device/Src/super_cup.c ****     cup->can_instance->tx_data[0] = (uint8_t)(chassis_power_limit >> 8);
+ 188              		.loc 1 76 5 is_stmt 1 view .LVU54
+ 189              		.loc 1 76 8 is_stmt 0 view .LVU55
+ 190 000c 0168     		ldr	r1, [r0]
+ 191              		.loc 1 76 37 view .LVU56
+ 192 000e 4FEA122C 		lsr	ip, r2, #8
+ 193              		.loc 1 76 35 view .LVU57
+ 194 0012 81F824C0 		strb	ip, [r1, #36]
+ 195              	.LVL14:
+  77:Components/Device/Src/super_cup.c ****     cup->can_instance->tx_data[1] = (uint8_t)(chassis_power_limit);
+ 196              		.loc 1 77 5 is_stmt 1 view .LVU58
+ 197              		.loc 1 77 8 is_stmt 0 view .LVU59
+ 198 0016 0168     		ldr	r1, [r0]
+ 199              		.loc 1 77 35 view .LVU60
+ 200 0018 81F82520 		strb	r2, [r1, #37]
+  78:Components/Device/Src/super_cup.c ****     cup->can_instance->tx_data[2] = (uint8_t)(chassis_buffer_energy >> 8);
+ 201              		.loc 1 78 5 is_stmt 1 view .LVU61
+ 202              		.loc 1 78 8 is_stmt 0 view .LVU62
+ 203 001c 0268     		ldr	r2, [r0]
+ 204              		.loc 1 78 37 view .LVU63
+ 205 001e 190A     		lsrs	r1, r3, #8
+ 206              		.loc 1 78 35 view .LVU64
+ 207 0020 82F82610 		strb	r1, [r2, #38]
+  79:Components/Device/Src/super_cup.c ****     cup->can_instance->tx_data[3] = (uint8_t)(chassis_buffer_energy);
+ 208              		.loc 1 79 5 is_stmt 1 view .LVU65
+ 209              		.loc 1 79 8 is_stmt 0 view .LVU66
+ 210 0024 0268     		ldr	r2, [r0]
+ 211              		.loc 1 79 35 view .LVU67
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s 			page 6
+
+
+ 212 0026 82F82730 		strb	r3, [r2, #39]
+  80:Components/Device/Src/super_cup.c **** 
+  81:Components/Device/Src/super_cup.c ****     sendCANMsg(cup->can_instance);
+ 213              		.loc 1 81 5 is_stmt 1 view .LVU68
+ 214 002a 0068     		ldr	r0, [r0]
+ 215              	.LVL15:
+ 216              		.loc 1 81 5 is_stmt 0 view .LVU69
+ 217 002c FFF7FEFF 		bl	sendCANMsg
+ 218              	.LVL16:
+  82:Components/Device/Src/super_cup.c **** }
+ 219              		.loc 1 82 1 view .LVU70
+ 220 0030 08BD     		pop	{r3, pc}
+ 221              	.L12:
+ 222 0032 00BF     		.align	2
+ 223              	.L11:
+ 224 0034 00000000 		.word	Referee_Info
+ 225              		.cfi_endproc
+ 226              	.LFE132:
+ 228              		.section	.bss.super_cup_instance,"aw",%nobits
+ 229              		.align	2
+ 230              		.set	.LANCHOR0,. + 0
+ 233              	super_cup_instance:
+ 234 0000 00000000 		.space	4
+ 235              		.text
+ 236              	.Letext0:
+ 237              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 238              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 239              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 240              		.file 5 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h"
+ 241              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_can.h"
+ 242              		.file 7 "Bsp/Inc/bsp_can.h"
+ 243              		.file 8 "Components/Device/Inc/super_cup.h"
+ 244              		.file 9 "Components/Device/Inc/referee_system.h"
+ 245              		.file 10 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\stdlib
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s 			page 7
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 super_cup.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:20     .text.getSuperCupInfo:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:25     .text.getSuperCupInfo:00000000 getSuperCupInfo
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:82     .text.getSuperCupInfo:00000030 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:87     .text.initSuperCup:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:93     .text.initSuperCup:00000000 initSuperCup
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:152    .text.initSuperCup:0000002c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:158    .text.updateSuperCupInfo:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:164    .text.updateSuperCupInfo:00000000 updateSuperCupInfo
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:224    .text.updateSuperCupInfo:00000034 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:229    .bss.super_cup_instance:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccBSJhNT.s:233    .bss.super_cup_instance:00000000 super_cup_instance
+
+UNDEFINED SYMBOLS
+malloc
+initCANInstance
+sendCANMsg
+Referee_Info

@@ -1,0 +1,569 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"ramp.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.f_Ramp_Calc,"ax",%progbits
+  20              		.align	1
+  21              		.global	f_Ramp_Calc
+  22              		.syntax unified
+  23              		.thumb
+  24              		.thumb_func
+  26              	f_Ramp_Calc:
+  27              	.LVL0:
+  28              	.LFB0:
+  29              		.file 1 "Components/Algorithm/Src/ramp.c"
+   1:Components/Algorithm/Src/ramp.c **** /* USER CODE BEGIN Header */
+   2:Components/Algorithm/Src/ramp.c **** /**
+   3:Components/Algorithm/Src/ramp.c ****   ******************************************************************************
+   4:Components/Algorithm/Src/ramp.c ****   * @file           : ramp.c
+   5:Components/Algorithm/Src/ramp.c ****   * @brief          : ramp functions 
+   6:Components/Algorithm/Src/ramp.c ****   * @author         : Yan Yuanbin
+   7:Components/Algorithm/Src/ramp.c ****   * @date           : 2023/04/27
+   8:Components/Algorithm/Src/ramp.c ****   * @version        : v1.0
+   9:Components/Algorithm/Src/ramp.c ****   ******************************************************************************
+  10:Components/Algorithm/Src/ramp.c ****   * @attention      : To be perfected
+  11:Components/Algorithm/Src/ramp.c ****   ******************************************************************************
+  12:Components/Algorithm/Src/ramp.c ****   */
+  13:Components/Algorithm/Src/ramp.c **** /* USER CODE END Header */
+  14:Components/Algorithm/Src/ramp.c **** 
+  15:Components/Algorithm/Src/ramp.c **** /* Includes ------------------------------------------------------------------*/
+  16:Components/Algorithm/Src/ramp.c **** #include "ramp.h"
+  17:Components/Algorithm/Src/ramp.c **** 
+  18:Components/Algorithm/Src/ramp.c **** /* Private define ------------------------------------------------------------*/
+  19:Components/Algorithm/Src/ramp.c **** /**
+  20:Components/Algorithm/Src/ramp.c ****   * @brief Calculate the floating-point ramp filter.
+  21:Components/Algorithm/Src/ramp.c ****   * @param input: the filter input variables
+  22:Components/Algorithm/Src/ramp.c ****   * @param target: the input variables target value
+  23:Components/Algorithm/Src/ramp.c ****   * @param ramp: the ramp slope
+  24:Components/Algorithm/Src/ramp.c ****   * @retval the filter output
+  25:Components/Algorithm/Src/ramp.c ****   */
+  26:Components/Algorithm/Src/ramp.c **** float f_Ramp_Calc(float input,float target,float ramp)
+  27:Components/Algorithm/Src/ramp.c **** {
+  30              		.loc 1 27 1 view -0
+  31              		.cfi_startproc
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 2
+
+
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		@ link register save eliminated.
+  28:Components/Algorithm/Src/ramp.c ****   float error = target - input;
+  35              		.loc 1 28 3 view .LVU1
+  36              		.loc 1 28 9 is_stmt 0 view .LVU2
+  37 0000 70EEC00A 		vsub.f32	s1, s1, s0
+  38              	.LVL1:
+  29:Components/Algorithm/Src/ramp.c ****   float output = input;
+  39              		.loc 1 29 3 is_stmt 1 view .LVU3
+  30:Components/Algorithm/Src/ramp.c **** 
+  31:Components/Algorithm/Src/ramp.c **** 	if (error > 0){
+  40              		.loc 1 31 2 view .LVU4
+  41              		.loc 1 31 5 is_stmt 0 view .LVU5
+  42 0004 F5EEC00A 		vcmpe.f32	s1, #0
+  43 0008 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+  44 000c 0ADD     		ble	.L12
+  32:Components/Algorithm/Src/ramp.c ****         if (error > ramp){output += ramp;}   
+  45              		.loc 1 32 9 is_stmt 1 view .LVU6
+  46              		.loc 1 32 12 is_stmt 0 view .LVU7
+  47 000e F4EEC10A 		vcmpe.f32	s1, s2
+  48 0012 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+  49 0016 02DD     		ble	.L13
+  50              		.loc 1 32 27 is_stmt 1 discriminator 1 view .LVU8
+  51              		.loc 1 32 34 is_stmt 0 discriminator 1 view .LVU9
+  52 0018 30EE010A 		vadd.f32	s0, s0, s2
+  53              	.LVL2:
+  54              		.loc 1 32 34 discriminator 1 view .LVU10
+  55 001c 7047     		bx	lr
+  56              	.LVL3:
+  57              	.L13:
+  33:Components/Algorithm/Src/ramp.c ****         else{output += error;}
+  58              		.loc 1 33 14 is_stmt 1 view .LVU11
+  59              		.loc 1 33 21 is_stmt 0 view .LVU12
+  60 001e 30EE200A 		vadd.f32	s0, s0, s1
+  61              	.LVL4:
+  62              		.loc 1 33 21 view .LVU13
+  63 0022 7047     		bx	lr
+  64              	.LVL5:
+  65              	.L12:
+  34:Components/Algorithm/Src/ramp.c ****     }else{
+  35:Components/Algorithm/Src/ramp.c ****         if (error < -ramp){output += -ramp;}
+  66              		.loc 1 35 9 is_stmt 1 view .LVU14
+  67              		.loc 1 35 21 is_stmt 0 view .LVU15
+  68 0024 F1EE417A 		vneg.f32	s15, s2
+  69              		.loc 1 35 12 view .LVU16
+  70 0028 F4EEE07A 		vcmpe.f32	s15, s1
+  71 002c F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+  72 0030 02DD     		ble	.L14
+  73              		.loc 1 35 28 is_stmt 1 discriminator 1 view .LVU17
+  74              		.loc 1 35 35 is_stmt 0 discriminator 1 view .LVU18
+  75 0032 30EE410A 		vsub.f32	s0, s0, s2
+  76              	.LVL6:
+  77              		.loc 1 35 35 discriminator 1 view .LVU19
+  78 0036 7047     		bx	lr
+  79              	.LVL7:
+  80              	.L14:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 3
+
+
+  36:Components/Algorithm/Src/ramp.c ****         else{output += error;}
+  81              		.loc 1 36 14 is_stmt 1 view .LVU20
+  82              		.loc 1 36 21 is_stmt 0 view .LVU21
+  83 0038 30EE200A 		vadd.f32	s0, s0, s1
+  84              	.LVL8:
+  37:Components/Algorithm/Src/ramp.c ****     }
+  38:Components/Algorithm/Src/ramp.c **** 
+  39:Components/Algorithm/Src/ramp.c ****     return output;
+  85              		.loc 1 39 5 is_stmt 1 view .LVU22
+  40:Components/Algorithm/Src/ramp.c **** }
+  86              		.loc 1 40 1 is_stmt 0 view .LVU23
+  87 003c 7047     		bx	lr
+  88              		.cfi_endproc
+  89              	.LFE0:
+  91              		.global	__aeabi_f2d
+  92              		.global	__aeabi_dadd
+  93              		.global	__aeabi_ddiv
+  94              		.global	__aeabi_d2f
+  95              		.section	.text.f_LogisticCurves_Calc,"ax",%progbits
+  96              		.align	1
+  97              		.global	f_LogisticCurves_Calc
+  98              		.syntax unified
+  99              		.thumb
+ 100              		.thumb_func
+ 102              	f_LogisticCurves_Calc:
+ 103              	.LVL9:
+ 104              	.LFB1:
+  41:Components/Algorithm/Src/ramp.c **** //------------------------------------------------------------------------------
+  42:Components/Algorithm/Src/ramp.c **** 
+  43:Components/Algorithm/Src/ramp.c **** /**
+  44:Components/Algorithm/Src/ramp.c ****   * @brief Calculate the floating-point logistic curves.
+  45:Components/Algorithm/Src/ramp.c ****   * @param x: the curves input variables
+  46:Components/Algorithm/Src/ramp.c ****   * @param k: the curves slope
+  47:Components/Algorithm/Src/ramp.c ****   * @param x0: the curves phase
+  48:Components/Algorithm/Src/ramp.c ****   * @note y = 1/(1+e^(-k*(x-x0)))
+  49:Components/Algorithm/Src/ramp.c ****   *       k > 0: 1->0
+  50:Components/Algorithm/Src/ramp.c ****   *       k < 0: 0->1
+  51:Components/Algorithm/Src/ramp.c ****   * @retval the curves output
+  52:Components/Algorithm/Src/ramp.c ****   */
+  53:Components/Algorithm/Src/ramp.c **** float f_LogisticCurves_Calc(float x , float k ,float x0)
+  54:Components/Algorithm/Src/ramp.c **** {
+ 105              		.loc 1 54 1 is_stmt 1 view -0
+ 106              		.cfi_startproc
+ 107              		@ args = 0, pretend = 0, frame = 0
+ 108              		@ frame_needed = 0, uses_anonymous_args = 0
+  55:Components/Algorithm/Src/ramp.c **** 	float y = 0.f;
+ 109              		.loc 1 55 2 view .LVU25
+  56:Components/Algorithm/Src/ramp.c **** 	
+  57:Components/Algorithm/Src/ramp.c **** 	if(k == 0.f)return 1.f;
+ 110              		.loc 1 57 2 view .LVU26
+ 111              		.loc 1 57 4 is_stmt 0 view .LVU27
+ 112 0000 F5EE400A 		vcmp.f32	s1, #0
+ 113 0004 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 114 0008 02D1     		bne	.L22
+ 115              		.loc 1 57 21 view .LVU28
+ 116 000a B7EE000A 		vmov.f32	s0, #1.0e+0
+ 117              	.LVL10:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 4
+
+
+  58:Components/Algorithm/Src/ramp.c **** 	
+  59:Components/Algorithm/Src/ramp.c **** 	y = 1/(1+pow(Euler_Number,(k*(x-x0))));
+  60:Components/Algorithm/Src/ramp.c **** 	
+  61:Components/Algorithm/Src/ramp.c **** 	return y;
+  62:Components/Algorithm/Src/ramp.c **** }
+ 118              		.loc 1 62 1 view .LVU29
+ 119 000e 7047     		bx	lr
+ 120              	.LVL11:
+ 121              	.L22:
+  54:Components/Algorithm/Src/ramp.c **** 	float y = 0.f;
+ 122              		.loc 1 54 1 view .LVU30
+ 123 0010 08B5     		push	{r3, lr}
+ 124              	.LCFI0:
+ 125              		.cfi_def_cfa_offset 8
+ 126              		.cfi_offset 3, -8
+ 127              		.cfi_offset 14, -4
+  59:Components/Algorithm/Src/ramp.c **** 	
+ 128              		.loc 1 59 2 is_stmt 1 view .LVU31
+  59:Components/Algorithm/Src/ramp.c **** 	
+ 129              		.loc 1 59 33 is_stmt 0 view .LVU32
+ 130 0012 30EE410A 		vsub.f32	s0, s0, s2
+ 131              	.LVL12:
+  59:Components/Algorithm/Src/ramp.c **** 	
+ 132              		.loc 1 59 11 view .LVU33
+ 133 0016 60EE207A 		vmul.f32	s15, s0, s1
+ 134 001a 17EE900A 		vmov	r0, s15
+ 135 001e FFF7FEFF 		bl	__aeabi_f2d
+ 136              	.LVL13:
+  59:Components/Algorithm/Src/ramp.c **** 	
+ 137              		.loc 1 59 11 view .LVU34
+ 138 0022 41EC110B 		vmov	d1, r0, r1
+ 139 0026 9FED0A0B 		vldr.64	d0, .L23
+ 140 002a FFF7FEFF 		bl	pow
+ 141              	.LVL14:
+ 142 002e 51EC100B 		vmov	r0, r1, d0
+  59:Components/Algorithm/Src/ramp.c **** 	
+ 143              		.loc 1 59 10 view .LVU35
+ 144 0032 0022     		movs	r2, #0
+ 145 0034 084B     		ldr	r3, .L23+8
+ 146 0036 FFF7FEFF 		bl	__aeabi_dadd
+ 147              	.LVL15:
+ 148 003a 0246     		mov	r2, r0
+ 149 003c 0B46     		mov	r3, r1
+  59:Components/Algorithm/Src/ramp.c **** 	
+ 150              		.loc 1 59 7 view .LVU36
+ 151 003e 0020     		movs	r0, #0
+ 152 0040 0549     		ldr	r1, .L23+8
+ 153 0042 FFF7FEFF 		bl	__aeabi_ddiv
+ 154              	.LVL16:
+  59:Components/Algorithm/Src/ramp.c **** 	
+ 155              		.loc 1 59 4 view .LVU37
+ 156 0046 FFF7FEFF 		bl	__aeabi_d2f
+ 157              	.LVL17:
+ 158 004a 00EE100A 		vmov	s0, r0
+ 159              	.LVL18:
+  61:Components/Algorithm/Src/ramp.c **** }
+ 160              		.loc 1 61 2 is_stmt 1 view .LVU38
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 5
+
+
+ 161              		.loc 1 62 1 is_stmt 0 view .LVU39
+ 162 004e 08BD     		pop	{r3, pc}
+ 163              	.L24:
+ 164              		.align	3
+ 165              	.L23:
+ 166 0050 00000080 		.word	-2147483648
+ 167 0054 0ABF0540 		.word	1074118410
+ 168 0058 0000F03F 		.word	1072693248
+ 169              		.cfi_endproc
+ 170              	.LFE1:
+ 172              		.section	.text.MovingAverage_Init,"ax",%progbits
+ 173              		.align	1
+ 174              		.global	MovingAverage_Init
+ 175              		.syntax unified
+ 176              		.thumb
+ 177              		.thumb_func
+ 179              	MovingAverage_Init:
+ 180              	.LVL19:
+ 181              	.LFB2:
+  63:Components/Algorithm/Src/ramp.c **** //------------------------------------------------------------------------------
+  64:Components/Algorithm/Src/ramp.c **** 
+  65:Components/Algorithm/Src/ramp.c **** 
+  66:Components/Algorithm/Src/ramp.c **** /**
+  67:Components/Algorithm/Src/ramp.c ****   * @brief Initializes the moving average filter according to the specified parameters in the
+  68:Components/Algorithm/Src/ramp.c ****   *         MovingAverage_Info_TypeDef.
+  69:Components/Algorithm/Src/ramp.c ****   * @param MA: pointer to an MovingAverage_Info_TypeDef structure that
+  70:Components/Algorithm/Src/ramp.c ****   *         contains the information  for the moving average filter.
+  71:Components/Algorithm/Src/ramp.c ****   * @param length: the length of filter buff
+  72:Components/Algorithm/Src/ramp.c ****   * @retval none
+  73:Components/Algorithm/Src/ramp.c ****   */
+  74:Components/Algorithm/Src/ramp.c **** void MovingAverage_Init(MovingAverage_Info_TypeDef *MA,uint16_t length)
+  75:Components/Algorithm/Src/ramp.c **** {
+ 182              		.loc 1 75 1 is_stmt 1 view -0
+ 183              		.cfi_startproc
+ 184              		@ args = 0, pretend = 0, frame = 0
+ 185              		@ frame_needed = 0, uses_anonymous_args = 0
+ 186              		.loc 1 75 1 is_stmt 0 view .LVU41
+ 187 0000 38B5     		push	{r3, r4, r5, lr}
+ 188              	.LCFI1:
+ 189              		.cfi_def_cfa_offset 16
+ 190              		.cfi_offset 3, -16
+ 191              		.cfi_offset 4, -12
+ 192              		.cfi_offset 5, -8
+ 193              		.cfi_offset 14, -4
+ 194 0002 0446     		mov	r4, r0
+  76:Components/Algorithm/Src/ramp.c **** 
+  77:Components/Algorithm/Src/ramp.c ****   MA->length = length;
+ 195              		.loc 1 77 3 is_stmt 1 view .LVU42
+ 196              		.loc 1 77 14 is_stmt 0 view .LVU43
+ 197 0004 0181     		strh	r1, [r0, #8]	@ movhi
+  78:Components/Algorithm/Src/ramp.c **** 
+  79:Components/Algorithm/Src/ramp.c ****   MA->filter_buff = malloc(sizeof(float)*MA->length);
+ 198              		.loc 1 79 3 is_stmt 1 view .LVU44
+ 199              		.loc 1 79 21 is_stmt 0 view .LVU45
+ 200 0006 8D00     		lsls	r5, r1, #2
+ 201 0008 2846     		mov	r0, r5
+ 202              	.LVL20:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 6
+
+
+ 203              		.loc 1 79 21 view .LVU46
+ 204 000a FFF7FEFF 		bl	malloc
+ 205              	.LVL21:
+ 206              		.loc 1 79 19 view .LVU47
+ 207 000e 6060     		str	r0, [r4, #4]
+  80:Components/Algorithm/Src/ramp.c ****   memset(MA->filter_buff,0,sizeof(float)*MA->length);
+ 208              		.loc 1 80 3 is_stmt 1 view .LVU48
+ 209 0010 2A46     		mov	r2, r5
+ 210 0012 0021     		movs	r1, #0
+ 211 0014 FFF7FEFF 		bl	memset
+ 212              	.LVL22:
+  81:Components/Algorithm/Src/ramp.c **** 
+  82:Components/Algorithm/Src/ramp.c ****   if(MA->filter_buff == NULL)
+ 213              		.loc 1 82 3 view .LVU49
+ 214              		.loc 1 82 8 is_stmt 0 view .LVU50
+ 215 0018 6368     		ldr	r3, [r4, #4]
+ 216              		.loc 1 82 5 view .LVU51
+ 217 001a 23B1     		cbz	r3, .L25
+  83:Components/Algorithm/Src/ramp.c ****   {
+  84:Components/Algorithm/Src/ramp.c ****     return ;
+  85:Components/Algorithm/Src/ramp.c ****   }
+  86:Components/Algorithm/Src/ramp.c **** 
+  87:Components/Algorithm/Src/ramp.c ****   MA->input = 0;
+ 218              		.loc 1 87 3 is_stmt 1 view .LVU52
+ 219              		.loc 1 87 13 is_stmt 0 view .LVU53
+ 220 001c 0023     		movs	r3, #0
+ 221 001e E360     		str	r3, [r4, #12]	@ float
+  88:Components/Algorithm/Src/ramp.c ****   MA->output = 0;
+ 222              		.loc 1 88 3 is_stmt 1 view .LVU54
+ 223              		.loc 1 88 14 is_stmt 0 view .LVU55
+ 224 0020 6361     		str	r3, [r4, #20]	@ float
+  89:Components/Algorithm/Src/ramp.c **** 
+  90:Components/Algorithm/Src/ramp.c ****   MA->init = true;
+ 225              		.loc 1 90 3 is_stmt 1 view .LVU56
+ 226              		.loc 1 90 12 is_stmt 0 view .LVU57
+ 227 0022 0123     		movs	r3, #1
+ 228 0024 2370     		strb	r3, [r4]
+ 229              	.L25:
+  91:Components/Algorithm/Src/ramp.c **** }
+ 230              		.loc 1 91 1 view .LVU58
+ 231 0026 38BD     		pop	{r3, r4, r5, pc}
+ 232              		.loc 1 91 1 view .LVU59
+ 233              		.cfi_endproc
+ 234              	.LFE2:
+ 236              		.section	.text.MovingAverage_Update,"ax",%progbits
+ 237              		.align	1
+ 238              		.global	MovingAverage_Update
+ 239              		.syntax unified
+ 240              		.thumb
+ 241              		.thumb_func
+ 243              	MovingAverage_Update:
+ 244              	.LVL23:
+ 245              	.LFB3:
+  92:Components/Algorithm/Src/ramp.c **** //------------------------------------------------------------------------------
+  93:Components/Algorithm/Src/ramp.c **** 
+  94:Components/Algorithm/Src/ramp.c **** 
+  95:Components/Algorithm/Src/ramp.c **** /**
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 7
+
+
+  96:Components/Algorithm/Src/ramp.c ****   * @brief Calculate the floating-point moving average filter.
+  97:Components/Algorithm/Src/ramp.c ****   * @param MA: pointer to an MovingAverage_Info_TypeDef structure that
+  98:Components/Algorithm/Src/ramp.c ****   *         contains the information  for the moving average filter.
+  99:Components/Algorithm/Src/ramp.c ****   * @param input: the input variable
+ 100:Components/Algorithm/Src/ramp.c ****   * @retval the filter output
+ 101:Components/Algorithm/Src/ramp.c ****   */
+ 102:Components/Algorithm/Src/ramp.c **** float MovingAverage_Update(MovingAverage_Info_TypeDef *MA,float input)
+ 103:Components/Algorithm/Src/ramp.c **** {
+ 246              		.loc 1 103 1 is_stmt 1 view -0
+ 247              		.cfi_startproc
+ 248              		@ args = 0, pretend = 0, frame = 0
+ 249              		@ frame_needed = 0, uses_anonymous_args = 0
+ 250              		@ link register save eliminated.
+ 104:Components/Algorithm/Src/ramp.c ****   if(MA->init != true)
+ 251              		.loc 1 104 3 view .LVU61
+ 252              		.loc 1 104 8 is_stmt 0 view .LVU62
+ 253 0000 0378     		ldrb	r3, [r0]	@ zero_extendqisi2
+ 254              		.loc 1 104 5 view .LVU63
+ 255 0002 0BB1     		cbz	r3, .L35
+ 256              	.LBB2:
+ 105:Components/Algorithm/Src/ramp.c ****   {
+ 106:Components/Algorithm/Src/ramp.c ****     return 0;
+ 107:Components/Algorithm/Src/ramp.c ****   }
+ 108:Components/Algorithm/Src/ramp.c **** 
+ 109:Components/Algorithm/Src/ramp.c ****   /* moving the filter buff */
+ 110:Components/Algorithm/Src/ramp.c ****   for(uint16_t i = 0; i < MA->length-1; i++)
+ 257              		.loc 1 110 16 view .LVU64
+ 258 0004 0021     		movs	r1, #0
+ 259 0006 0CE0     		b	.L29
+ 260              	.L35:
+ 261              	.LBE2:
+ 106:Components/Algorithm/Src/ramp.c ****   }
+ 262              		.loc 1 106 12 view .LVU65
+ 263 0008 9FED190A 		vldr.32	s0, .L36
+ 264              	.LVL24:
+ 106:Components/Algorithm/Src/ramp.c ****   }
+ 265              		.loc 1 106 12 view .LVU66
+ 266 000c 7047     		bx	lr
+ 267              	.LVL25:
+ 268              	.L31:
+ 269              	.LBB3:
+ 111:Components/Algorithm/Src/ramp.c ****   {
+ 112:Components/Algorithm/Src/ramp.c ****       MA->filter_buff[i+1] = MA->filter_buff[i];
+ 270              		.loc 1 112 7 is_stmt 1 discriminator 3 view .LVU67
+ 271              		.loc 1 112 32 is_stmt 0 discriminator 3 view .LVU68
+ 272 000e 4368     		ldr	r3, [r0, #4]
+ 273              		.loc 1 112 22 discriminator 3 view .LVU69
+ 274 0010 4A1C     		adds	r2, r1, #1
+ 275 0012 03EB820C 		add	ip, r3, r2, lsl #2
+ 276              		.loc 1 112 45 discriminator 3 view .LVU70
+ 277 0016 03EB8103 		add	r3, r3, r1, lsl #2
+ 278 001a 1B68     		ldr	r3, [r3]	@ float
+ 279              		.loc 1 112 28 discriminator 3 view .LVU71
+ 280 001c CCF80030 		str	r3, [ip]	@ float
+ 110:Components/Algorithm/Src/ramp.c ****   {
+ 281              		.loc 1 110 41 is_stmt 1 discriminator 3 view .LVU72
+ 110:Components/Algorithm/Src/ramp.c ****   {
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 8
+
+
+ 282              		.loc 1 110 42 is_stmt 0 discriminator 3 view .LVU73
+ 283 0020 91B2     		uxth	r1, r2
+ 284              	.LVL26:
+ 285              	.L29:
+ 110:Components/Algorithm/Src/ramp.c ****   {
+ 286              		.loc 1 110 23 is_stmt 1 discriminator 1 view .LVU74
+ 110:Components/Algorithm/Src/ramp.c ****   {
+ 287              		.loc 1 110 29 is_stmt 0 discriminator 1 view .LVU75
+ 288 0022 0289     		ldrh	r2, [r0, #8]
+ 110:Components/Algorithm/Src/ramp.c ****   {
+ 289              		.loc 1 110 37 discriminator 1 view .LVU76
+ 290 0024 013A     		subs	r2, r2, #1
+ 110:Components/Algorithm/Src/ramp.c ****   {
+ 291              		.loc 1 110 3 discriminator 1 view .LVU77
+ 292 0026 9142     		cmp	r1, r2
+ 293 0028 F1DB     		blt	.L31
+ 294              	.LBE3:
+ 113:Components/Algorithm/Src/ramp.c ****   }
+ 114:Components/Algorithm/Src/ramp.c **** 
+ 115:Components/Algorithm/Src/ramp.c ****   /* update the filter input */
+ 116:Components/Algorithm/Src/ramp.c ****   MA->filter_buff[0] = input;
+ 295              		.loc 1 116 3 is_stmt 1 view .LVU78
+ 296              		.loc 1 116 5 is_stmt 0 view .LVU79
+ 297 002a 4368     		ldr	r3, [r0, #4]
+ 298              		.loc 1 116 22 view .LVU80
+ 299 002c 83ED000A 		vstr.32	s0, [r3]
+ 117:Components/Algorithm/Src/ramp.c **** 
+ 118:Components/Algorithm/Src/ramp.c ****   /* calculate the average */
+ 119:Components/Algorithm/Src/ramp.c ****   for(uint16_t i = 0; i < MA->length-1; i++)
+ 300              		.loc 1 119 3 is_stmt 1 view .LVU81
+ 301              	.LBB4:
+ 302              		.loc 1 119 7 view .LVU82
+ 303              	.LVL27:
+ 304              		.loc 1 119 16 is_stmt 0 view .LVU83
+ 305 0030 0023     		movs	r3, #0
+ 306              		.loc 1 119 3 view .LVU84
+ 307 0032 0CE0     		b	.L32
+ 308              	.LVL28:
+ 309              	.L33:
+ 120:Components/Algorithm/Src/ramp.c ****   {
+ 121:Components/Algorithm/Src/ramp.c ****       MA->sum += MA->filter_buff[i];
+ 310              		.loc 1 121 7 is_stmt 1 discriminator 3 view .LVU85
+ 311              		.loc 1 121 20 is_stmt 0 discriminator 3 view .LVU86
+ 312 0034 4268     		ldr	r2, [r0, #4]
+ 313              		.loc 1 121 33 discriminator 3 view .LVU87
+ 314 0036 02EB8302 		add	r2, r2, r3, lsl #2
+ 315 003a 92ED007A 		vldr.32	s14, [r2]
+ 316              		.loc 1 121 15 discriminator 3 view .LVU88
+ 317 003e D0ED047A 		vldr.32	s15, [r0, #16]
+ 318 0042 77EE877A 		vadd.f32	s15, s15, s14
+ 319 0046 C0ED047A 		vstr.32	s15, [r0, #16]
+ 119:Components/Algorithm/Src/ramp.c ****   {
+ 320              		.loc 1 119 41 is_stmt 1 discriminator 3 view .LVU89
+ 119:Components/Algorithm/Src/ramp.c ****   {
+ 321              		.loc 1 119 42 is_stmt 0 discriminator 3 view .LVU90
+ 322 004a 0133     		adds	r3, r3, #1
+ 323              	.LVL29:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 9
+
+
+ 119:Components/Algorithm/Src/ramp.c ****   {
+ 324              		.loc 1 119 42 discriminator 3 view .LVU91
+ 325 004c 9BB2     		uxth	r3, r3
+ 326              	.LVL30:
+ 327              	.L32:
+ 119:Components/Algorithm/Src/ramp.c ****   {
+ 328              		.loc 1 119 23 is_stmt 1 discriminator 1 view .LVU92
+ 119:Components/Algorithm/Src/ramp.c ****   {
+ 329              		.loc 1 119 29 is_stmt 0 discriminator 1 view .LVU93
+ 330 004e 0289     		ldrh	r2, [r0, #8]
+ 119:Components/Algorithm/Src/ramp.c ****   {
+ 331              		.loc 1 119 37 discriminator 1 view .LVU94
+ 332 0050 511E     		subs	r1, r2, #1
+ 119:Components/Algorithm/Src/ramp.c ****   {
+ 333              		.loc 1 119 3 discriminator 1 view .LVU95
+ 334 0052 8B42     		cmp	r3, r1
+ 335 0054 EEDB     		blt	.L33
+ 336              	.LBE4:
+ 122:Components/Algorithm/Src/ramp.c ****   }
+ 123:Components/Algorithm/Src/ramp.c **** 
+ 124:Components/Algorithm/Src/ramp.c ****   MA->output = (float)(MA->sum / MA->length);
+ 337              		.loc 1 124 3 is_stmt 1 view .LVU96
+ 338              		.loc 1 124 26 is_stmt 0 view .LVU97
+ 339 0056 90ED047A 		vldr.32	s14, [r0, #16]
+ 340              		.loc 1 124 16 view .LVU98
+ 341 005a 07EE902A 		vmov	s15, r2	@ int
+ 342 005e F8EEE77A 		vcvt.f32.s32	s15, s15
+ 343 0062 87EE270A 		vdiv.f32	s0, s14, s15
+ 344              	.LVL31:
+ 345              		.loc 1 124 14 view .LVU99
+ 346 0066 80ED050A 		vstr.32	s0, [r0, #20]
+ 125:Components/Algorithm/Src/ramp.c **** 	
+ 126:Components/Algorithm/Src/ramp.c **** 	MA->sum = 0;
+ 347              		.loc 1 126 2 is_stmt 1 view .LVU100
+ 348              		.loc 1 126 10 is_stmt 0 view .LVU101
+ 349 006a 0023     		movs	r3, #0
+ 350              	.LVL32:
+ 351              		.loc 1 126 10 view .LVU102
+ 352 006c 0361     		str	r3, [r0, #16]	@ float
+ 127:Components/Algorithm/Src/ramp.c **** 
+ 128:Components/Algorithm/Src/ramp.c ****   return MA->output;
+ 353              		.loc 1 128 3 is_stmt 1 view .LVU103
+ 129:Components/Algorithm/Src/ramp.c **** }
+ 354              		.loc 1 129 1 is_stmt 0 view .LVU104
+ 355 006e 7047     		bx	lr
+ 356              	.L37:
+ 357              		.align	2
+ 358              	.L36:
+ 359 0070 00000000 		.word	0
+ 360              		.cfi_endproc
+ 361              	.LFE3:
+ 363              		.text
+ 364              	.Letext0:
+ 365              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 366              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 367              		.file 4 "Components/Algorithm/Inc/ramp.h"
+ 368              		.file 5 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\stdlib.
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 10
+
+
+ 369              		.file 6 "<built-in>"
+ 370              		.file 7 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\math.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s 			page 11
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 ramp.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s:20     .text.f_Ramp_Calc:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s:26     .text.f_Ramp_Calc:00000000 f_Ramp_Calc
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s:96     .text.f_LogisticCurves_Calc:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s:102    .text.f_LogisticCurves_Calc:00000000 f_LogisticCurves_Calc
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s:166    .text.f_LogisticCurves_Calc:00000050 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s:173    .text.MovingAverage_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s:179    .text.MovingAverage_Init:00000000 MovingAverage_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s:237    .text.MovingAverage_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s:243    .text.MovingAverage_Update:00000000 MovingAverage_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbftNiw.s:359    .text.MovingAverage_Update:00000070 $d
+
+UNDEFINED SYMBOLS
+__aeabi_f2d
+__aeabi_dadd
+__aeabi_ddiv
+__aeabi_d2f
+pow
+malloc
+memset

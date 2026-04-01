@@ -1,0 +1,1055 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"bsp_can.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.startCANService,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	startCANService:
+  26              	.LFB131:
+  27              		.file 1 "Bsp/Src/bsp_can.c"
+   1:Bsp/Src/bsp_can.c **** /**
+   2:Bsp/Src/bsp_can.c ****  * @file bsp_can.c
+   3:Bsp/Src/bsp_can.c ****  * @brief CAN总线板级驱动包实现
+   4:Bsp/Src/bsp_can.c ****  * @details 实现了CAN总线的配置、发送和接收功能
+   5:Bsp/Src/bsp_can.c ****  * @author Gao Xing
+   6:Bsp/Src/bsp_can.c ****  * @date 2025/2/5
+   7:Bsp/Src/bsp_can.c ****  * @version 1.0
+   8:Bsp/Src/bsp_can.c ****  *
+   9:Bsp/Src/bsp_can.c ****  * @note
+  10:Bsp/Src/bsp_can.c ****  * - 使用面向对象方式封装
+  11:Bsp/Src/bsp_can.c ****  * - 动态接收邮箱功能
+  12:Bsp/Src/bsp_can.c ****  *
+  13:Bsp/Src/bsp_can.c ****  * @see https://gitee.com/hnuyuelurm/basic_framework/tree/master/bsp/can
+  14:Bsp/Src/bsp_can.c ****  */
+  15:Bsp/Src/bsp_can.c **** 
+  16:Bsp/Src/bsp_can.c **** #include "bsp_can.h"
+  17:Bsp/Src/bsp_can.c **** #include "bsp_buzzer.h"
+  18:Bsp/Src/bsp_can.c **** #include <string.h>
+  19:Bsp/Src/bsp_can.c **** #include <stdlib.h>
+  20:Bsp/Src/bsp_can.c **** 
+  21:Bsp/Src/bsp_can.c **** /**
+  22:Bsp/Src/bsp_can.c ****  * @brief CAN实例数组，用于管理所有注册的CAN实例
+  23:Bsp/Src/bsp_can.c ****  * @note 最大支持CAN_REGISTER_MAX_CNT个实例
+  24:Bsp/Src/bsp_can.c ****  */
+  25:Bsp/Src/bsp_can.c **** static CAN_Instance *can_instance[CAN_REGISTER_MAX_CNT] = {NULL};
+  26:Bsp/Src/bsp_can.c **** /**
+  27:Bsp/Src/bsp_can.c ****  * @brief CAN实例计数器
+  28:Bsp/Src/bsp_can.c ****  */
+  29:Bsp/Src/bsp_can.c **** static uint8_t idx;
+  30:Bsp/Src/bsp_can.c **** 
+  31:Bsp/Src/bsp_can.c **** /**
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 2
+
+
+  32:Bsp/Src/bsp_can.c ****  * @brief 添加CAN过滤器
+  33:Bsp/Src/bsp_can.c ****  * @details 为指定的CAN实例配置接收过滤器
+  34:Bsp/Src/bsp_can.c ****  * @param instance CAN实例指针
+  35:Bsp/Src/bsp_can.c ****  * @note
+  36:Bsp/Src/bsp_can.c ****  * - CAN1使用过滤器0-13
+  37:Bsp/Src/bsp_can.c ****  * - CAN2使用过滤器14-27
+  38:Bsp/Src/bsp_can.c ****  * - 使用ID列表模式进行过滤
+  39:Bsp/Src/bsp_can.c ****  */
+  40:Bsp/Src/bsp_can.c **** static void addCANFilter(CAN_Instance *instance)
+  41:Bsp/Src/bsp_can.c **** {
+  42:Bsp/Src/bsp_can.c ****     CAN_FilterTypeDef can_filter_conf = {0};
+  43:Bsp/Src/bsp_can.c ****     static uint8_t can1_filter_idx = 0, can2_filter_idx = 14;
+  44:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterMode = CAN_FILTERMODE_IDLIST;
+  45:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterScale = CAN_FILTERSCALE_16BIT;
+  46:Bsp/Src/bsp_can.c ****     can_filter_conf.SlaveStartFilterBank = 14;
+  47:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterBank = instance->hcan == &hcan1 ? (can1_filter_idx++) : (can2_filter_idx+
+  48:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterFIFOAssignment = (instance->tx_id & 1) ? CAN_RX_FIFO0 : CAN_RX_FIFO1;
+  49:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterIdLow = instance->rx_id << 5;
+  50:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterActivation = CAN_FILTER_ENABLE;
+  51:Bsp/Src/bsp_can.c **** 
+  52:Bsp/Src/bsp_can.c ****     HAL_CAN_ConfigFilter(instance->hcan, &can_filter_conf);
+  53:Bsp/Src/bsp_can.c **** }
+  54:Bsp/Src/bsp_can.c **** //------------------------------------------------------------------------------
+  55:Bsp/Src/bsp_can.c **** 
+  56:Bsp/Src/bsp_can.c **** /**
+  57:Bsp/Src/bsp_can.c ****  * @brief 启动CAN服务
+  58:Bsp/Src/bsp_can.c ****  * @details 初始化并启动CAN外设，使能接收中断
+  59:Bsp/Src/bsp_can.c ****  * @note 同时启动CAN1和CAN2
+  60:Bsp/Src/bsp_can.c ****  */
+  61:Bsp/Src/bsp_can.c **** static void startCANService(void)
+  62:Bsp/Src/bsp_can.c **** {
+  28              		.loc 1 62 1 view -0
+  29              		.cfi_startproc
+  30              		@ args = 0, pretend = 0, frame = 0
+  31              		@ frame_needed = 0, uses_anonymous_args = 0
+  32 0000 10B5     		push	{r4, lr}
+  33              	.LCFI0:
+  34              		.cfi_def_cfa_offset 8
+  35              		.cfi_offset 4, -8
+  36              		.cfi_offset 14, -4
+  63:Bsp/Src/bsp_can.c ****     HAL_CAN_Start(&hcan1);
+  37              		.loc 1 63 5 view .LVU1
+  38 0002 0C4C     		ldr	r4, .L3
+  39 0004 2046     		mov	r0, r4
+  40 0006 FFF7FEFF 		bl	HAL_CAN_Start
+  41              	.LVL0:
+  64:Bsp/Src/bsp_can.c ****     HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING);
+  42              		.loc 1 64 5 view .LVU2
+  43 000a 0221     		movs	r1, #2
+  44 000c 2046     		mov	r0, r4
+  45 000e FFF7FEFF 		bl	HAL_CAN_ActivateNotification
+  46              	.LVL1:
+  65:Bsp/Src/bsp_can.c ****     HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO1_MSG_PENDING);
+  47              		.loc 1 65 5 view .LVU3
+  48 0012 1021     		movs	r1, #16
+  49 0014 2046     		mov	r0, r4
+  50 0016 FFF7FEFF 		bl	HAL_CAN_ActivateNotification
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 3
+
+
+  51              	.LVL2:
+  66:Bsp/Src/bsp_can.c ****     HAL_CAN_Start(&hcan2);
+  52              		.loc 1 66 5 view .LVU4
+  53 001a 074C     		ldr	r4, .L3+4
+  54 001c 2046     		mov	r0, r4
+  55 001e FFF7FEFF 		bl	HAL_CAN_Start
+  56              	.LVL3:
+  67:Bsp/Src/bsp_can.c ****     HAL_CAN_ActivateNotification(&hcan2, CAN_IT_RX_FIFO0_MSG_PENDING);
+  57              		.loc 1 67 5 view .LVU5
+  58 0022 0221     		movs	r1, #2
+  59 0024 2046     		mov	r0, r4
+  60 0026 FFF7FEFF 		bl	HAL_CAN_ActivateNotification
+  61              	.LVL4:
+  68:Bsp/Src/bsp_can.c ****     HAL_CAN_ActivateNotification(&hcan2, CAN_IT_RX_FIFO1_MSG_PENDING);
+  62              		.loc 1 68 5 view .LVU6
+  63 002a 1021     		movs	r1, #16
+  64 002c 2046     		mov	r0, r4
+  65 002e FFF7FEFF 		bl	HAL_CAN_ActivateNotification
+  66              	.LVL5:
+  69:Bsp/Src/bsp_can.c **** }
+  67              		.loc 1 69 1 is_stmt 0 view .LVU7
+  68 0032 10BD     		pop	{r4, pc}
+  69              	.L4:
+  70              		.align	2
+  71              	.L3:
+  72 0034 00000000 		.word	hcan1
+  73 0038 00000000 		.word	hcan2
+  74              		.cfi_endproc
+  75              	.LFE131:
+  77              		.section	.text.addCANFilter,"ax",%progbits
+  78              		.align	1
+  79              		.syntax unified
+  80              		.thumb
+  81              		.thumb_func
+  83              	addCANFilter:
+  84              	.LVL6:
+  85              	.LFB130:
+  41:Bsp/Src/bsp_can.c ****     CAN_FilterTypeDef can_filter_conf = {0};
+  86              		.loc 1 41 1 is_stmt 1 view -0
+  87              		.cfi_startproc
+  88              		@ args = 0, pretend = 0, frame = 40
+  89              		@ frame_needed = 0, uses_anonymous_args = 0
+  41:Bsp/Src/bsp_can.c ****     CAN_FilterTypeDef can_filter_conf = {0};
+  90              		.loc 1 41 1 is_stmt 0 view .LVU9
+  91 0000 10B5     		push	{r4, lr}
+  92              	.LCFI1:
+  93              		.cfi_def_cfa_offset 8
+  94              		.cfi_offset 4, -8
+  95              		.cfi_offset 14, -4
+  96 0002 8AB0     		sub	sp, sp, #40
+  97              	.LCFI2:
+  98              		.cfi_def_cfa_offset 48
+  99 0004 0446     		mov	r4, r0
+  42:Bsp/Src/bsp_can.c ****     static uint8_t can1_filter_idx = 0, can2_filter_idx = 14;
+ 100              		.loc 1 42 5 is_stmt 1 view .LVU10
+  42:Bsp/Src/bsp_can.c ****     static uint8_t can1_filter_idx = 0, can2_filter_idx = 14;
+ 101              		.loc 1 42 23 is_stmt 0 view .LVU11
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 4
+
+
+ 102 0006 2822     		movs	r2, #40
+ 103 0008 0021     		movs	r1, #0
+ 104 000a 6846     		mov	r0, sp
+ 105              	.LVL7:
+  42:Bsp/Src/bsp_can.c ****     static uint8_t can1_filter_idx = 0, can2_filter_idx = 14;
+ 106              		.loc 1 42 23 view .LVU12
+ 107 000c FFF7FEFF 		bl	memset
+ 108              	.LVL8:
+  43:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterMode = CAN_FILTERMODE_IDLIST;
+ 109              		.loc 1 43 5 is_stmt 1 view .LVU13
+  44:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterScale = CAN_FILTERSCALE_16BIT;
+ 110              		.loc 1 44 5 view .LVU14
+  44:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterScale = CAN_FILTERSCALE_16BIT;
+ 111              		.loc 1 44 32 is_stmt 0 view .LVU15
+ 112 0010 0123     		movs	r3, #1
+ 113 0012 0693     		str	r3, [sp, #24]
+  45:Bsp/Src/bsp_can.c ****     can_filter_conf.SlaveStartFilterBank = 14;
+ 114              		.loc 1 45 5 is_stmt 1 view .LVU16
+  46:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterBank = instance->hcan == &hcan1 ? (can1_filter_idx++) : (can2_filter_idx+
+ 115              		.loc 1 46 5 view .LVU17
+  46:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterBank = instance->hcan == &hcan1 ? (can1_filter_idx++) : (can2_filter_idx+
+ 116              		.loc 1 46 42 is_stmt 0 view .LVU18
+ 117 0014 0E23     		movs	r3, #14
+ 118 0016 0993     		str	r3, [sp, #36]
+  47:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterFIFOAssignment = (instance->tx_id & 1) ? CAN_RX_FIFO0 : CAN_RX_FIFO1;
+ 119              		.loc 1 47 5 is_stmt 1 view .LVU19
+  47:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterFIFOAssignment = (instance->tx_id & 1) ? CAN_RX_FIFO0 : CAN_RX_FIFO1;
+ 120              		.loc 1 47 42 is_stmt 0 view .LVU20
+ 121 0018 2268     		ldr	r2, [r4]	@ unaligned
+  47:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterFIFOAssignment = (instance->tx_id & 1) ? CAN_RX_FIFO0 : CAN_RX_FIFO1;
+ 122              		.loc 1 47 81 view .LVU21
+ 123 001a 0F4B     		ldr	r3, .L10
+ 124 001c 9A42     		cmp	r2, r3
+ 125 001e 16D0     		beq	.L9
+  47:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterFIFOAssignment = (instance->tx_id & 1) ? CAN_RX_FIFO0 : CAN_RX_FIFO1;
+ 126              		.loc 1 47 99 discriminator 2 view .LVU22
+ 127 0020 0E4A     		ldr	r2, .L10+4
+ 128 0022 1378     		ldrb	r3, [r2]	@ zero_extendqisi2
+ 129 0024 591C     		adds	r1, r3, #1
+ 130 0026 1170     		strb	r1, [r2]
+ 131              	.L7:
+  47:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterFIFOAssignment = (instance->tx_id & 1) ? CAN_RX_FIFO0 : CAN_RX_FIFO1;
+ 132              		.loc 1 47 32 discriminator 4 view .LVU23
+ 133 0028 0593     		str	r3, [sp, #20]
+  48:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterIdLow = instance->rx_id << 5;
+ 134              		.loc 1 48 5 is_stmt 1 discriminator 4 view .LVU24
+  48:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterIdLow = instance->rx_id << 5;
+ 135              		.loc 1 48 53 is_stmt 0 discriminator 4 view .LVU25
+ 136 002a E369     		ldr	r3, [r4, #28]	@ unaligned
+  48:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterIdLow = instance->rx_id << 5;
+ 137              		.loc 1 48 81 discriminator 4 view .LVU26
+ 138 002c 13F0010F 		tst	r3, #1
+ 139 0030 0CBF     		ite	eq
+ 140 0032 0123     		moveq	r3, #1
+ 141 0034 0023     		movne	r3, #0
+  48:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterIdLow = instance->rx_id << 5;
+ 142              		.loc 1 48 42 discriminator 4 view .LVU27
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 5
+
+
+ 143 0036 0493     		str	r3, [sp, #16]
+  49:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterActivation = CAN_FILTER_ENABLE;
+ 144              		.loc 1 49 5 is_stmt 1 discriminator 4 view .LVU28
+  49:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterActivation = CAN_FILTER_ENABLE;
+ 145              		.loc 1 49 43 is_stmt 0 discriminator 4 view .LVU29
+ 146 0038 E36A     		ldr	r3, [r4, #44]	@ unaligned
+  49:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterActivation = CAN_FILTER_ENABLE;
+ 147              		.loc 1 49 51 discriminator 4 view .LVU30
+ 148 003a 5B01     		lsls	r3, r3, #5
+  49:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterActivation = CAN_FILTER_ENABLE;
+ 149              		.loc 1 49 33 discriminator 4 view .LVU31
+ 150 003c 0193     		str	r3, [sp, #4]
+  50:Bsp/Src/bsp_can.c **** 
+ 151              		.loc 1 50 5 is_stmt 1 discriminator 4 view .LVU32
+  50:Bsp/Src/bsp_can.c **** 
+ 152              		.loc 1 50 38 is_stmt 0 discriminator 4 view .LVU33
+ 153 003e 0123     		movs	r3, #1
+ 154 0040 0893     		str	r3, [sp, #32]
+  52:Bsp/Src/bsp_can.c **** }
+ 155              		.loc 1 52 5 is_stmt 1 discriminator 4 view .LVU34
+ 156 0042 6946     		mov	r1, sp
+ 157 0044 2068     		ldr	r0, [r4]	@ unaligned
+ 158 0046 FFF7FEFF 		bl	HAL_CAN_ConfigFilter
+ 159              	.LVL9:
+  53:Bsp/Src/bsp_can.c **** //------------------------------------------------------------------------------
+ 160              		.loc 1 53 1 is_stmt 0 discriminator 4 view .LVU35
+ 161 004a 0AB0     		add	sp, sp, #40
+ 162              	.LCFI3:
+ 163              		.cfi_remember_state
+ 164              		.cfi_def_cfa_offset 8
+ 165              		@ sp needed
+ 166 004c 10BD     		pop	{r4, pc}
+ 167              	.LVL10:
+ 168              	.L9:
+ 169              	.LCFI4:
+ 170              		.cfi_restore_state
+  47:Bsp/Src/bsp_can.c ****     can_filter_conf.FilterFIFOAssignment = (instance->tx_id & 1) ? CAN_RX_FIFO0 : CAN_RX_FIFO1;
+ 171              		.loc 1 47 77 discriminator 1 view .LVU36
+ 172 004e 044A     		ldr	r2, .L10+8
+ 173 0050 1378     		ldrb	r3, [r2]	@ zero_extendqisi2
+ 174 0052 591C     		adds	r1, r3, #1
+ 175 0054 1170     		strb	r1, [r2]
+ 176 0056 E7E7     		b	.L7
+ 177              	.L11:
+ 178              		.align	2
+ 179              	.L10:
+ 180 0058 00000000 		.word	hcan1
+ 181 005c 00000000 		.word	.LANCHOR1
+ 182 0060 00000000 		.word	.LANCHOR0
+ 183              		.cfi_endproc
+ 184              	.LFE130:
+ 186              		.section	.text.CANRxFifoxHandler,"ax",%progbits
+ 187              		.align	1
+ 188              		.syntax unified
+ 189              		.thumb
+ 190              		.thumb_func
+ 192              	CANRxFifoxHandler:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 6
+
+
+ 193              	.LVL11:
+ 194              	.LFB134:
+  70:Bsp/Src/bsp_can.c **** //------------------------------------------------------------------------------
+  71:Bsp/Src/bsp_can.c **** 
+  72:Bsp/Src/bsp_can.c **** /**
+  73:Bsp/Src/bsp_can.c ****  * @brief 初始化CAN实例
+  74:Bsp/Src/bsp_can.c ****  * @param config CAN初始化配置结构体指针
+  75:Bsp/Src/bsp_can.c ****  * @return CAN_Instance* 创建的CAN实例指针，失败返回NULL
+  76:Bsp/Src/bsp_can.c ****  * @note
+  77:Bsp/Src/bsp_can.c ****  * - 首次调用时会自动启动CAN服务
+  78:Bsp/Src/bsp_can.c ****  * - 自动配置过滤器
+  79:Bsp/Src/bsp_can.c ****  * - 支持实例去重
+  80:Bsp/Src/bsp_can.c ****  */
+  81:Bsp/Src/bsp_can.c **** CAN_Instance *initCANInstance(CAN_Init_Config_s *config)
+  82:Bsp/Src/bsp_can.c **** {
+  83:Bsp/Src/bsp_can.c ****     if (!idx)
+  84:Bsp/Src/bsp_can.c ****     {
+  85:Bsp/Src/bsp_can.c ****         startCANService();
+  86:Bsp/Src/bsp_can.c ****     }
+  87:Bsp/Src/bsp_can.c ****     if (idx >= CAN_REGISTER_MAX_CNT)
+  88:Bsp/Src/bsp_can.c ****     {
+  89:Bsp/Src/bsp_can.c ****         while (1)
+  90:Bsp/Src/bsp_can.c ****             ItsMyGo();
+  91:Bsp/Src/bsp_can.c ****     }
+  92:Bsp/Src/bsp_can.c ****     for (uint8_t i = 0; i < idx; i++)
+  93:Bsp/Src/bsp_can.c ****     {
+  94:Bsp/Src/bsp_can.c ****         if (can_instance[i]->hcan == config->hcan && can_instance[i]->rx_id == config->rx_id)
+  95:Bsp/Src/bsp_can.c ****         {
+  96:Bsp/Src/bsp_can.c ****             while (1)
+  97:Bsp/Src/bsp_can.c ****                 ItsMyGo();
+  98:Bsp/Src/bsp_can.c ****         }
+  99:Bsp/Src/bsp_can.c ****     }
+ 100:Bsp/Src/bsp_can.c **** 
+ 101:Bsp/Src/bsp_can.c ****     CAN_Instance *instance = (CAN_Instance *)malloc(sizeof(CAN_Instance));
+ 102:Bsp/Src/bsp_can.c ****     if (instance == NULL)
+ 103:Bsp/Src/bsp_can.c ****     {
+ 104:Bsp/Src/bsp_can.c ****         return NULL;
+ 105:Bsp/Src/bsp_can.c ****     }
+ 106:Bsp/Src/bsp_can.c ****     memset(instance, 0, sizeof(CAN_Instance));
+ 107:Bsp/Src/bsp_can.c **** 
+ 108:Bsp/Src/bsp_can.c ****     instance->hcan = config->hcan;
+ 109:Bsp/Src/bsp_can.c ****     instance->tx_id = config->tx_id;
+ 110:Bsp/Src/bsp_can.c ****     instance->tx_header.StdId = config->tx_id;
+ 111:Bsp/Src/bsp_can.c ****     instance->tx_header.IDE = CAN_ID_STD;
+ 112:Bsp/Src/bsp_can.c ****     instance->tx_header.RTR = CAN_RTR_DATA;
+ 113:Bsp/Src/bsp_can.c ****     instance->tx_header.DLC = 0x08;
+ 114:Bsp/Src/bsp_can.c ****     instance->rx_id = config->rx_id;
+ 115:Bsp/Src/bsp_can.c ****     instance->onCANRevMsg = config->onCANRevMsg;
+ 116:Bsp/Src/bsp_can.c ****     instance->id = config->id;
+ 117:Bsp/Src/bsp_can.c **** 
+ 118:Bsp/Src/bsp_can.c ****     addCANFilter(instance);
+ 119:Bsp/Src/bsp_can.c ****     can_instance[idx++] = instance;
+ 120:Bsp/Src/bsp_can.c **** 
+ 121:Bsp/Src/bsp_can.c ****     return instance;
+ 122:Bsp/Src/bsp_can.c **** }
+ 123:Bsp/Src/bsp_can.c **** //------------------------------------------------------------------------------
+ 124:Bsp/Src/bsp_can.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 7
+
+
+ 125:Bsp/Src/bsp_can.c **** /**
+ 126:Bsp/Src/bsp_can.c ****  * @brief 发送CAN消息
+ 127:Bsp/Src/bsp_can.c ****  * @param instance CAN实例指针
+ 128:Bsp/Src/bsp_can.c ****  * @return uint8_t 1:发送成功 0:发送失败
+ 129:Bsp/Src/bsp_can.c ****  */
+ 130:Bsp/Src/bsp_can.c **** uint8_t sendCANMsg(CAN_Instance *instance)
+ 131:Bsp/Src/bsp_can.c **** {
+ 132:Bsp/Src/bsp_can.c ****     if (HAL_CAN_AddTxMessage(instance->hcan, &instance->tx_header, instance->tx_data, &instance->tx
+ 133:Bsp/Src/bsp_can.c ****     {
+ 134:Bsp/Src/bsp_can.c ****         return 0;
+ 135:Bsp/Src/bsp_can.c ****     }
+ 136:Bsp/Src/bsp_can.c ****     return 1;
+ 137:Bsp/Src/bsp_can.c **** }
+ 138:Bsp/Src/bsp_can.c **** //------------------------------------------------------------------------------
+ 139:Bsp/Src/bsp_can.c **** 
+ 140:Bsp/Src/bsp_can.c **** /**
+ 141:Bsp/Src/bsp_can.c ****  * @brief CAN接收FIFO处理函数
+ 142:Bsp/Src/bsp_can.c ****  * @details 处理CAN FIFO中的待处理消息
+ 143:Bsp/Src/bsp_can.c ****  * @param hcan CAN句柄指针
+ 144:Bsp/Src/bsp_can.c ****  * @param fifox FIFO编号(CAN_RX_FIFO0/CAN_RX_FIFO1)
+ 145:Bsp/Src/bsp_can.c ****  * @note
+ 146:Bsp/Src/bsp_can.c ****  * - 自动匹配接收回调函数
+ 147:Bsp/Src/bsp_can.c ****  */
+ 148:Bsp/Src/bsp_can.c **** static void CANRxFifoxHandler(CAN_HandleTypeDef *hcan, uint32_t fifox)
+ 149:Bsp/Src/bsp_can.c **** {
+ 195              		.loc 1 149 1 is_stmt 1 view -0
+ 196              		.cfi_startproc
+ 197              		@ args = 0, pretend = 0, frame = 40
+ 198              		@ frame_needed = 0, uses_anonymous_args = 0
+ 199              		.loc 1 149 1 is_stmt 0 view .LVU38
+ 200 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 201              	.LCFI5:
+ 202              		.cfi_def_cfa_offset 24
+ 203              		.cfi_offset 4, -24
+ 204              		.cfi_offset 5, -20
+ 205              		.cfi_offset 6, -16
+ 206              		.cfi_offset 7, -12
+ 207              		.cfi_offset 8, -8
+ 208              		.cfi_offset 14, -4
+ 209 0004 8AB0     		sub	sp, sp, #40
+ 210              	.LCFI6:
+ 211              		.cfi_def_cfa_offset 64
+ 212 0006 0546     		mov	r5, r0
+ 213 0008 0E46     		mov	r6, r1
+ 150:Bsp/Src/bsp_can.c ****     CAN_RxHeaderTypeDef rx_header;
+ 214              		.loc 1 150 5 is_stmt 1 view .LVU39
+ 151:Bsp/Src/bsp_can.c ****     uint8_t rx_buff[8];
+ 215              		.loc 1 151 5 view .LVU40
+ 152:Bsp/Src/bsp_can.c **** 
+ 153:Bsp/Src/bsp_can.c ****     while (HAL_CAN_GetRxFifoFillLevel(hcan, fifox))
+ 216              		.loc 1 153 5 view .LVU41
+ 217              	.LVL12:
+ 218              	.L13:
+ 219              		.loc 1 153 11 view .LVU42
+ 220              		.loc 1 153 12 is_stmt 0 view .LVU43
+ 221 000a 3146     		mov	r1, r6
+ 222 000c 2846     		mov	r0, r5
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 8
+
+
+ 223 000e FFF7FEFF 		bl	HAL_CAN_GetRxFifoFillLevel
+ 224              	.LVL13:
+ 225              		.loc 1 153 11 view .LVU44
+ 226 0012 78B3     		cbz	r0, .L20
+ 154:Bsp/Src/bsp_can.c ****     {
+ 155:Bsp/Src/bsp_can.c ****         HAL_CAN_GetRxMessage(hcan, fifox, &rx_header, rx_buff);
+ 227              		.loc 1 155 9 is_stmt 1 view .LVU45
+ 228 0014 01AB     		add	r3, sp, #4
+ 229 0016 03AA     		add	r2, sp, #12
+ 230 0018 3146     		mov	r1, r6
+ 231 001a 2846     		mov	r0, r5
+ 232 001c FFF7FEFF 		bl	HAL_CAN_GetRxMessage
+ 233              	.LVL14:
+ 156:Bsp/Src/bsp_can.c ****         for (uint8_t i = 0; i < idx; i++)
+ 234              		.loc 1 156 9 view .LVU46
+ 235              	.LBB2:
+ 236              		.loc 1 156 14 view .LVU47
+ 237              		.loc 1 156 22 is_stmt 0 view .LVU48
+ 238 0020 0024     		movs	r4, #0
+ 239              		.loc 1 156 9 view .LVU49
+ 240 0022 04E0     		b	.L14
+ 241              	.LVL15:
+ 242              	.L16:
+ 157:Bsp/Src/bsp_can.c ****         {
+ 158:Bsp/Src/bsp_can.c ****             if (can_instance[i]->hcan == hcan && can_instance[i]->rx_id == rx_header.StdId)
+ 159:Bsp/Src/bsp_can.c ****             {
+ 160:Bsp/Src/bsp_can.c ****                 if (can_instance[i]->onCANRevMsg != NULL)
+ 161:Bsp/Src/bsp_can.c ****                 {
+ 162:Bsp/Src/bsp_can.c ****                     can_instance[i]->rx_len = rx_header.DLC;
+ 163:Bsp/Src/bsp_can.c ****                     memcpy(can_instance[i]->rx_data, rx_buff, can_instance[i]->rx_len);
+ 164:Bsp/Src/bsp_can.c ****                     can_instance[i]->onCANRevMsg(can_instance[i]);
+ 165:Bsp/Src/bsp_can.c ****                 }
+ 166:Bsp/Src/bsp_can.c ****                 else
+ 167:Bsp/Src/bsp_can.c ****                 {
+ 168:Bsp/Src/bsp_can.c ****                     while (1)
+ 243              		.loc 1 168 21 is_stmt 1 discriminator 1 view .LVU50
+ 169:Bsp/Src/bsp_can.c ****                         ItsMyGo();
+ 244              		.loc 1 169 25 discriminator 1 view .LVU51
+ 245 0024 FFF7FEFF 		bl	ItsMyGo
+ 246              	.LVL16:
+ 168:Bsp/Src/bsp_can.c ****                         ItsMyGo();
+ 247              		.loc 1 168 27 discriminator 1 view .LVU52
+ 248 0028 FCE7     		b	.L16
+ 249              	.L15:
+ 156:Bsp/Src/bsp_can.c ****         {
+ 250              		.loc 1 156 38 discriminator 2 view .LVU53
+ 156:Bsp/Src/bsp_can.c ****         {
+ 251              		.loc 1 156 39 is_stmt 0 discriminator 2 view .LVU54
+ 252 002a 0134     		adds	r4, r4, #1
+ 253              	.LVL17:
+ 156:Bsp/Src/bsp_can.c ****         {
+ 254              		.loc 1 156 39 discriminator 2 view .LVU55
+ 255 002c E4B2     		uxtb	r4, r4
+ 256              	.LVL18:
+ 257              	.L14:
+ 156:Bsp/Src/bsp_can.c ****         {
+ 258              		.loc 1 156 29 is_stmt 1 discriminator 1 view .LVU56
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 9
+
+
+ 156:Bsp/Src/bsp_can.c ****         {
+ 259              		.loc 1 156 31 is_stmt 0 discriminator 1 view .LVU57
+ 260 002e 134B     		ldr	r3, .L21
+ 261 0030 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+ 156:Bsp/Src/bsp_can.c ****         {
+ 262              		.loc 1 156 9 discriminator 1 view .LVU58
+ 263 0032 A342     		cmp	r3, r4
+ 264 0034 E9D9     		bls	.L13
+ 158:Bsp/Src/bsp_can.c ****             {
+ 265              		.loc 1 158 13 is_stmt 1 view .LVU59
+ 158:Bsp/Src/bsp_can.c ****             {
+ 266              		.loc 1 158 29 is_stmt 0 view .LVU60
+ 267 0036 124B     		ldr	r3, .L21+4
+ 268 0038 53F82430 		ldr	r3, [r3, r4, lsl #2]
+ 158:Bsp/Src/bsp_can.c ****             {
+ 269              		.loc 1 158 32 view .LVU61
+ 270 003c 1A68     		ldr	r2, [r3]	@ unaligned
+ 158:Bsp/Src/bsp_can.c ****             {
+ 271              		.loc 1 158 16 view .LVU62
+ 272 003e AA42     		cmp	r2, r5
+ 273 0040 F3D1     		bne	.L15
+ 158:Bsp/Src/bsp_can.c ****             {
+ 274              		.loc 1 158 65 discriminator 1 view .LVU63
+ 275 0042 D96A     		ldr	r1, [r3, #44]	@ unaligned
+ 158:Bsp/Src/bsp_can.c ****             {
+ 276              		.loc 1 158 85 discriminator 1 view .LVU64
+ 277 0044 039A     		ldr	r2, [sp, #12]
+ 158:Bsp/Src/bsp_can.c ****             {
+ 278              		.loc 1 158 47 discriminator 1 view .LVU65
+ 279 0046 9142     		cmp	r1, r2
+ 280 0048 EFD1     		bne	.L15
+ 160:Bsp/Src/bsp_can.c ****                 {
+ 281              		.loc 1 160 17 is_stmt 1 view .LVU66
+ 160:Bsp/Src/bsp_can.c ****                 {
+ 282              		.loc 1 160 36 is_stmt 0 view .LVU67
+ 283 004a D3F83920 		ldr	r2, [r3, #57]	@ unaligned
+ 160:Bsp/Src/bsp_can.c ****                 {
+ 284              		.loc 1 160 20 view .LVU68
+ 285 004e 002A     		cmp	r2, #0
+ 286 0050 E8D0     		beq	.L16
+ 162:Bsp/Src/bsp_can.c ****                     memcpy(can_instance[i]->rx_data, rx_buff, can_instance[i]->rx_len);
+ 287              		.loc 1 162 21 is_stmt 1 view .LVU69
+ 162:Bsp/Src/bsp_can.c ****                     memcpy(can_instance[i]->rx_data, rx_buff, can_instance[i]->rx_len);
+ 288              		.loc 1 162 56 is_stmt 0 view .LVU70
+ 289 0052 079A     		ldr	r2, [sp, #28]
+ 162:Bsp/Src/bsp_can.c ****                     memcpy(can_instance[i]->rx_data, rx_buff, can_instance[i]->rx_len);
+ 290              		.loc 1 162 45 view .LVU71
+ 291 0054 83F83820 		strb	r2, [r3, #56]
+ 163:Bsp/Src/bsp_can.c ****                     can_instance[i]->onCANRevMsg(can_instance[i]);
+ 292              		.loc 1 163 21 is_stmt 1 view .LVU72
+ 163:Bsp/Src/bsp_can.c ****                     can_instance[i]->onCANRevMsg(can_instance[i]);
+ 293              		.loc 1 163 40 is_stmt 0 view .LVU73
+ 294 0058 DFF82480 		ldr	r8, .L21+4
+ 295 005c 1846     		mov	r0, r3
+ 163:Bsp/Src/bsp_can.c ****                     can_instance[i]->onCANRevMsg(can_instance[i]);
+ 296              		.loc 1 163 21 view .LVU74
+ 297 005e D2B2     		uxtb	r2, r2
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 10
+
+
+ 298 0060 01A9     		add	r1, sp, #4
+ 299 0062 3030     		adds	r0, r0, #48
+ 300 0064 FFF7FEFF 		bl	memcpy
+ 301              	.LVL19:
+ 164:Bsp/Src/bsp_can.c ****                 }
+ 302              		.loc 1 164 21 is_stmt 1 view .LVU75
+ 164:Bsp/Src/bsp_can.c ****                 }
+ 303              		.loc 1 164 33 is_stmt 0 view .LVU76
+ 304 0068 58F82400 		ldr	r0, [r8, r4, lsl #2]
+ 164:Bsp/Src/bsp_can.c ****                 }
+ 305              		.loc 1 164 36 view .LVU77
+ 306 006c D0F83930 		ldr	r3, [r0, #57]	@ unaligned
+ 164:Bsp/Src/bsp_can.c ****                 }
+ 307              		.loc 1 164 21 view .LVU78
+ 308 0070 9847     		blx	r3
+ 309              	.LVL20:
+ 310 0072 DAE7     		b	.L15
+ 311              	.LVL21:
+ 312              	.L20:
+ 164:Bsp/Src/bsp_can.c ****                 }
+ 313              		.loc 1 164 21 view .LVU79
+ 314              	.LBE2:
+ 170:Bsp/Src/bsp_can.c ****                 }
+ 171:Bsp/Src/bsp_can.c ****             }
+ 172:Bsp/Src/bsp_can.c ****         }
+ 173:Bsp/Src/bsp_can.c ****     }
+ 174:Bsp/Src/bsp_can.c **** }
+ 315              		.loc 1 174 1 view .LVU80
+ 316 0074 0AB0     		add	sp, sp, #40
+ 317              	.LCFI7:
+ 318              		.cfi_def_cfa_offset 24
+ 319              		@ sp needed
+ 320 0076 BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 321              	.LVL22:
+ 322              	.L22:
+ 323              		.loc 1 174 1 view .LVU81
+ 324 007a 00BF     		.align	2
+ 325              	.L21:
+ 326 007c 00000000 		.word	.LANCHOR3
+ 327 0080 00000000 		.word	.LANCHOR2
+ 328              		.cfi_endproc
+ 329              	.LFE134:
+ 331              		.section	.text.initCANInstance,"ax",%progbits
+ 332              		.align	1
+ 333              		.global	initCANInstance
+ 334              		.syntax unified
+ 335              		.thumb
+ 336              		.thumb_func
+ 338              	initCANInstance:
+ 339              	.LVL23:
+ 340              	.LFB132:
+  82:Bsp/Src/bsp_can.c ****     if (!idx)
+ 341              		.loc 1 82 1 is_stmt 1 view -0
+ 342              		.cfi_startproc
+ 343              		@ args = 0, pretend = 0, frame = 0
+ 344              		@ frame_needed = 0, uses_anonymous_args = 0
+  82:Bsp/Src/bsp_can.c ****     if (!idx)
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 11
+
+
+ 345              		.loc 1 82 1 is_stmt 0 view .LVU83
+ 346 0000 38B5     		push	{r3, r4, r5, lr}
+ 347              	.LCFI8:
+ 348              		.cfi_def_cfa_offset 16
+ 349              		.cfi_offset 3, -16
+ 350              		.cfi_offset 4, -12
+ 351              		.cfi_offset 5, -8
+ 352              		.cfi_offset 14, -4
+ 353 0002 0446     		mov	r4, r0
+  83:Bsp/Src/bsp_can.c ****     {
+ 354              		.loc 1 83 5 is_stmt 1 view .LVU84
+  83:Bsp/Src/bsp_can.c ****     {
+ 355              		.loc 1 83 9 is_stmt 0 view .LVU85
+ 356 0004 244B     		ldr	r3, .L35
+ 357 0006 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+  83:Bsp/Src/bsp_can.c ****     {
+ 358              		.loc 1 83 8 view .LVU86
+ 359 0008 33B1     		cbz	r3, .L33
+ 360              	.LVL24:
+ 361              	.L24:
+  87:Bsp/Src/bsp_can.c ****     {
+ 362              		.loc 1 87 5 is_stmt 1 view .LVU87
+  87:Bsp/Src/bsp_can.c ****     {
+ 363              		.loc 1 87 13 is_stmt 0 view .LVU88
+ 364 000a 234B     		ldr	r3, .L35
+ 365 000c 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+  87:Bsp/Src/bsp_can.c ****     {
+ 366              		.loc 1 87 8 view .LVU89
+ 367 000e 0F28     		cmp	r0, #15
+ 368 0010 18D9     		bls	.L31
+ 369              	.L26:
+  89:Bsp/Src/bsp_can.c ****             ItsMyGo();
+ 370              		.loc 1 89 9 is_stmt 1 discriminator 1 view .LVU90
+  90:Bsp/Src/bsp_can.c ****     }
+ 371              		.loc 1 90 13 discriminator 1 view .LVU91
+ 372 0012 FFF7FEFF 		bl	ItsMyGo
+ 373              	.LVL25:
+  89:Bsp/Src/bsp_can.c ****             ItsMyGo();
+ 374              		.loc 1 89 15 discriminator 1 view .LVU92
+ 375 0016 FCE7     		b	.L26
+ 376              	.LVL26:
+ 377              	.L33:
+  85:Bsp/Src/bsp_can.c ****     }
+ 378              		.loc 1 85 9 view .LVU93
+ 379 0018 FFF7FEFF 		bl	startCANService
+ 380              	.LVL27:
+  85:Bsp/Src/bsp_can.c ****     }
+ 381              		.loc 1 85 9 is_stmt 0 view .LVU94
+ 382 001c F5E7     		b	.L24
+ 383              	.LVL28:
+ 384              	.L27:
+ 385              	.LBB3:
+  92:Bsp/Src/bsp_can.c ****     {
+ 386              		.loc 1 92 34 is_stmt 1 discriminator 2 view .LVU95
+  92:Bsp/Src/bsp_can.c ****     {
+ 387              		.loc 1 92 35 is_stmt 0 discriminator 2 view .LVU96
+ 388 001e 0133     		adds	r3, r3, #1
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 12
+
+
+ 389              	.LVL29:
+  92:Bsp/Src/bsp_can.c ****     {
+ 390              		.loc 1 92 35 discriminator 2 view .LVU97
+ 391 0020 DBB2     		uxtb	r3, r3
+ 392              	.LVL30:
+ 393              	.L25:
+  92:Bsp/Src/bsp_can.c ****     {
+ 394              		.loc 1 92 25 is_stmt 1 discriminator 1 view .LVU98
+  92:Bsp/Src/bsp_can.c ****     {
+ 395              		.loc 1 92 5 is_stmt 0 discriminator 1 view .LVU99
+ 396 0022 9842     		cmp	r0, r3
+ 397 0024 10D9     		bls	.L34
+  94:Bsp/Src/bsp_can.c ****         {
+ 398              		.loc 1 94 9 is_stmt 1 view .LVU100
+  94:Bsp/Src/bsp_can.c ****         {
+ 399              		.loc 1 94 25 is_stmt 0 view .LVU101
+ 400 0026 1D4A     		ldr	r2, .L35+4
+ 401 0028 52F82320 		ldr	r2, [r2, r3, lsl #2]
+  94:Bsp/Src/bsp_can.c ****         {
+ 402              		.loc 1 94 28 view .LVU102
+ 403 002c D2F800C0 		ldr	ip, [r2]	@ unaligned
+  94:Bsp/Src/bsp_can.c ****         {
+ 404              		.loc 1 94 44 view .LVU103
+ 405 0030 2168     		ldr	r1, [r4]
+  94:Bsp/Src/bsp_can.c ****         {
+ 406              		.loc 1 94 12 view .LVU104
+ 407 0032 8C45     		cmp	ip, r1
+ 408 0034 F3D1     		bne	.L27
+  94:Bsp/Src/bsp_can.c ****         {
+ 409              		.loc 1 94 69 discriminator 1 view .LVU105
+ 410 0036 D16A     		ldr	r1, [r2, #44]	@ unaligned
+  94:Bsp/Src/bsp_can.c ****         {
+ 411              		.loc 1 94 86 discriminator 1 view .LVU106
+ 412 0038 A268     		ldr	r2, [r4, #8]
+  94:Bsp/Src/bsp_can.c ****         {
+ 413              		.loc 1 94 51 discriminator 1 view .LVU107
+ 414 003a 9142     		cmp	r1, r2
+ 415 003c EFD1     		bne	.L27
+ 416              	.LVL31:
+ 417              	.L28:
+  96:Bsp/Src/bsp_can.c ****                 ItsMyGo();
+ 418              		.loc 1 96 13 is_stmt 1 discriminator 1 view .LVU108
+  97:Bsp/Src/bsp_can.c ****         }
+ 419              		.loc 1 97 17 discriminator 1 view .LVU109
+ 420 003e FFF7FEFF 		bl	ItsMyGo
+ 421              	.LVL32:
+  96:Bsp/Src/bsp_can.c ****                 ItsMyGo();
+ 422              		.loc 1 96 19 discriminator 1 view .LVU110
+ 423 0042 FCE7     		b	.L28
+ 424              	.L31:
+  92:Bsp/Src/bsp_can.c ****     {
+ 425              		.loc 1 92 18 is_stmt 0 view .LVU111
+ 426 0044 0023     		movs	r3, #0
+ 427 0046 ECE7     		b	.L25
+ 428              	.LVL33:
+ 429              	.L34:
+  92:Bsp/Src/bsp_can.c ****     {
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 13
+
+
+ 430              		.loc 1 92 18 view .LVU112
+ 431              	.LBE3:
+ 101:Bsp/Src/bsp_can.c ****     if (instance == NULL)
+ 432              		.loc 1 101 5 is_stmt 1 view .LVU113
+ 101:Bsp/Src/bsp_can.c ****     if (instance == NULL)
+ 433              		.loc 1 101 46 is_stmt 0 view .LVU114
+ 434 0048 4120     		movs	r0, #65
+ 435 004a FFF7FEFF 		bl	malloc
+ 436              	.LVL34:
+ 102:Bsp/Src/bsp_can.c ****     {
+ 437              		.loc 1 102 5 is_stmt 1 view .LVU115
+ 102:Bsp/Src/bsp_can.c ****     {
+ 438              		.loc 1 102 8 is_stmt 0 view .LVU116
+ 439 004e 0546     		mov	r5, r0
+ 440 0050 00B3     		cbz	r0, .L23
+ 106:Bsp/Src/bsp_can.c **** 
+ 441              		.loc 1 106 5 is_stmt 1 view .LVU117
+ 442 0052 4122     		movs	r2, #65
+ 443 0054 0021     		movs	r1, #0
+ 444 0056 FFF7FEFF 		bl	memset
+ 445              	.LVL35:
+ 108:Bsp/Src/bsp_can.c ****     instance->tx_id = config->tx_id;
+ 446              		.loc 1 108 5 view .LVU118
+ 108:Bsp/Src/bsp_can.c ****     instance->tx_id = config->tx_id;
+ 447              		.loc 1 108 28 is_stmt 0 view .LVU119
+ 448 005a 2368     		ldr	r3, [r4]
+ 108:Bsp/Src/bsp_can.c ****     instance->tx_id = config->tx_id;
+ 449              		.loc 1 108 20 view .LVU120
+ 450 005c 2B60     		str	r3, [r5]	@ unaligned
+ 109:Bsp/Src/bsp_can.c ****     instance->tx_header.StdId = config->tx_id;
+ 451              		.loc 1 109 5 is_stmt 1 view .LVU121
+ 109:Bsp/Src/bsp_can.c ****     instance->tx_header.StdId = config->tx_id;
+ 452              		.loc 1 109 29 is_stmt 0 view .LVU122
+ 453 005e 6368     		ldr	r3, [r4, #4]
+ 109:Bsp/Src/bsp_can.c ****     instance->tx_header.StdId = config->tx_id;
+ 454              		.loc 1 109 21 view .LVU123
+ 455 0060 EB61     		str	r3, [r5, #28]	@ unaligned
+ 110:Bsp/Src/bsp_can.c ****     instance->tx_header.IDE = CAN_ID_STD;
+ 456              		.loc 1 110 5 is_stmt 1 view .LVU124
+ 110:Bsp/Src/bsp_can.c ****     instance->tx_header.IDE = CAN_ID_STD;
+ 457              		.loc 1 110 31 is_stmt 0 view .LVU125
+ 458 0062 6B60     		str	r3, [r5, #4]	@ unaligned
+ 111:Bsp/Src/bsp_can.c ****     instance->tx_header.RTR = CAN_RTR_DATA;
+ 459              		.loc 1 111 5 is_stmt 1 view .LVU126
+ 112:Bsp/Src/bsp_can.c ****     instance->tx_header.DLC = 0x08;
+ 460              		.loc 1 112 5 view .LVU127
+ 113:Bsp/Src/bsp_can.c ****     instance->rx_id = config->rx_id;
+ 461              		.loc 1 113 5 view .LVU128
+ 113:Bsp/Src/bsp_can.c ****     instance->rx_id = config->rx_id;
+ 462              		.loc 1 113 29 is_stmt 0 view .LVU129
+ 463 0064 0023     		movs	r3, #0
+ 464 0066 0822     		movs	r2, #8
+ 465 0068 2A75     		strb	r2, [r5, #20]
+ 466 006a 6B75     		strb	r3, [r5, #21]
+ 467 006c AB75     		strb	r3, [r5, #22]
+ 468 006e EB75     		strb	r3, [r5, #23]
+ 114:Bsp/Src/bsp_can.c ****     instance->onCANRevMsg = config->onCANRevMsg;
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 14
+
+
+ 469              		.loc 1 114 5 is_stmt 1 view .LVU130
+ 114:Bsp/Src/bsp_can.c ****     instance->onCANRevMsg = config->onCANRevMsg;
+ 470              		.loc 1 114 29 is_stmt 0 view .LVU131
+ 471 0070 A368     		ldr	r3, [r4, #8]
+ 114:Bsp/Src/bsp_can.c ****     instance->onCANRevMsg = config->onCANRevMsg;
+ 472              		.loc 1 114 21 view .LVU132
+ 473 0072 EB62     		str	r3, [r5, #44]	@ unaligned
+ 115:Bsp/Src/bsp_can.c ****     instance->id = config->id;
+ 474              		.loc 1 115 5 is_stmt 1 view .LVU133
+ 115:Bsp/Src/bsp_can.c ****     instance->id = config->id;
+ 475              		.loc 1 115 35 is_stmt 0 view .LVU134
+ 476 0074 E368     		ldr	r3, [r4, #12]
+ 115:Bsp/Src/bsp_can.c ****     instance->id = config->id;
+ 477              		.loc 1 115 27 view .LVU135
+ 478 0076 C5F83930 		str	r3, [r5, #57]	@ unaligned
+ 116:Bsp/Src/bsp_can.c **** 
+ 479              		.loc 1 116 5 is_stmt 1 view .LVU136
+ 116:Bsp/Src/bsp_can.c **** 
+ 480              		.loc 1 116 26 is_stmt 0 view .LVU137
+ 481 007a 2369     		ldr	r3, [r4, #16]
+ 116:Bsp/Src/bsp_can.c **** 
+ 482              		.loc 1 116 18 view .LVU138
+ 483 007c C5F83D30 		str	r3, [r5, #61]	@ unaligned
+ 118:Bsp/Src/bsp_can.c ****     can_instance[idx++] = instance;
+ 484              		.loc 1 118 5 is_stmt 1 view .LVU139
+ 485 0080 2846     		mov	r0, r5
+ 486 0082 FFF7FEFF 		bl	addCANFilter
+ 487              	.LVL36:
+ 119:Bsp/Src/bsp_can.c **** 
+ 488              		.loc 1 119 5 view .LVU140
+ 119:Bsp/Src/bsp_can.c **** 
+ 489              		.loc 1 119 21 is_stmt 0 view .LVU141
+ 490 0086 044A     		ldr	r2, .L35
+ 491 0088 1378     		ldrb	r3, [r2]	@ zero_extendqisi2
+ 492 008a 591C     		adds	r1, r3, #1
+ 493 008c 1170     		strb	r1, [r2]
+ 119:Bsp/Src/bsp_can.c **** 
+ 494              		.loc 1 119 25 view .LVU142
+ 495 008e 034A     		ldr	r2, .L35+4
+ 496 0090 42F82350 		str	r5, [r2, r3, lsl #2]
+ 121:Bsp/Src/bsp_can.c **** }
+ 497              		.loc 1 121 5 is_stmt 1 view .LVU143
+ 498              	.L23:
+ 122:Bsp/Src/bsp_can.c **** //------------------------------------------------------------------------------
+ 499              		.loc 1 122 1 is_stmt 0 view .LVU144
+ 500 0094 2846     		mov	r0, r5
+ 501 0096 38BD     		pop	{r3, r4, r5, pc}
+ 502              	.LVL37:
+ 503              	.L36:
+ 122:Bsp/Src/bsp_can.c **** //------------------------------------------------------------------------------
+ 504              		.loc 1 122 1 view .LVU145
+ 505              		.align	2
+ 506              	.L35:
+ 507 0098 00000000 		.word	.LANCHOR3
+ 508 009c 00000000 		.word	.LANCHOR2
+ 509              		.cfi_endproc
+ 510              	.LFE132:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 15
+
+
+ 512              		.section	.text.sendCANMsg,"ax",%progbits
+ 513              		.align	1
+ 514              		.global	sendCANMsg
+ 515              		.syntax unified
+ 516              		.thumb
+ 517              		.thumb_func
+ 519              	sendCANMsg:
+ 520              	.LVL38:
+ 521              	.LFB133:
+ 131:Bsp/Src/bsp_can.c ****     if (HAL_CAN_AddTxMessage(instance->hcan, &instance->tx_header, instance->tx_data, &instance->tx
+ 522              		.loc 1 131 1 is_stmt 1 view -0
+ 523              		.cfi_startproc
+ 524              		@ args = 0, pretend = 0, frame = 0
+ 525              		@ frame_needed = 0, uses_anonymous_args = 0
+ 131:Bsp/Src/bsp_can.c ****     if (HAL_CAN_AddTxMessage(instance->hcan, &instance->tx_header, instance->tx_data, &instance->tx
+ 526              		.loc 1 131 1 is_stmt 0 view .LVU147
+ 527 0000 08B5     		push	{r3, lr}
+ 528              	.LCFI9:
+ 529              		.cfi_def_cfa_offset 8
+ 530              		.cfi_offset 3, -8
+ 531              		.cfi_offset 14, -4
+ 532 0002 0246     		mov	r2, r0
+ 132:Bsp/Src/bsp_can.c ****     {
+ 533              		.loc 1 132 5 is_stmt 1 view .LVU148
+ 132:Bsp/Src/bsp_can.c ****     {
+ 534              		.loc 1 132 9 is_stmt 0 view .LVU149
+ 535 0004 0146     		mov	r1, r0
+ 536 0006 51F8040B 		ldr	r0, [r1], #4	@ unaligned
+ 537              	.LVL39:
+ 132:Bsp/Src/bsp_can.c ****     {
+ 538              		.loc 1 132 9 view .LVU150
+ 539 000a 02F12003 		add	r3, r2, #32
+ 540 000e 2432     		adds	r2, r2, #36
+ 541              	.LVL40:
+ 132:Bsp/Src/bsp_can.c ****     {
+ 542              		.loc 1 132 9 view .LVU151
+ 543 0010 FFF7FEFF 		bl	HAL_CAN_AddTxMessage
+ 544              	.LVL41:
+ 132:Bsp/Src/bsp_can.c ****     {
+ 545              		.loc 1 132 8 view .LVU152
+ 546 0014 08B9     		cbnz	r0, .L39
+ 136:Bsp/Src/bsp_can.c **** }
+ 547              		.loc 1 136 12 view .LVU153
+ 548 0016 0120     		movs	r0, #1
+ 549              	.L38:
+ 137:Bsp/Src/bsp_can.c **** //------------------------------------------------------------------------------
+ 550              		.loc 1 137 1 view .LVU154
+ 551 0018 08BD     		pop	{r3, pc}
+ 552              	.L39:
+ 134:Bsp/Src/bsp_can.c ****     }
+ 553              		.loc 1 134 16 view .LVU155
+ 554 001a 0020     		movs	r0, #0
+ 555 001c FCE7     		b	.L38
+ 556              		.cfi_endproc
+ 557              	.LFE133:
+ 559              		.section	.text.HAL_CAN_RxFifo0MsgPendingCallback,"ax",%progbits
+ 560              		.align	1
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 16
+
+
+ 561              		.global	HAL_CAN_RxFifo0MsgPendingCallback
+ 562              		.syntax unified
+ 563              		.thumb
+ 564              		.thumb_func
+ 566              	HAL_CAN_RxFifo0MsgPendingCallback:
+ 567              	.LVL42:
+ 568              	.LFB135:
+ 175:Bsp/Src/bsp_can.c **** //------------------------------------------------------------------------------
+ 176:Bsp/Src/bsp_can.c **** 
+ 177:Bsp/Src/bsp_can.c **** /**
+ 178:Bsp/Src/bsp_can.c ****  * @brief CAN FIFO0接收中断回调函数
+ 179:Bsp/Src/bsp_can.c ****  * @param hcan CAN句柄指针
+ 180:Bsp/Src/bsp_can.c ****  */
+ 181:Bsp/Src/bsp_can.c **** void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+ 182:Bsp/Src/bsp_can.c **** {
+ 569              		.loc 1 182 1 is_stmt 1 view -0
+ 570              		.cfi_startproc
+ 571              		@ args = 0, pretend = 0, frame = 0
+ 572              		@ frame_needed = 0, uses_anonymous_args = 0
+ 573              		.loc 1 182 1 is_stmt 0 view .LVU157
+ 574 0000 08B5     		push	{r3, lr}
+ 575              	.LCFI10:
+ 576              		.cfi_def_cfa_offset 8
+ 577              		.cfi_offset 3, -8
+ 578              		.cfi_offset 14, -4
+ 183:Bsp/Src/bsp_can.c ****     CANRxFifoxHandler(hcan, CAN_RX_FIFO0);
+ 579              		.loc 1 183 5 is_stmt 1 view .LVU158
+ 580 0002 0021     		movs	r1, #0
+ 581 0004 FFF7FEFF 		bl	CANRxFifoxHandler
+ 582              	.LVL43:
+ 184:Bsp/Src/bsp_can.c **** }
+ 583              		.loc 1 184 1 is_stmt 0 view .LVU159
+ 584 0008 08BD     		pop	{r3, pc}
+ 585              		.cfi_endproc
+ 586              	.LFE135:
+ 588              		.section	.text.HAL_CAN_RxFifo1MsgPendingCallback,"ax",%progbits
+ 589              		.align	1
+ 590              		.global	HAL_CAN_RxFifo1MsgPendingCallback
+ 591              		.syntax unified
+ 592              		.thumb
+ 593              		.thumb_func
+ 595              	HAL_CAN_RxFifo1MsgPendingCallback:
+ 596              	.LVL44:
+ 597              	.LFB136:
+ 185:Bsp/Src/bsp_can.c **** //------------------------------------------------------------------------------
+ 186:Bsp/Src/bsp_can.c **** 
+ 187:Bsp/Src/bsp_can.c **** /**
+ 188:Bsp/Src/bsp_can.c ****  * @brief CAN FIFO1接收中断回调函数
+ 189:Bsp/Src/bsp_can.c ****  * @param hcan CAN句柄指针
+ 190:Bsp/Src/bsp_can.c ****  */
+ 191:Bsp/Src/bsp_can.c **** void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
+ 192:Bsp/Src/bsp_can.c **** {
+ 598              		.loc 1 192 1 is_stmt 1 view -0
+ 599              		.cfi_startproc
+ 600              		@ args = 0, pretend = 0, frame = 0
+ 601              		@ frame_needed = 0, uses_anonymous_args = 0
+ 602              		.loc 1 192 1 is_stmt 0 view .LVU161
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 17
+
+
+ 603 0000 08B5     		push	{r3, lr}
+ 604              	.LCFI11:
+ 605              		.cfi_def_cfa_offset 8
+ 606              		.cfi_offset 3, -8
+ 607              		.cfi_offset 14, -4
+ 193:Bsp/Src/bsp_can.c ****     CANRxFifoxHandler(hcan, CAN_RX_FIFO1);
+ 608              		.loc 1 193 5 is_stmt 1 view .LVU162
+ 609 0002 0121     		movs	r1, #1
+ 610 0004 FFF7FEFF 		bl	CANRxFifoxHandler
+ 611              	.LVL45:
+ 194:Bsp/Src/bsp_can.c **** }
+ 612              		.loc 1 194 1 is_stmt 0 view .LVU163
+ 613 0008 08BD     		pop	{r3, pc}
+ 614              		.cfi_endproc
+ 615              	.LFE136:
+ 617              		.section	.bss.can1_filter_idx.1,"aw",%nobits
+ 618              		.set	.LANCHOR0,. + 0
+ 621              	can1_filter_idx.1:
+ 622 0000 00       		.space	1
+ 623              		.section	.bss.can_instance,"aw",%nobits
+ 624              		.align	2
+ 625              		.set	.LANCHOR2,. + 0
+ 628              	can_instance:
+ 629 0000 00000000 		.space	64
+ 629      00000000 
+ 629      00000000 
+ 629      00000000 
+ 629      00000000 
+ 630              		.section	.bss.idx,"aw",%nobits
+ 631              		.set	.LANCHOR3,. + 0
+ 634              	idx:
+ 635 0000 00       		.space	1
+ 636              		.section	.data.can2_filter_idx.0,"aw"
+ 637              		.set	.LANCHOR1,. + 0
+ 640              	can2_filter_idx.0:
+ 641 0000 0E       		.byte	14
+ 642              		.text
+ 643              	.Letext0:
+ 644              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 645              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 646              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 647              		.file 5 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h"
+ 648              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_can.h"
+ 649              		.file 7 "Core/Inc/can.h"
+ 650              		.file 8 "Bsp/Inc/bsp_can.h"
+ 651              		.file 9 "Bsp/Inc/bsp_buzzer.h"
+ 652              		.file 10 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\stdlib
+ 653              		.file 11 "<built-in>"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s 			page 18
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 bsp_can.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:20     .text.startCANService:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:25     .text.startCANService:00000000 startCANService
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:72     .text.startCANService:00000034 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:78     .text.addCANFilter:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:83     .text.addCANFilter:00000000 addCANFilter
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:180    .text.addCANFilter:00000058 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:187    .text.CANRxFifoxHandler:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:192    .text.CANRxFifoxHandler:00000000 CANRxFifoxHandler
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:326    .text.CANRxFifoxHandler:0000007c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:332    .text.initCANInstance:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:338    .text.initCANInstance:00000000 initCANInstance
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:507    .text.initCANInstance:00000098 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:513    .text.sendCANMsg:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:519    .text.sendCANMsg:00000000 sendCANMsg
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:560    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:566    .text.HAL_CAN_RxFifo0MsgPendingCallback:00000000 HAL_CAN_RxFifo0MsgPendingCallback
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:589    .text.HAL_CAN_RxFifo1MsgPendingCallback:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:595    .text.HAL_CAN_RxFifo1MsgPendingCallback:00000000 HAL_CAN_RxFifo1MsgPendingCallback
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:621    .bss.can1_filter_idx.1:00000000 can1_filter_idx.1
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:622    .bss.can1_filter_idx.1:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:624    .bss.can_instance:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:628    .bss.can_instance:00000000 can_instance
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:634    .bss.idx:00000000 idx
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:635    .bss.idx:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccqF5anZ.s:640    .data.can2_filter_idx.0:00000000 can2_filter_idx.0
+
+UNDEFINED SYMBOLS
+HAL_CAN_Start
+HAL_CAN_ActivateNotification
+hcan1
+hcan2
+memset
+HAL_CAN_ConfigFilter
+HAL_CAN_GetRxFifoFillLevel
+HAL_CAN_GetRxMessage
+ItsMyGo
+memcpy
+malloc
+HAL_CAN_AddTxMessage

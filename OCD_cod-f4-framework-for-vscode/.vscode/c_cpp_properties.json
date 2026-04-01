@@ -1,0 +1,47 @@
+{
+    "configurations": [
+        {
+            "name": "Win32",
+            "includePath": [
+                "D:/MCU/Keil ARM/Core/ARM/ARMCC/include",
+                "${workspaceFolder}/**",
+                "${workspaceFolder}/Core/Inc",
+                "${workspaceFolder}/Drivers/STM32F4xx_HAL_Driver/Inc",
+                "${workspaceFolder}/Drivers/STM32F4xx_HAL_Driver/Inc/Legacy",
+                "${workspaceFolder}/Middlewares/Third_Party/FreeRTOS/Source/include",
+                "${workspaceFolder}/Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS",
+                "${workspaceFolder}/Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F",
+                "${workspaceFolder}/Middlewares/ST/STM32_USB_Device_Library/Core/Inc",
+                "${workspaceFolder}/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc",
+                "${workspaceFolder}/Middlewares/Third_Party/SEGGER/RTT",
+                "${workspaceFolder}/Middlewares/Third_Party/SEGGER/Config",
+                "${workspaceFolder}/Drivers/CMSIS/Device/ST/STM32F4xx/Include",
+                "${workspaceFolder}/Drivers/CMSIS/Include",
+                "${workspaceFolder}/Middlewares/ST/ARM/DSP/Inc",
+                "${workspaceFolder}/Components/Algorithm/Inc",
+                "${workspaceFolder}/Components/Controller/Inc",
+                "${workspaceFolder}/Components/Device/Inc",
+                "${workspaceFolder}/Bsp/Inc",
+                "${workspaceFolder}/Application/Tasks/Inc"
+            ],
+            "defines": [
+                "_DEBUG",
+                "UNICODE",
+                "_UNICODE",
+                "__CC_ARM",
+                "USE_HAL_DRIVER",
+                "STM32F407xx",
+                "ARM_MATH_CM4",
+                "ARM_MATH_CHECK",
+                "ARM_MATH_ROUNDING",
+                "__FPU_PRESENT=1U"
+            ],
+            "compilerPath": "D:/MCU/VSCodeToolChain/mingw64/bin/gcc.exe",
+            "intelliSenseMode": "gcc-arm",
+            "configurationProvider": "cmsis-csolution",
+            "cppStandard": "gnu++20",
+            "cStandard": "c17"
+        }
+    ],
+    "version": 4
+}

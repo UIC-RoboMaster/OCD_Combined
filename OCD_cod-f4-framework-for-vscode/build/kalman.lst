@@ -1,0 +1,2269 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"kalman.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.Kalman_Filter_Measurement_Update,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	Kalman_Filter_Measurement_Update:
+  26              	.LVL0:
+  27              	.LFB136:
+  28              		.file 1 "Components/Algorithm/Src/kalman.c"
+   1:Components/Algorithm/Src/kalman.c **** /* USER CODE BEGIN Header */
+   2:Components/Algorithm/Src/kalman.c **** /**
+   3:Components/Algorithm/Src/kalman.c ****   ******************************************************************************
+   4:Components/Algorithm/Src/kalman.c ****   * @file           : kalman.c
+   5:Components/Algorithm/Src/kalman.c ****   * @brief          : Kalman filter 
+   6:Components/Algorithm/Src/kalman.c ****   * @author         : Yan Yuanbin
+   7:Components/Algorithm/Src/kalman.c ****   * @date           : 2023/04/27
+   8:Components/Algorithm/Src/kalman.c ****   * @version        : v1.0
+   9:Components/Algorithm/Src/kalman.c ****   ******************************************************************************
+  10:Components/Algorithm/Src/kalman.c ****   * @attention      : To be perfected
+  11:Components/Algorithm/Src/kalman.c ****   * @note kalman filter formula:
+  12:Components/Algorithm/Src/kalman.c ****   *       1.xhatminus = A xhat(k-1) + B u(k-1)
+  13:Components/Algorithm/Src/kalman.c ****   *       2.Pminus = A P(k-1) AT + Q
+  14:Components/Algorithm/Src/kalman.c ****   *       3.K = H·Pminus / (H·Pminus·HT + R)
+  15:Components/Algorithm/Src/kalman.c ****   *       4.xhat = xhatminus + K(k)·(z(k) - H·xhatminus)
+  16:Components/Algorithm/Src/kalman.c ****   *       5.P = (I - K(k)·H)·Pminus
+  17:Components/Algorithm/Src/kalman.c ****   ******************************************************************************
+  18:Components/Algorithm/Src/kalman.c ****   */ 
+  19:Components/Algorithm/Src/kalman.c **** /* USER CODE END Header */
+  20:Components/Algorithm/Src/kalman.c **** 
+  21:Components/Algorithm/Src/kalman.c **** /* Includes ------------------------------------------------------------------*/
+  22:Components/Algorithm/Src/kalman.c **** #include "kalman.h"
+  23:Components/Algorithm/Src/kalman.c **** 
+  24:Components/Algorithm/Src/kalman.c **** /**
+  25:Components/Algorithm/Src/kalman.c ****   * @brief Initializes the kalman filter according to the specified parameters in the
+  26:Components/Algorithm/Src/kalman.c ****   *         KalmanFilter_Info_TypeDef.
+  27:Components/Algorithm/Src/kalman.c ****   * @param kf: pointer to a KalmanFilter_Info_TypeDef structure that
+  28:Components/Algorithm/Src/kalman.c ****   *         contains the information  for the kalman filter.
+  29:Components/Algorithm/Src/kalman.c ****   * @param xhatSize: state vector dimension
+  30:Components/Algorithm/Src/kalman.c ****   * @param uSize: control vector dimension
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 2
+
+
+  31:Components/Algorithm/Src/kalman.c ****   * @param zSize: measurement vector dimension
+  32:Components/Algorithm/Src/kalman.c ****   * @retval none
+  33:Components/Algorithm/Src/kalman.c ****   */
+  34:Components/Algorithm/Src/kalman.c **** void Kalman_Filter_Init(KalmanFilter_Info_TypeDef *KF,uint8_t Xhat_Size,uint8_t U_Size,uint8_t Z_Si
+  35:Components/Algorithm/Src/kalman.c **** {
+  36:Components/Algorithm/Src/kalman.c ****     /* Update the size of float/float */
+  37:Components/Algorithm/Src/kalman.c ****     KF->sizeof_float = sizeof(float);
+  38:Components/Algorithm/Src/kalman.c ****     KF->sizeof_double = sizeof(double);
+  39:Components/Algorithm/Src/kalman.c **** 
+  40:Components/Algorithm/Src/kalman.c ****     /* judge the length of vector */
+  41:Components/Algorithm/Src/kalman.c ****     if(Xhat_Size == 0 || Z_Size == 0)
+  42:Components/Algorithm/Src/kalman.c ****     {
+  43:Components/Algorithm/Src/kalman.c ****         KF->MatStatus = ARM_MATH_LENGTH_ERROR;  
+  44:Components/Algorithm/Src/kalman.c ****     }
+  45:Components/Algorithm/Src/kalman.c ****     
+  46:Components/Algorithm/Src/kalman.c ****     /* Initializes the state vector dimension */
+  47:Components/Algorithm/Src/kalman.c ****     KF->Xhat_Size = Xhat_Size;
+  48:Components/Algorithm/Src/kalman.c **** 
+  49:Components/Algorithm/Src/kalman.c ****      /* Initializes the control vector dimension */
+  50:Components/Algorithm/Src/kalman.c ****     KF->U_Size = U_Size;
+  51:Components/Algorithm/Src/kalman.c **** 
+  52:Components/Algorithm/Src/kalman.c ****     /**< Initializes the measurement vector dimension */      
+  53:Components/Algorithm/Src/kalman.c ****     KF->Z_Size = Z_Size;
+  54:Components/Algorithm/Src/kalman.c **** 
+  55:Components/Algorithm/Src/kalman.c ****     /* Initializes the ChiSquare matrix */
+  56:Components/Algorithm/Src/kalman.c ****     memset(KF->ChiSquareTest.ChiSquare_Data,0,sizeof(KF->ChiSquareTest.ChiSquare_Data));
+  57:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->ChiSquareTest.ChiSquare_Matrix, 1, 1, (float *)KF->ChiSquareTest.ChiSquare_Dat
+  58:Components/Algorithm/Src/kalman.c **** 
+  59:Components/Algorithm/Src/kalman.c ****     /* Initializes the external measure vector */
+  60:Components/Algorithm/Src/kalman.c ****     KF->MeasuredVector = (float *)user_malloc(KF->sizeof_float * Z_Size);
+  61:Components/Algorithm/Src/kalman.c ****     memset(KF->MeasuredVector, 0, KF->sizeof_float * Z_Size);
+  62:Components/Algorithm/Src/kalman.c **** 
+  63:Components/Algorithm/Src/kalman.c ****     /* Initializes the Xhat */
+  64:Components/Algorithm/Src/kalman.c ****     KF->Data.Xhat = (float *)user_malloc(KF->sizeof_float * Xhat_Size);
+  65:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhat, 0, KF->sizeof_float * Xhat_Size);
+  66:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Xhat, KF->Xhat_Size, 1, (float *)KF->Data.Xhat);
+  67:Components/Algorithm/Src/kalman.c **** 
+  68:Components/Algorithm/Src/kalman.c ****     /* Initializes the Xhatminus */
+  69:Components/Algorithm/Src/kalman.c ****     KF->Data.Xhatminus = (float *)user_malloc(KF->sizeof_float * Xhat_Size);
+  70:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhatminus, 0, KF->sizeof_float * Xhat_Size);
+  71:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Xhatminus, KF->Xhat_Size, 1, (float *)KF->Data.Xhatminus);
+  72:Components/Algorithm/Src/kalman.c **** 
+  73:Components/Algorithm/Src/kalman.c ****     /* Initializes the measurement vector */
+  74:Components/Algorithm/Src/kalman.c ****     KF->Data.Z = (float *)user_malloc(KF->sizeof_float * Z_Size);
+  75:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Z, 0, KF->sizeof_float * Z_Size);
+  76:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Z, KF->Z_Size, 1, (float *)KF->Data.Z);
+  77:Components/Algorithm/Src/kalman.c **** 
+  78:Components/Algorithm/Src/kalman.c ****     if (KF->U_Size != 0)
+  79:Components/Algorithm/Src/kalman.c ****     {
+  80:Components/Algorithm/Src/kalman.c **** 				/* Initializes the external control vector */
+  81:Components/Algorithm/Src/kalman.c **** 				KF->ControlVector = (float *)user_malloc(KF->sizeof_float * U_Size);
+  82:Components/Algorithm/Src/kalman.c **** 				memset(KF->ControlVector, 0, KF->sizeof_float * U_Size);
+  83:Components/Algorithm/Src/kalman.c **** 
+  84:Components/Algorithm/Src/kalman.c ****         /* Initializes the control vector */ 
+  85:Components/Algorithm/Src/kalman.c ****         KF->Data.U = (float *)user_malloc(KF->sizeof_float * U_Size);
+  86:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.U, 0, KF->sizeof_float * U_Size);
+  87:Components/Algorithm/Src/kalman.c ****         Matrix_Init(&KF->Mat.U, KF->U_Size, 1, (float *)KF->Data.U);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 3
+
+
+  88:Components/Algorithm/Src/kalman.c **** 
+  89:Components/Algorithm/Src/kalman.c ****         /* Initializes the control Matrix */  
+  90:Components/Algorithm/Src/kalman.c ****         KF->Data.B = (float *)user_malloc(KF->sizeof_float * Xhat_Size * U_Size);
+  91:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.B, 0, KF->sizeof_float * Xhat_Size * U_Size);
+  92:Components/Algorithm/Src/kalman.c ****         Matrix_Init(&KF->Mat.B, KF->Xhat_Size, KF->U_Size, (float *)KF->Data.B);
+  93:Components/Algorithm/Src/kalman.c ****     }
+  94:Components/Algorithm/Src/kalman.c **** 
+  95:Components/Algorithm/Src/kalman.c ****     /* Initializes the state transition Matrix */ 
+  96:Components/Algorithm/Src/kalman.c ****     KF->Data.A = (float *)user_malloc(KF->sizeof_float * Xhat_Size * Xhat_Size);
+  97:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.A, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+  98:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.A, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.A);
+  99:Components/Algorithm/Src/kalman.c **** 
+ 100:Components/Algorithm/Src/kalman.c ****     KF->Data.AT = (float *)user_malloc(KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 101:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.AT, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 102:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.AT, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.AT);
+ 103:Components/Algorithm/Src/kalman.c **** 
+ 104:Components/Algorithm/Src/kalman.c ****     /* Initializes the measurement Matrix */ 
+ 105:Components/Algorithm/Src/kalman.c ****     KF->Data.H = (float *)user_malloc(KF->sizeof_float * Z_Size * Xhat_Size);
+ 106:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.H, 0, KF->sizeof_float * Z_Size * Xhat_Size);
+ 107:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.H, KF->Z_Size, KF->Xhat_Size, (float *)KF->Data.H);
+ 108:Components/Algorithm/Src/kalman.c **** 
+ 109:Components/Algorithm/Src/kalman.c ****     KF->Data.HT = (float *)user_malloc(KF->sizeof_float * Xhat_Size * Z_Size);
+ 110:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.HT, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 111:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.HT, KF->Xhat_Size, KF->Z_Size, (float *)KF->Data.HT);
+ 112:Components/Algorithm/Src/kalman.c **** 
+ 113:Components/Algorithm/Src/kalman.c ****     /* Initializes the posteriori covariance Matrix */
+ 114:Components/Algorithm/Src/kalman.c ****     KF->Data.P = (float *)user_malloc(KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 115:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.P, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 116:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.P, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.P);
+ 117:Components/Algorithm/Src/kalman.c **** 
+ 118:Components/Algorithm/Src/kalman.c ****     /* Initializes the priori covariance Matrix */
+ 119:Components/Algorithm/Src/kalman.c ****     KF->Data.Pminus = (float *)user_malloc(KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 120:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Pminus, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 121:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Pminus, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.Pminus);
+ 122:Components/Algorithm/Src/kalman.c **** 
+ 123:Components/Algorithm/Src/kalman.c ****     /* Initializes the process noise covariance Matrix */  
+ 124:Components/Algorithm/Src/kalman.c ****     KF->Data.Q = (float *)user_malloc(KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 125:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Q, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 126:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Q, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.Q);
+ 127:Components/Algorithm/Src/kalman.c **** 
+ 128:Components/Algorithm/Src/kalman.c ****     /* Initializes the measurement noise covariance Matrix */
+ 129:Components/Algorithm/Src/kalman.c ****     KF->Data.R = (float *)user_malloc(KF->sizeof_float * Z_Size * Z_Size);
+ 130:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.R, 0, KF->sizeof_float * Z_Size * Z_Size);
+ 131:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.R, KF->Z_Size, KF->Z_Size, (float *)KF->Data.R);
+ 132:Components/Algorithm/Src/kalman.c **** 
+ 133:Components/Algorithm/Src/kalman.c ****     /* Initializes the kalman gain */  
+ 134:Components/Algorithm/Src/kalman.c ****     KF->Data.K = (float *)user_malloc(KF->sizeof_float * Xhat_Size * Z_Size);
+ 135:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 136:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.K, KF->Xhat_Size, KF->Z_Size, (float *)KF->Data.K);
+ 137:Components/Algorithm/Src/kalman.c **** 
+ 138:Components/Algorithm/Src/kalman.c ****     /* Initializes the K_denominator (K_denominator = H Pminus HT + R) */  
+ 139:Components/Algorithm/Src/kalman.c ****     KF->Data.K_denominator = (float *)user_malloc(KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size)
+ 140:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K_denominator, 0, KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 141:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.K_denominator, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.K_denominat
+ 142:Components/Algorithm/Src/kalman.c **** 
+ 143:Components/Algorithm/Src/kalman.c ****     /* Initializes the calculate cache Matrix */
+ 144:Components/Algorithm/Src/kalman.c ****     KF->Data.Cache_Matrix[0] = (float *)user_malloc(KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Siz
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 4
+
+
+ 145:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[0],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 146:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Cache_Matrix[0], KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.Cache_Mat
+ 147:Components/Algorithm/Src/kalman.c **** 
+ 148:Components/Algorithm/Src/kalman.c ****     KF->Data.Cache_Matrix[1] = (float *)user_malloc(KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Siz
+ 149:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[1],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 150:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Cache_Matrix[1], KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.Cache_Mat
+ 151:Components/Algorithm/Src/kalman.c **** 
+ 152:Components/Algorithm/Src/kalman.c ****     /* Initializes the calculate cache vector */
+ 153:Components/Algorithm/Src/kalman.c ****     KF->Data.Cache_Vector[0] = (float *)user_malloc(KF->sizeof_float * KF->Xhat_Size);
+ 154:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[0],0,KF->sizeof_float * KF->Xhat_Size);
+ 155:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Cache_Vector[0], KF->Xhat_Size, 1, (float *)KF->Data.Cache_Vector[0]);
+ 156:Components/Algorithm/Src/kalman.c **** 
+ 157:Components/Algorithm/Src/kalman.c ****     KF->Data.Cache_Vector[1] = (float *)user_malloc(KF->sizeof_float * KF->Xhat_Size);
+ 158:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[1],0,KF->sizeof_float * KF->Xhat_Size);
+ 159:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Cache_Vector[1], KF->Xhat_Size, 1, (float *)KF->Data.Cache_Vector[1]);
+ 160:Components/Algorithm/Src/kalman.c **** 
+ 161:Components/Algorithm/Src/kalman.c ****     /* Initializes the filter output */
+ 162:Components/Algorithm/Src/kalman.c ****     KF->Output = (float *)user_malloc(KF->sizeof_float * Xhat_Size);
+ 163:Components/Algorithm/Src/kalman.c ****     memset(KF->Output, 0, KF->sizeof_float * Xhat_Size);
+ 164:Components/Algorithm/Src/kalman.c **** }
+ 165:Components/Algorithm/Src/kalman.c **** //------------------------------------------------------------------------------
+ 166:Components/Algorithm/Src/kalman.c **** 
+ 167:Components/Algorithm/Src/kalman.c **** 
+ 168:Components/Algorithm/Src/kalman.c **** /**
+ 169:Components/Algorithm/Src/kalman.c ****   * @brief Update the Measuerment Information
+ 170:Components/Algorithm/Src/kalman.c ****   * @param kf: pointer to a KalmanFilter_Info_TypeDef structure that
+ 171:Components/Algorithm/Src/kalman.c ****   *         contains the information  for the kalman filter.
+ 172:Components/Algorithm/Src/kalman.c ****   * @retval none
+ 173:Components/Algorithm/Src/kalman.c ****   */
+ 174:Components/Algorithm/Src/kalman.c **** static void Kalman_Filter_Measurement_Update(KalmanFilter_Info_TypeDef *KF)
+ 175:Components/Algorithm/Src/kalman.c **** {
+  29              		.loc 1 175 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		.loc 1 175 1 is_stmt 0 view .LVU1
+  34 0000 10B5     		push	{r4, lr}
+  35              	.LCFI0:
+  36              		.cfi_def_cfa_offset 8
+  37              		.cfi_offset 4, -8
+  38              		.cfi_offset 14, -4
+  39 0002 0446     		mov	r4, r0
+ 176:Components/Algorithm/Src/kalman.c ****     /* update the measuerment vector from the external measuerment vector */
+ 177:Components/Algorithm/Src/kalman.c ****     memcpy(KF->Data.Z, KF->MeasuredVector, KF->sizeof_float * KF->Z_Size);
+  40              		.loc 1 177 5 is_stmt 1 view .LVU2
+  41              		.loc 1 177 46 is_stmt 0 view .LVU3
+  42 0004 0388     		ldrh	r3, [r0]
+  43              		.loc 1 177 65 view .LVU4
+  44 0006 8279     		ldrb	r2, [r0, #6]	@ zero_extendqisi2
+  45              		.loc 1 177 5 view .LVU5
+  46 0008 03FB02F2 		mul	r2, r3, r2
+  47 000c C168     		ldr	r1, [r0, #12]
+  48 000e D0F8D400 		ldr	r0, [r0, #212]
+  49              	.LVL1:
+  50              		.loc 1 177 5 view .LVU6
+  51 0012 FFF7FEFF 		bl	memcpy
+  52              	.LVL2:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 5
+
+
+ 178:Components/Algorithm/Src/kalman.c **** 
+ 179:Components/Algorithm/Src/kalman.c ****     /* clear the external measuerment vector */
+ 180:Components/Algorithm/Src/kalman.c ****     memset(KF->MeasuredVector, 0, KF->sizeof_float * KF->Z_Size);
+  53              		.loc 1 180 5 is_stmt 1 view .LVU7
+  54              		.loc 1 180 37 is_stmt 0 view .LVU8
+  55 0016 2388     		ldrh	r3, [r4]
+  56              		.loc 1 180 56 view .LVU9
+  57 0018 A279     		ldrb	r2, [r4, #6]	@ zero_extendqisi2
+  58              		.loc 1 180 5 view .LVU10
+  59 001a 03FB02F2 		mul	r2, r3, r2
+  60 001e 0021     		movs	r1, #0
+  61 0020 E068     		ldr	r0, [r4, #12]
+  62 0022 FFF7FEFF 		bl	memset
+  63              	.LVL3:
+ 181:Components/Algorithm/Src/kalman.c **** 
+ 182:Components/Algorithm/Src/kalman.c ****     if(KF->U_Size > 0)
+  64              		.loc 1 182 5 is_stmt 1 view .LVU11
+  65              		.loc 1 182 10 is_stmt 0 view .LVU12
+  66 0026 6379     		ldrb	r3, [r4, #5]	@ zero_extendqisi2
+  67              		.loc 1 182 7 view .LVU13
+  68 0028 03B9     		cbnz	r3, .L4
+  69              	.L1:
+ 183:Components/Algorithm/Src/kalman.c ****     {
+ 184:Components/Algorithm/Src/kalman.c ****       /* update the control vector from the external control vector */
+ 185:Components/Algorithm/Src/kalman.c ****       memcpy(KF->Data.U, KF->ControlVector, KF->sizeof_float * KF->U_Size);
+ 186:Components/Algorithm/Src/kalman.c ****     }
+ 187:Components/Algorithm/Src/kalman.c **** }
+  70              		.loc 1 187 1 view .LVU14
+  71 002a 10BD     		pop	{r4, pc}
+  72              	.LVL4:
+  73              	.L4:
+ 185:Components/Algorithm/Src/kalman.c ****     }
+  74              		.loc 1 185 7 is_stmt 1 view .LVU15
+ 185:Components/Algorithm/Src/kalman.c ****     }
+  75              		.loc 1 185 47 is_stmt 0 view .LVU16
+  76 002c 2288     		ldrh	r2, [r4]
+ 185:Components/Algorithm/Src/kalman.c ****     }
+  77              		.loc 1 185 7 view .LVU17
+  78 002e 03FB02F2 		mul	r2, r3, r2
+  79 0032 2169     		ldr	r1, [r4, #16]
+  80 0034 D4F8D000 		ldr	r0, [r4, #208]
+  81 0038 FFF7FEFF 		bl	memcpy
+  82              	.LVL5:
+  83              		.loc 1 187 1 view .LVU18
+  84 003c F5E7     		b	.L1
+  85              		.cfi_endproc
+  86              	.LFE136:
+  88              		.section	.text.Kalman_Filter_Xhatminus_Update,"ax",%progbits
+  89              		.align	1
+  90              		.syntax unified
+  91              		.thumb
+  92              		.thumb_func
+  94              	Kalman_Filter_Xhatminus_Update:
+  95              	.LVL6:
+  96              	.LFB137:
+ 188:Components/Algorithm/Src/kalman.c **** //------------------------------------------------------------------------------
+ 189:Components/Algorithm/Src/kalman.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 6
+
+
+ 190:Components/Algorithm/Src/kalman.c **** 
+ 191:Components/Algorithm/Src/kalman.c **** /**
+ 192:Components/Algorithm/Src/kalman.c ****   * @brief Update the Priori EstiMate
+ 193:Components/Algorithm/Src/kalman.c ****   * @param kf: pointer to a KalmanFilter_Info_TypeDef structure that
+ 194:Components/Algorithm/Src/kalman.c ****   *         contains the information  for the kalman filter.
+ 195:Components/Algorithm/Src/kalman.c ****   * @note xhatminus = A xhat(k-1) + B u(k-1)
+ 196:Components/Algorithm/Src/kalman.c ****   * @retval none
+ 197:Components/Algorithm/Src/kalman.c ****   */
+ 198:Components/Algorithm/Src/kalman.c **** static void Kalman_Filter_Xhatminus_Update(KalmanFilter_Info_TypeDef *KF)
+ 199:Components/Algorithm/Src/kalman.c **** {
+  97              		.loc 1 199 1 is_stmt 1 view -0
+  98              		.cfi_startproc
+  99              		@ args = 0, pretend = 0, frame = 0
+ 100              		@ frame_needed = 0, uses_anonymous_args = 0
+ 200:Components/Algorithm/Src/kalman.c ****     /* skip this step,replaced with user function */
+ 201:Components/Algorithm/Src/kalman.c ****     if(KF->SkipStep1 == 1)
+ 101              		.loc 1 201 5 view .LVU20
+ 102              		.loc 1 201 22 is_stmt 0 view .LVU21
+ 103 0000 90F81431 		ldrb	r3, [r0, #276]	@ zero_extendqisi2
+ 104              		.loc 1 201 7 view .LVU22
+ 105 0004 13F0010F 		tst	r3, #1
+ 106 0008 36D1     		bne	.L9
+ 199:Components/Algorithm/Src/kalman.c ****     /* skip this step,replaced with user function */
+ 107              		.loc 1 199 1 view .LVU23
+ 108 000a 70B5     		push	{r4, r5, r6, lr}
+ 109              	.LCFI1:
+ 110              		.cfi_def_cfa_offset 16
+ 111              		.cfi_offset 4, -16
+ 112              		.cfi_offset 5, -12
+ 113              		.cfi_offset 6, -8
+ 114              		.cfi_offset 14, -4
+ 115 000c 0446     		mov	r4, r0
+ 202:Components/Algorithm/Src/kalman.c ****     {
+ 203:Components/Algorithm/Src/kalman.c ****       return;
+ 204:Components/Algorithm/Src/kalman.c ****     }
+ 205:Components/Algorithm/Src/kalman.c **** 
+ 206:Components/Algorithm/Src/kalman.c ****     if(KF->U_Size > 0)
+ 116              		.loc 1 206 5 is_stmt 1 view .LVU24
+ 117              		.loc 1 206 10 is_stmt 0 view .LVU25
+ 118 000e 4379     		ldrb	r3, [r0, #5]	@ zero_extendqisi2
+ 119              		.loc 1 206 7 view .LVU26
+ 120 0010 43B3     		cbz	r3, .L7
+ 207:Components/Algorithm/Src/kalman.c ****     {
+ 208:Components/Algorithm/Src/kalman.c ****         /* Cache_Vector[0] = A Xhat(k-1) */ 
+ 209:Components/Algorithm/Src/kalman.c ****         KF->Mat.Cache_Vector[0].numRows = KF->Xhat_Size;
+ 121              		.loc 1 209 9 is_stmt 1 view .LVU27
+ 122              		.loc 1 209 45 is_stmt 0 view .LVU28
+ 123 0012 0379     		ldrb	r3, [r0, #4]	@ zero_extendqisi2
+ 124              		.loc 1 209 41 view .LVU29
+ 125 0014 A0F8B430 		strh	r3, [r0, #180]	@ movhi
+ 210:Components/Algorithm/Src/kalman.c ****         KF->Mat.Cache_Vector[0].numCols = 1;
+ 126              		.loc 1 210 9 is_stmt 1 view .LVU30
+ 127              		.loc 1 210 41 is_stmt 0 view .LVU31
+ 128 0018 0126     		movs	r6, #1
+ 129 001a A0F8B660 		strh	r6, [r0, #182]	@ movhi
+ 211:Components/Algorithm/Src/kalman.c ****         KF->MatStatus = Matrix_Multiply(&KF->Mat.A, &KF->Mat.Xhat, &KF->Mat.Cache_Vector[0]);   
+ 130              		.loc 1 211 9 is_stmt 1 view .LVU32
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 7
+
+
+ 131              		.loc 1 211 25 is_stmt 0 view .LVU33
+ 132 001e 00F1B405 		add	r5, r0, #180
+ 133 0022 2A46     		mov	r2, r5
+ 134 0024 00F12C01 		add	r1, r0, #44
+ 135 0028 5430     		adds	r0, r0, #84
+ 136              	.LVL7:
+ 137              		.loc 1 211 25 view .LVU34
+ 138 002a FFF7FEFF 		bl	arm_mat_mult_f32
+ 139              	.LVL8:
+ 140              		.loc 1 211 23 view .LVU35
+ 141 002e 84F8C400 		strb	r0, [r4, #196]
+ 212:Components/Algorithm/Src/kalman.c **** 
+ 213:Components/Algorithm/Src/kalman.c ****         /* Cache_Vector[1] = B u(k-1) */ 
+ 214:Components/Algorithm/Src/kalman.c ****         KF->Mat.Cache_Vector[0].numRows = KF->Xhat_Size;
+ 142              		.loc 1 214 9 is_stmt 1 view .LVU36
+ 143              		.loc 1 214 45 is_stmt 0 view .LVU37
+ 144 0032 2379     		ldrb	r3, [r4, #4]	@ zero_extendqisi2
+ 145              		.loc 1 214 41 view .LVU38
+ 146 0034 A4F8B430 		strh	r3, [r4, #180]	@ movhi
+ 215:Components/Algorithm/Src/kalman.c ****         KF->Mat.Cache_Vector[0].numCols = 1;
+ 147              		.loc 1 215 9 is_stmt 1 view .LVU39
+ 148              		.loc 1 215 41 is_stmt 0 view .LVU40
+ 149 0038 A4F8B660 		strh	r6, [r4, #182]	@ movhi
+ 216:Components/Algorithm/Src/kalman.c ****         KF->MatStatus = Matrix_Multiply(&KF->Mat.B, &KF->Mat.U, &KF->Mat.Cache_Vector[1]);    
+ 150              		.loc 1 216 9 is_stmt 1 view .LVU41
+ 151              		.loc 1 216 25 is_stmt 0 view .LVU42
+ 152 003c 04F1BC06 		add	r6, r4, #188
+ 153 0040 3246     		mov	r2, r6
+ 154 0042 04F13C01 		add	r1, r4, #60
+ 155 0046 04F14C00 		add	r0, r4, #76
+ 156 004a FFF7FEFF 		bl	arm_mat_mult_f32
+ 157              	.LVL9:
+ 158              		.loc 1 216 23 view .LVU43
+ 159 004e 84F8C400 		strb	r0, [r4, #196]
+ 217:Components/Algorithm/Src/kalman.c **** 
+ 218:Components/Algorithm/Src/kalman.c ****         /* Xhatminus = A Xhat(k-1) + B u(k-1) */
+ 219:Components/Algorithm/Src/kalman.c ****         KF->MatStatus = Matrix_Add(&KF->Mat.Cache_Vector[0], &KF->Mat.Cache_Vector[1], &KF->Mat.Xha
+ 160              		.loc 1 219 9 is_stmt 1 view .LVU44
+ 161              		.loc 1 219 25 is_stmt 0 view .LVU45
+ 162 0052 04F13402 		add	r2, r4, #52
+ 163 0056 3146     		mov	r1, r6
+ 164 0058 2846     		mov	r0, r5
+ 165 005a FFF7FEFF 		bl	arm_mat_add_f32
+ 166              	.LVL10:
+ 167              		.loc 1 219 23 view .LVU46
+ 168 005e 84F8C400 		strb	r0, [r4, #196]
+ 169              	.L5:
+ 220:Components/Algorithm/Src/kalman.c ****     }
+ 221:Components/Algorithm/Src/kalman.c ****     /* lack of control vector */
+ 222:Components/Algorithm/Src/kalman.c ****     else
+ 223:Components/Algorithm/Src/kalman.c ****     {
+ 224:Components/Algorithm/Src/kalman.c ****         /* Xhatminus = A Xhat(k-1) */
+ 225:Components/Algorithm/Src/kalman.c ****         KF->MatStatus = Matrix_Multiply(&KF->Mat.A, &KF->Mat.Xhat, &KF->Mat.Xhatminus);   
+ 226:Components/Algorithm/Src/kalman.c ****     }
+ 227:Components/Algorithm/Src/kalman.c **** }
+ 170              		.loc 1 227 1 view .LVU47
+ 171 0062 70BD     		pop	{r4, r5, r6, pc}
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 8
+
+
+ 172              	.LVL11:
+ 173              	.L7:
+ 225:Components/Algorithm/Src/kalman.c ****     }
+ 174              		.loc 1 225 9 is_stmt 1 view .LVU48
+ 225:Components/Algorithm/Src/kalman.c ****     }
+ 175              		.loc 1 225 25 is_stmt 0 view .LVU49
+ 176 0064 00F13402 		add	r2, r0, #52
+ 177 0068 00F12C01 		add	r1, r0, #44
+ 178 006c 5430     		adds	r0, r0, #84
+ 179              	.LVL12:
+ 225:Components/Algorithm/Src/kalman.c ****     }
+ 180              		.loc 1 225 25 view .LVU50
+ 181 006e FFF7FEFF 		bl	arm_mat_mult_f32
+ 182              	.LVL13:
+ 225:Components/Algorithm/Src/kalman.c ****     }
+ 183              		.loc 1 225 23 view .LVU51
+ 184 0072 84F8C400 		strb	r0, [r4, #196]
+ 185 0076 F4E7     		b	.L5
+ 186              	.LVL14:
+ 187              	.L9:
+ 188              	.LCFI2:
+ 189              		.cfi_def_cfa_offset 0
+ 190              		.cfi_restore 4
+ 191              		.cfi_restore 5
+ 192              		.cfi_restore 6
+ 193              		.cfi_restore 14
+ 225:Components/Algorithm/Src/kalman.c ****     }
+ 194              		.loc 1 225 23 view .LVU52
+ 195 0078 7047     		bx	lr
+ 196              		.cfi_endproc
+ 197              	.LFE137:
+ 199              		.section	.text.Kalman_Filter_Pminus_Update,"ax",%progbits
+ 200              		.align	1
+ 201              		.syntax unified
+ 202              		.thumb
+ 203              		.thumb_func
+ 205              	Kalman_Filter_Pminus_Update:
+ 206              	.LVL15:
+ 207              	.LFB138:
+ 228:Components/Algorithm/Src/kalman.c **** //------------------------------------------------------------------------------
+ 229:Components/Algorithm/Src/kalman.c **** 
+ 230:Components/Algorithm/Src/kalman.c **** /**
+ 231:Components/Algorithm/Src/kalman.c ****   * @brief Update the Priori Covariance Matrix
+ 232:Components/Algorithm/Src/kalman.c ****   * @param kf: pointer to a KalmanFilter_Info_TypeDef structure that
+ 233:Components/Algorithm/Src/kalman.c ****   *         contains the information  for the kalman filter.
+ 234:Components/Algorithm/Src/kalman.c ****   * @note Pminus = A P(k-1) AT + Q
+ 235:Components/Algorithm/Src/kalman.c ****   * @retval none
+ 236:Components/Algorithm/Src/kalman.c ****   */
+ 237:Components/Algorithm/Src/kalman.c **** static void Kalman_Filter_Pminus_Update(KalmanFilter_Info_TypeDef *KF)
+ 238:Components/Algorithm/Src/kalman.c **** {
+ 208              		.loc 1 238 1 is_stmt 1 view -0
+ 209              		.cfi_startproc
+ 210              		@ args = 0, pretend = 0, frame = 0
+ 211              		@ frame_needed = 0, uses_anonymous_args = 0
+ 212              		.loc 1 238 1 is_stmt 0 view .LVU54
+ 213 0000 F8B5     		push	{r3, r4, r5, r6, r7, lr}
+ 214              	.LCFI3:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 9
+
+
+ 215              		.cfi_def_cfa_offset 24
+ 216              		.cfi_offset 3, -24
+ 217              		.cfi_offset 4, -20
+ 218              		.cfi_offset 5, -16
+ 219              		.cfi_offset 6, -12
+ 220              		.cfi_offset 7, -8
+ 221              		.cfi_offset 14, -4
+ 239:Components/Algorithm/Src/kalman.c ****     /* skip this step,replaced with user function */
+ 240:Components/Algorithm/Src/kalman.c ****     if(KF->SkipStep2 == 1)
+ 222              		.loc 1 240 5 is_stmt 1 view .LVU55
+ 223              		.loc 1 240 22 is_stmt 0 view .LVU56
+ 224 0002 90F81431 		ldrb	r3, [r0, #276]	@ zero_extendqisi2
+ 225              		.loc 1 240 7 view .LVU57
+ 226 0006 13F0020F 		tst	r3, #2
+ 227 000a 00D0     		beq	.L15
+ 228              	.LVL16:
+ 229              	.L12:
+ 241:Components/Algorithm/Src/kalman.c ****     {
+ 242:Components/Algorithm/Src/kalman.c ****       return;
+ 243:Components/Algorithm/Src/kalman.c ****     }
+ 244:Components/Algorithm/Src/kalman.c **** 
+ 245:Components/Algorithm/Src/kalman.c ****     /* AT */
+ 246:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Transpose(&KF->Mat.A, &KF->Mat.AT); 
+ 247:Components/Algorithm/Src/kalman.c **** 
+ 248:Components/Algorithm/Src/kalman.c ****     /* Pminus = A P(k-1) */ 
+ 249:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.A, &KF->Mat.P, &KF->Mat.Pminus); 
+ 250:Components/Algorithm/Src/kalman.c **** 
+ 251:Components/Algorithm/Src/kalman.c ****     /* Cache_Matrix[0] = A P(k-1) AT */ 
+ 252:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numRows = KF->Mat.Pminus.numRows;
+ 253:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.AT.numCols;
+ 254:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Pminus, &KF->Mat.AT, &KF->Mat.Cache_Matrix[0]); 
+ 255:Components/Algorithm/Src/kalman.c **** 
+ 256:Components/Algorithm/Src/kalman.c ****     /* Pminus = A P(k-1) AT + Q */
+ 257:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Add(&KF->Mat.Cache_Matrix[0], &KF->Mat.Q, &KF->Mat.Pminus);  
+ 258:Components/Algorithm/Src/kalman.c **** }
+ 230              		.loc 1 258 1 view .LVU58
+ 231 000c F8BD     		pop	{r3, r4, r5, r6, r7, pc}
+ 232              	.LVL17:
+ 233              	.L15:
+ 234              		.loc 1 258 1 view .LVU59
+ 235 000e 0446     		mov	r4, r0
+ 246:Components/Algorithm/Src/kalman.c **** 
+ 236              		.loc 1 246 5 is_stmt 1 view .LVU60
+ 246:Components/Algorithm/Src/kalman.c **** 
+ 237              		.loc 1 246 38 is_stmt 0 view .LVU61
+ 238 0010 00F15406 		add	r6, r0, #84
+ 246:Components/Algorithm/Src/kalman.c **** 
+ 239              		.loc 1 246 21 view .LVU62
+ 240 0014 00F15C07 		add	r7, r0, #92
+ 241 0018 3946     		mov	r1, r7
+ 242 001a 3046     		mov	r0, r6
+ 243              	.LVL18:
+ 246:Components/Algorithm/Src/kalman.c **** 
+ 244              		.loc 1 246 21 view .LVU63
+ 245 001c FFF7FEFF 		bl	arm_mat_trans_f32
+ 246              	.LVL19:
+ 246:Components/Algorithm/Src/kalman.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 10
+
+
+ 247              		.loc 1 246 19 view .LVU64
+ 248 0020 84F8C400 		strb	r0, [r4, #196]
+ 249:Components/Algorithm/Src/kalman.c **** 
+ 249              		.loc 1 249 5 is_stmt 1 view .LVU65
+ 249:Components/Algorithm/Src/kalman.c **** 
+ 250              		.loc 1 249 21 is_stmt 0 view .LVU66
+ 251 0024 04F17C05 		add	r5, r4, #124
+ 252 0028 2A46     		mov	r2, r5
+ 253 002a 04F17401 		add	r1, r4, #116
+ 254 002e 3046     		mov	r0, r6
+ 255 0030 FFF7FEFF 		bl	arm_mat_mult_f32
+ 256              	.LVL20:
+ 249:Components/Algorithm/Src/kalman.c **** 
+ 257              		.loc 1 249 19 view .LVU67
+ 258 0034 84F8C400 		strb	r0, [r4, #196]
+ 252:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.AT.numCols;
+ 259              		.loc 1 252 5 is_stmt 1 view .LVU68
+ 252:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.AT.numCols;
+ 260              		.loc 1 252 53 is_stmt 0 view .LVU69
+ 261 0038 B4F87C30 		ldrh	r3, [r4, #124]
+ 252:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.AT.numCols;
+ 262              		.loc 1 252 37 view .LVU70
+ 263 003c A4F8A430 		strh	r3, [r4, #164]	@ movhi
+ 253:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Pminus, &KF->Mat.AT, &KF->Mat.Cache_Matrix[0]); 
+ 264              		.loc 1 253 5 is_stmt 1 view .LVU71
+ 253:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Pminus, &KF->Mat.AT, &KF->Mat.Cache_Matrix[0]); 
+ 265              		.loc 1 253 49 is_stmt 0 view .LVU72
+ 266 0040 B4F85E30 		ldrh	r3, [r4, #94]
+ 253:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Pminus, &KF->Mat.AT, &KF->Mat.Cache_Matrix[0]); 
+ 267              		.loc 1 253 37 view .LVU73
+ 268 0044 A4F8A630 		strh	r3, [r4, #166]	@ movhi
+ 254:Components/Algorithm/Src/kalman.c **** 
+ 269              		.loc 1 254 5 is_stmt 1 view .LVU74
+ 254:Components/Algorithm/Src/kalman.c **** 
+ 270              		.loc 1 254 21 is_stmt 0 view .LVU75
+ 271 0048 04F1A406 		add	r6, r4, #164
+ 272 004c 3246     		mov	r2, r6
+ 273 004e 3946     		mov	r1, r7
+ 274 0050 2846     		mov	r0, r5
+ 275 0052 FFF7FEFF 		bl	arm_mat_mult_f32
+ 276              	.LVL21:
+ 254:Components/Algorithm/Src/kalman.c **** 
+ 277              		.loc 1 254 19 view .LVU76
+ 278 0056 84F8C400 		strb	r0, [r4, #196]
+ 257:Components/Algorithm/Src/kalman.c **** }
+ 279              		.loc 1 257 5 is_stmt 1 view .LVU77
+ 257:Components/Algorithm/Src/kalman.c **** }
+ 280              		.loc 1 257 21 is_stmt 0 view .LVU78
+ 281 005a 2A46     		mov	r2, r5
+ 282 005c 04F18401 		add	r1, r4, #132
+ 283 0060 3046     		mov	r0, r6
+ 284 0062 FFF7FEFF 		bl	arm_mat_add_f32
+ 285              	.LVL22:
+ 257:Components/Algorithm/Src/kalman.c **** }
+ 286              		.loc 1 257 19 view .LVU79
+ 287 0066 84F8C400 		strb	r0, [r4, #196]
+ 288 006a CFE7     		b	.L12
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 11
+
+
+ 289              		.cfi_endproc
+ 290              	.LFE138:
+ 292              		.section	.text.Kalman_Filter_K_Update,"ax",%progbits
+ 293              		.align	1
+ 294              		.syntax unified
+ 295              		.thumb
+ 296              		.thumb_func
+ 298              	Kalman_Filter_K_Update:
+ 299              	.LVL23:
+ 300              	.LFB139:
+ 259:Components/Algorithm/Src/kalman.c **** 
+ 260:Components/Algorithm/Src/kalman.c **** //------------------------------------------------------------------------------
+ 261:Components/Algorithm/Src/kalman.c **** 
+ 262:Components/Algorithm/Src/kalman.c **** /**
+ 263:Components/Algorithm/Src/kalman.c ****   * @brief Update the Kalman Gain
+ 264:Components/Algorithm/Src/kalman.c ****   * @param kf: pointer to a KalmanFilter_Info_TypeDef structure that
+ 265:Components/Algorithm/Src/kalman.c ****   *         contains the information  for the kalman filter.
+ 266:Components/Algorithm/Src/kalman.c ****   * @note K = H·Pminus / (H·Pminus·HT + R)
+ 267:Components/Algorithm/Src/kalman.c ****   * @retval none
+ 268:Components/Algorithm/Src/kalman.c ****   */
+ 269:Components/Algorithm/Src/kalman.c **** static void Kalman_Filter_K_Update(KalmanFilter_Info_TypeDef *KF)
+ 270:Components/Algorithm/Src/kalman.c **** {
+ 301              		.loc 1 270 1 is_stmt 1 view -0
+ 302              		.cfi_startproc
+ 303              		@ args = 0, pretend = 0, frame = 0
+ 304              		@ frame_needed = 0, uses_anonymous_args = 0
+ 305              		.loc 1 270 1 is_stmt 0 view .LVU81
+ 306 0000 2DE9F843 		push	{r3, r4, r5, r6, r7, r8, r9, lr}
+ 307              	.LCFI4:
+ 308              		.cfi_def_cfa_offset 32
+ 309              		.cfi_offset 3, -32
+ 310              		.cfi_offset 4, -28
+ 311              		.cfi_offset 5, -24
+ 312              		.cfi_offset 6, -20
+ 313              		.cfi_offset 7, -16
+ 314              		.cfi_offset 8, -12
+ 315              		.cfi_offset 9, -8
+ 316              		.cfi_offset 14, -4
+ 271:Components/Algorithm/Src/kalman.c ****     /* skip this step,replaced with user function */
+ 272:Components/Algorithm/Src/kalman.c ****     if(KF->SkipStep3 == 1)
+ 317              		.loc 1 272 5 is_stmt 1 view .LVU82
+ 318              		.loc 1 272 22 is_stmt 0 view .LVU83
+ 319 0004 90F81431 		ldrb	r3, [r0, #276]	@ zero_extendqisi2
+ 320              		.loc 1 272 7 view .LVU84
+ 321 0008 13F0040F 		tst	r3, #4
+ 322 000c 01D0     		beq	.L19
+ 323              	.LVL24:
+ 324              	.L16:
+ 273:Components/Algorithm/Src/kalman.c ****     {
+ 274:Components/Algorithm/Src/kalman.c ****       return;
+ 275:Components/Algorithm/Src/kalman.c ****     }
+ 276:Components/Algorithm/Src/kalman.c **** 
+ 277:Components/Algorithm/Src/kalman.c ****     /* HT */
+ 278:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Transpose(&KF->Mat.H, &KF->Mat.HT); 
+ 279:Components/Algorithm/Src/kalman.c **** 
+ 280:Components/Algorithm/Src/kalman.c ****     /* Cache_Matrix[0] = H·Pminus */
+ 281:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numRows = KF->Mat.H.numRows;
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 12
+
+
+ 282:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.Pminus.numCols;
+ 283:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.H, &KF->Mat.Pminus, &KF->Mat.Cache_Matrix[0]); 
+ 284:Components/Algorithm/Src/kalman.c **** 
+ 285:Components/Algorithm/Src/kalman.c ****     /* Cache_Matrix[1] = H·Pminus·HT */
+ 286:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[1].numRows = KF->Mat.Cache_Matrix[0].numRows;
+ 287:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[1].numCols = KF->Mat.HT.numCols;
+ 288:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Cache_Matrix[0], &KF->Mat.HT, &KF->Mat.Cache_Matrix[1]
+ 289:Components/Algorithm/Src/kalman.c **** 
+ 290:Components/Algorithm/Src/kalman.c ****     /* K_denominator = H·Pminus·HT + R */
+ 291:Components/Algorithm/Src/kalman.c ****     KF->Mat.K_denominator.numRows = KF->Mat.R.numRows;
+ 292:Components/Algorithm/Src/kalman.c ****     KF->Mat.K_denominator.numCols = KF->Mat.R.numCols;
+ 293:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Add(&KF->Mat.Cache_Matrix[1], &KF->Mat.R, &KF->Mat.K_denominator); 
+ 294:Components/Algorithm/Src/kalman.c **** 
+ 295:Components/Algorithm/Src/kalman.c ****     /* Cache_Matrix[1] = inverse(H·Pminus·HT + R) */
+ 296:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Inverse(&KF->Mat.K_denominator, &KF->Mat.Cache_Matrix[1]);
+ 297:Components/Algorithm/Src/kalman.c **** 
+ 298:Components/Algorithm/Src/kalman.c ****     /* Cache_Matrix[0] = Pminus·HT */
+ 299:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numRows = KF->Mat.Pminus.numRows;
+ 300:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.HT.numCols;
+ 301:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Pminus, &KF->Mat.HT, &KF->Mat.Cache_Matrix[0]);
+ 302:Components/Algorithm/Src/kalman.c **** 
+ 303:Components/Algorithm/Src/kalman.c ****     /* K = H·Pminus / (H·Pminus·HT + R) */
+ 304:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Cache_Matrix[0], &KF->Mat.Cache_Matrix[1], &KF->Mat.K)
+ 305:Components/Algorithm/Src/kalman.c **** }
+ 325              		.loc 1 305 1 view .LVU85
+ 326 000e BDE8F883 		pop	{r3, r4, r5, r6, r7, r8, r9, pc}
+ 327              	.LVL25:
+ 328              	.L19:
+ 329              		.loc 1 305 1 view .LVU86
+ 330 0012 0446     		mov	r4, r0
+ 278:Components/Algorithm/Src/kalman.c **** 
+ 331              		.loc 1 278 5 is_stmt 1 view .LVU87
+ 278:Components/Algorithm/Src/kalman.c **** 
+ 332              		.loc 1 278 38 is_stmt 0 view .LVU88
+ 333 0014 00F16406 		add	r6, r0, #100
+ 278:Components/Algorithm/Src/kalman.c **** 
+ 334              		.loc 1 278 21 view .LVU89
+ 335 0018 00F16C07 		add	r7, r0, #108
+ 336 001c 3946     		mov	r1, r7
+ 337 001e 3046     		mov	r0, r6
+ 338              	.LVL26:
+ 278:Components/Algorithm/Src/kalman.c **** 
+ 339              		.loc 1 278 21 view .LVU90
+ 340 0020 FFF7FEFF 		bl	arm_mat_trans_f32
+ 341              	.LVL27:
+ 278:Components/Algorithm/Src/kalman.c **** 
+ 342              		.loc 1 278 19 view .LVU91
+ 343 0024 84F8C400 		strb	r0, [r4, #196]
+ 281:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.Pminus.numCols;
+ 344              		.loc 1 281 5 is_stmt 1 view .LVU92
+ 281:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.Pminus.numCols;
+ 345              		.loc 1 281 48 is_stmt 0 view .LVU93
+ 346 0028 B4F86430 		ldrh	r3, [r4, #100]
+ 281:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.Pminus.numCols;
+ 347              		.loc 1 281 37 view .LVU94
+ 348 002c A4F8A430 		strh	r3, [r4, #164]	@ movhi
+ 282:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.H, &KF->Mat.Pminus, &KF->Mat.Cache_Matrix[0]); 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 13
+
+
+ 349              		.loc 1 282 5 is_stmt 1 view .LVU95
+ 282:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.H, &KF->Mat.Pminus, &KF->Mat.Cache_Matrix[0]); 
+ 350              		.loc 1 282 53 is_stmt 0 view .LVU96
+ 351 0030 B4F87E30 		ldrh	r3, [r4, #126]
+ 282:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.H, &KF->Mat.Pminus, &KF->Mat.Cache_Matrix[0]); 
+ 352              		.loc 1 282 37 view .LVU97
+ 353 0034 A4F8A630 		strh	r3, [r4, #166]	@ movhi
+ 283:Components/Algorithm/Src/kalman.c **** 
+ 354              		.loc 1 283 5 is_stmt 1 view .LVU98
+ 283:Components/Algorithm/Src/kalman.c **** 
+ 355              		.loc 1 283 49 is_stmt 0 view .LVU99
+ 356 0038 04F17C08 		add	r8, r4, #124
+ 283:Components/Algorithm/Src/kalman.c **** 
+ 357              		.loc 1 283 21 view .LVU100
+ 358 003c 04F1A405 		add	r5, r4, #164
+ 359 0040 2A46     		mov	r2, r5
+ 360 0042 4146     		mov	r1, r8
+ 361 0044 3046     		mov	r0, r6
+ 362 0046 FFF7FEFF 		bl	arm_mat_mult_f32
+ 363              	.LVL28:
+ 283:Components/Algorithm/Src/kalman.c **** 
+ 364              		.loc 1 283 19 view .LVU101
+ 365 004a 84F8C400 		strb	r0, [r4, #196]
+ 286:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[1].numCols = KF->Mat.HT.numCols;
+ 366              		.loc 1 286 5 is_stmt 1 view .LVU102
+ 286:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[1].numCols = KF->Mat.HT.numCols;
+ 367              		.loc 1 286 62 is_stmt 0 view .LVU103
+ 368 004e B4F8A430 		ldrh	r3, [r4, #164]
+ 286:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[1].numCols = KF->Mat.HT.numCols;
+ 369              		.loc 1 286 37 view .LVU104
+ 370 0052 A4F8AC30 		strh	r3, [r4, #172]	@ movhi
+ 287:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Cache_Matrix[0], &KF->Mat.HT, &KF->Mat.Cache_Matrix[1]
+ 371              		.loc 1 287 5 is_stmt 1 view .LVU105
+ 287:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Cache_Matrix[0], &KF->Mat.HT, &KF->Mat.Cache_Matrix[1]
+ 372              		.loc 1 287 49 is_stmt 0 view .LVU106
+ 373 0056 B4F86E30 		ldrh	r3, [r4, #110]
+ 287:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Cache_Matrix[0], &KF->Mat.HT, &KF->Mat.Cache_Matrix[1]
+ 374              		.loc 1 287 37 view .LVU107
+ 375 005a A4F8AE30 		strh	r3, [r4, #174]	@ movhi
+ 288:Components/Algorithm/Src/kalman.c **** 
+ 376              		.loc 1 288 5 is_stmt 1 view .LVU108
+ 288:Components/Algorithm/Src/kalman.c **** 
+ 377              		.loc 1 288 21 is_stmt 0 view .LVU109
+ 378 005e 04F1AC06 		add	r6, r4, #172
+ 379 0062 3246     		mov	r2, r6
+ 380 0064 3946     		mov	r1, r7
+ 381 0066 2846     		mov	r0, r5
+ 382 0068 FFF7FEFF 		bl	arm_mat_mult_f32
+ 383              	.LVL29:
+ 288:Components/Algorithm/Src/kalman.c **** 
+ 384              		.loc 1 288 19 view .LVU110
+ 385 006c 84F8C400 		strb	r0, [r4, #196]
+ 291:Components/Algorithm/Src/kalman.c ****     KF->Mat.K_denominator.numCols = KF->Mat.R.numCols;
+ 386              		.loc 1 291 5 is_stmt 1 view .LVU111
+ 291:Components/Algorithm/Src/kalman.c ****     KF->Mat.K_denominator.numCols = KF->Mat.R.numCols;
+ 387              		.loc 1 291 46 is_stmt 0 view .LVU112
+ 388 0070 B4F88C30 		ldrh	r3, [r4, #140]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 14
+
+
+ 291:Components/Algorithm/Src/kalman.c ****     KF->Mat.K_denominator.numCols = KF->Mat.R.numCols;
+ 389              		.loc 1 291 35 view .LVU113
+ 390 0074 A4F89C30 		strh	r3, [r4, #156]	@ movhi
+ 292:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Add(&KF->Mat.Cache_Matrix[1], &KF->Mat.R, &KF->Mat.K_denominator); 
+ 391              		.loc 1 292 5 is_stmt 1 view .LVU114
+ 292:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Add(&KF->Mat.Cache_Matrix[1], &KF->Mat.R, &KF->Mat.K_denominator); 
+ 392              		.loc 1 292 46 is_stmt 0 view .LVU115
+ 393 0078 B4F88E30 		ldrh	r3, [r4, #142]
+ 292:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Add(&KF->Mat.Cache_Matrix[1], &KF->Mat.R, &KF->Mat.K_denominator); 
+ 394              		.loc 1 292 35 view .LVU116
+ 395 007c A4F89E30 		strh	r3, [r4, #158]	@ movhi
+ 293:Components/Algorithm/Src/kalman.c **** 
+ 396              		.loc 1 293 5 is_stmt 1 view .LVU117
+ 293:Components/Algorithm/Src/kalman.c **** 
+ 397              		.loc 1 293 21 is_stmt 0 view .LVU118
+ 398 0080 04F19C09 		add	r9, r4, #156
+ 399 0084 4A46     		mov	r2, r9
+ 400 0086 04F18C01 		add	r1, r4, #140
+ 401 008a 3046     		mov	r0, r6
+ 402 008c FFF7FEFF 		bl	arm_mat_add_f32
+ 403              	.LVL30:
+ 293:Components/Algorithm/Src/kalman.c **** 
+ 404              		.loc 1 293 19 view .LVU119
+ 405 0090 84F8C400 		strb	r0, [r4, #196]
+ 296:Components/Algorithm/Src/kalman.c **** 
+ 406              		.loc 1 296 5 is_stmt 1 view .LVU120
+ 296:Components/Algorithm/Src/kalman.c **** 
+ 407              		.loc 1 296 21 is_stmt 0 view .LVU121
+ 408 0094 3146     		mov	r1, r6
+ 409 0096 4846     		mov	r0, r9
+ 410 0098 FFF7FEFF 		bl	arm_mat_inverse_f32
+ 411              	.LVL31:
+ 296:Components/Algorithm/Src/kalman.c **** 
+ 412              		.loc 1 296 19 view .LVU122
+ 413 009c 84F8C400 		strb	r0, [r4, #196]
+ 299:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.HT.numCols;
+ 414              		.loc 1 299 5 is_stmt 1 view .LVU123
+ 299:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.HT.numCols;
+ 415              		.loc 1 299 53 is_stmt 0 view .LVU124
+ 416 00a0 B4F87C30 		ldrh	r3, [r4, #124]
+ 299:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.HT.numCols;
+ 417              		.loc 1 299 37 view .LVU125
+ 418 00a4 A4F8A430 		strh	r3, [r4, #164]	@ movhi
+ 300:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Pminus, &KF->Mat.HT, &KF->Mat.Cache_Matrix[0]);
+ 419              		.loc 1 300 5 is_stmt 1 view .LVU126
+ 300:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Pminus, &KF->Mat.HT, &KF->Mat.Cache_Matrix[0]);
+ 420              		.loc 1 300 49 is_stmt 0 view .LVU127
+ 421 00a8 B4F86E30 		ldrh	r3, [r4, #110]
+ 300:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Pminus, &KF->Mat.HT, &KF->Mat.Cache_Matrix[0]);
+ 422              		.loc 1 300 37 view .LVU128
+ 423 00ac A4F8A630 		strh	r3, [r4, #166]	@ movhi
+ 301:Components/Algorithm/Src/kalman.c **** 
+ 424              		.loc 1 301 5 is_stmt 1 view .LVU129
+ 301:Components/Algorithm/Src/kalman.c **** 
+ 425              		.loc 1 301 21 is_stmt 0 view .LVU130
+ 426 00b0 2A46     		mov	r2, r5
+ 427 00b2 3946     		mov	r1, r7
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 15
+
+
+ 428 00b4 4046     		mov	r0, r8
+ 429 00b6 FFF7FEFF 		bl	arm_mat_mult_f32
+ 430              	.LVL32:
+ 301:Components/Algorithm/Src/kalman.c **** 
+ 431              		.loc 1 301 19 view .LVU131
+ 432 00ba 84F8C400 		strb	r0, [r4, #196]
+ 304:Components/Algorithm/Src/kalman.c **** }
+ 433              		.loc 1 304 5 is_stmt 1 view .LVU132
+ 304:Components/Algorithm/Src/kalman.c **** }
+ 434              		.loc 1 304 21 is_stmt 0 view .LVU133
+ 435 00be 04F19402 		add	r2, r4, #148
+ 436 00c2 3146     		mov	r1, r6
+ 437 00c4 2846     		mov	r0, r5
+ 438 00c6 FFF7FEFF 		bl	arm_mat_mult_f32
+ 439              	.LVL33:
+ 304:Components/Algorithm/Src/kalman.c **** }
+ 440              		.loc 1 304 19 view .LVU134
+ 441 00ca 84F8C400 		strb	r0, [r4, #196]
+ 442 00ce 9EE7     		b	.L16
+ 443              		.cfi_endproc
+ 444              	.LFE139:
+ 446              		.section	.text.Kalman_Filter_Xhat_Update,"ax",%progbits
+ 447              		.align	1
+ 448              		.syntax unified
+ 449              		.thumb
+ 450              		.thumb_func
+ 452              	Kalman_Filter_Xhat_Update:
+ 453              	.LVL34:
+ 454              	.LFB140:
+ 306:Components/Algorithm/Src/kalman.c **** //------------------------------------------------------------------------------
+ 307:Components/Algorithm/Src/kalman.c **** 
+ 308:Components/Algorithm/Src/kalman.c **** /**
+ 309:Components/Algorithm/Src/kalman.c ****   * @brief Update the Posteriori EstiMate
+ 310:Components/Algorithm/Src/kalman.c ****   * @param kf: pointer to a KalmanFilter_Info_TypeDef structure that
+ 311:Components/Algorithm/Src/kalman.c ****   *         contains the information  for the kalman filter.
+ 312:Components/Algorithm/Src/kalman.c ****   * @note xhat = xhatminus + K(k)·(z(k) - H·xhatminus)
+ 313:Components/Algorithm/Src/kalman.c ****   * @retval none
+ 314:Components/Algorithm/Src/kalman.c ****   */
+ 315:Components/Algorithm/Src/kalman.c **** static void Kalman_Filter_Xhat_Update(KalmanFilter_Info_TypeDef *KF)
+ 316:Components/Algorithm/Src/kalman.c **** {
+ 455              		.loc 1 316 1 is_stmt 1 view -0
+ 456              		.cfi_startproc
+ 457              		@ args = 0, pretend = 0, frame = 0
+ 458              		@ frame_needed = 0, uses_anonymous_args = 0
+ 317:Components/Algorithm/Src/kalman.c ****     /* skip this step,replaced with user function */
+ 318:Components/Algorithm/Src/kalman.c ****     if(KF->SkipStep4 == 1)
+ 459              		.loc 1 318 5 view .LVU136
+ 460              		.loc 1 318 22 is_stmt 0 view .LVU137
+ 461 0000 90F81431 		ldrb	r3, [r0, #276]	@ zero_extendqisi2
+ 462              		.loc 1 318 7 view .LVU138
+ 463 0004 13F0080F 		tst	r3, #8
+ 464 0008 00D0     		beq	.L26
+ 465 000a 7047     		bx	lr
+ 466              	.L26:
+ 316:Components/Algorithm/Src/kalman.c ****     /* skip this step,replaced with user function */
+ 467              		.loc 1 316 1 view .LVU139
+ 468 000c 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 16
+
+
+ 469              	.LCFI5:
+ 470              		.cfi_def_cfa_offset 24
+ 471              		.cfi_offset 4, -24
+ 472              		.cfi_offset 5, -20
+ 473              		.cfi_offset 6, -16
+ 474              		.cfi_offset 7, -12
+ 475              		.cfi_offset 8, -8
+ 476              		.cfi_offset 14, -4
+ 477 0010 0446     		mov	r4, r0
+ 319:Components/Algorithm/Src/kalman.c ****     {
+ 320:Components/Algorithm/Src/kalman.c ****       return;
+ 321:Components/Algorithm/Src/kalman.c ****     }
+ 322:Components/Algorithm/Src/kalman.c **** 
+ 323:Components/Algorithm/Src/kalman.c ****     /* Cache_Vector[0] = H Xhatminus */
+ 324:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Vector[0].numRows = KF->Mat.H.numRows;
+ 478              		.loc 1 324 5 is_stmt 1 view .LVU140
+ 479              		.loc 1 324 48 is_stmt 0 view .LVU141
+ 480 0012 B0F86430 		ldrh	r3, [r0, #100]
+ 481              		.loc 1 324 37 view .LVU142
+ 482 0016 A0F8B430 		strh	r3, [r0, #180]	@ movhi
+ 325:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Vector[0].numCols = 1;
+ 483              		.loc 1 325 5 is_stmt 1 view .LVU143
+ 484              		.loc 1 325 37 is_stmt 0 view .LVU144
+ 485 001a 0126     		movs	r6, #1
+ 486 001c A0F8B660 		strh	r6, [r0, #182]	@ movhi
+ 326:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.H, &KF->Mat.Xhatminus, &KF->Mat.Cache_Vector[0]);
+ 487              		.loc 1 326 5 is_stmt 1 view .LVU145
+ 488              		.loc 1 326 49 is_stmt 0 view .LVU146
+ 489 0020 00F13407 		add	r7, r0, #52
+ 490              		.loc 1 326 21 view .LVU147
+ 491 0024 00F1B405 		add	r5, r0, #180
+ 492 0028 2A46     		mov	r2, r5
+ 493 002a 3946     		mov	r1, r7
+ 494 002c 6430     		adds	r0, r0, #100
+ 495              	.LVL35:
+ 496              		.loc 1 326 21 view .LVU148
+ 497 002e FFF7FEFF 		bl	arm_mat_mult_f32
+ 498              	.LVL36:
+ 499              		.loc 1 326 19 view .LVU149
+ 500 0032 84F8C400 		strb	r0, [r4, #196]
+ 327:Components/Algorithm/Src/kalman.c **** 
+ 328:Components/Algorithm/Src/kalman.c ****     /* Cache_Vector[1] = z(k) - H·Xhatminus */
+ 329:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Vector[1].numRows = KF->Mat.Z.numRows;
+ 501              		.loc 1 329 5 is_stmt 1 view .LVU150
+ 502              		.loc 1 329 48 is_stmt 0 view .LVU151
+ 503 0036 B4F84430 		ldrh	r3, [r4, #68]
+ 504              		.loc 1 329 37 view .LVU152
+ 505 003a A4F8BC30 		strh	r3, [r4, #188]	@ movhi
+ 330:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Vector[1].numCols = 1;
+ 506              		.loc 1 330 5 is_stmt 1 view .LVU153
+ 507              		.loc 1 330 37 is_stmt 0 view .LVU154
+ 508 003e A4F8BE60 		strh	r6, [r4, #190]	@ movhi
+ 331:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Subtract(&KF->Mat.Z, &KF->Mat.Cache_Vector[0], &KF->Mat.Cache_Vector[1])
+ 509              		.loc 1 331 5 is_stmt 1 view .LVU155
+ 510              		.loc 1 331 21 is_stmt 0 view .LVU156
+ 511 0042 04F1BC08 		add	r8, r4, #188
+ 512 0046 4246     		mov	r2, r8
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 17
+
+
+ 513 0048 2946     		mov	r1, r5
+ 514 004a 04F14400 		add	r0, r4, #68
+ 515 004e FFF7FEFF 		bl	arm_mat_sub_f32
+ 516              	.LVL37:
+ 517              		.loc 1 331 19 view .LVU157
+ 518 0052 84F8C400 		strb	r0, [r4, #196]
+ 332:Components/Algorithm/Src/kalman.c **** 
+ 333:Components/Algorithm/Src/kalman.c ****     /* Cache_Vector[0] = K(k)·(z(k) - H·Xhatminus) */
+ 334:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Vector[0].numRows = KF->Mat.K.numRows;
+ 519              		.loc 1 334 5 is_stmt 1 view .LVU158
+ 520              		.loc 1 334 48 is_stmt 0 view .LVU159
+ 521 0056 B4F89430 		ldrh	r3, [r4, #148]
+ 522              		.loc 1 334 37 view .LVU160
+ 523 005a A4F8B430 		strh	r3, [r4, #180]	@ movhi
+ 335:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Vector[0].numCols = 1;
+ 524              		.loc 1 335 5 is_stmt 1 view .LVU161
+ 525              		.loc 1 335 37 is_stmt 0 view .LVU162
+ 526 005e A4F8B660 		strh	r6, [r4, #182]	@ movhi
+ 336:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.K, &KF->Mat.Cache_Vector[1], &KF->Mat.Cache_Vector[0])
+ 527              		.loc 1 336 5 is_stmt 1 view .LVU163
+ 528              		.loc 1 336 21 is_stmt 0 view .LVU164
+ 529 0062 2A46     		mov	r2, r5
+ 530 0064 4146     		mov	r1, r8
+ 531 0066 04F19400 		add	r0, r4, #148
+ 532 006a FFF7FEFF 		bl	arm_mat_mult_f32
+ 533              	.LVL38:
+ 534              		.loc 1 336 19 view .LVU165
+ 535 006e 84F8C400 		strb	r0, [r4, #196]
+ 337:Components/Algorithm/Src/kalman.c **** 
+ 338:Components/Algorithm/Src/kalman.c ****     /* Xhat = Xhatminus + K(k)·(z(k) - H·Xhatminus) */
+ 339:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Add(&KF->Mat.Xhatminus, &KF->Mat.Cache_Vector[0], &KF->Mat.Xhat); 
+ 536              		.loc 1 339 5 is_stmt 1 view .LVU166
+ 537              		.loc 1 339 21 is_stmt 0 view .LVU167
+ 538 0072 04F12C02 		add	r2, r4, #44
+ 539 0076 2946     		mov	r1, r5
+ 540 0078 3846     		mov	r0, r7
+ 541 007a FFF7FEFF 		bl	arm_mat_add_f32
+ 542              	.LVL39:
+ 543              		.loc 1 339 19 view .LVU168
+ 544 007e 84F8C400 		strb	r0, [r4, #196]
+ 340:Components/Algorithm/Src/kalman.c **** }
+ 545              		.loc 1 340 1 view .LVU169
+ 546 0082 BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 547              		.loc 1 340 1 view .LVU170
+ 548              		.cfi_endproc
+ 549              	.LFE140:
+ 551              		.section	.text.Kalman_Filter_P_Update,"ax",%progbits
+ 552              		.align	1
+ 553              		.syntax unified
+ 554              		.thumb
+ 555              		.thumb_func
+ 557              	Kalman_Filter_P_Update:
+ 558              	.LVL40:
+ 559              	.LFB141:
+ 341:Components/Algorithm/Src/kalman.c **** //------------------------------------------------------------------------------
+ 342:Components/Algorithm/Src/kalman.c **** 
+ 343:Components/Algorithm/Src/kalman.c **** /**
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 18
+
+
+ 344:Components/Algorithm/Src/kalman.c ****   * @brief  Update the Posteriori Covariance Matrix
+ 345:Components/Algorithm/Src/kalman.c ****   * @param  kf: pointer to a KalmanFilter_Info_TypeDef structure that
+ 346:Components/Algorithm/Src/kalman.c ****   *         contains the information  for the kalman filter.
+ 347:Components/Algorithm/Src/kalman.c ****   * @note   P = (I - K(k)·H)·Pminus
+ 348:Components/Algorithm/Src/kalman.c ****   * @retval none
+ 349:Components/Algorithm/Src/kalman.c ****   */
+ 350:Components/Algorithm/Src/kalman.c **** static void Kalman_Filter_P_Update(KalmanFilter_Info_TypeDef *KF)
+ 351:Components/Algorithm/Src/kalman.c **** {
+ 560              		.loc 1 351 1 is_stmt 1 view -0
+ 561              		.cfi_startproc
+ 562              		@ args = 0, pretend = 0, frame = 0
+ 563              		@ frame_needed = 0, uses_anonymous_args = 0
+ 564              		.loc 1 351 1 is_stmt 0 view .LVU172
+ 565 0000 F8B5     		push	{r3, r4, r5, r6, r7, lr}
+ 566              	.LCFI6:
+ 567              		.cfi_def_cfa_offset 24
+ 568              		.cfi_offset 3, -24
+ 569              		.cfi_offset 4, -20
+ 570              		.cfi_offset 5, -16
+ 571              		.cfi_offset 6, -12
+ 572              		.cfi_offset 7, -8
+ 573              		.cfi_offset 14, -4
+ 352:Components/Algorithm/Src/kalman.c ****     /* skip this step,replaced with user function */
+ 353:Components/Algorithm/Src/kalman.c ****     if(KF->SkipStep5 == 1)
+ 574              		.loc 1 353 5 is_stmt 1 view .LVU173
+ 575              		.loc 1 353 22 is_stmt 0 view .LVU174
+ 576 0002 90F81431 		ldrb	r3, [r0, #276]	@ zero_extendqisi2
+ 577              		.loc 1 353 7 view .LVU175
+ 578 0006 13F0100F 		tst	r3, #16
+ 579 000a 00D0     		beq	.L30
+ 580              	.LVL41:
+ 581              	.L27:
+ 354:Components/Algorithm/Src/kalman.c ****     {
+ 355:Components/Algorithm/Src/kalman.c ****       return;
+ 356:Components/Algorithm/Src/kalman.c ****     }
+ 357:Components/Algorithm/Src/kalman.c **** 
+ 358:Components/Algorithm/Src/kalman.c ****     /* Cache_Vector[0] = K(k)·H */
+ 359:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numRows = KF->Mat.K.numRows;
+ 360:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.H.numCols;
+ 361:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.K, &KF->Mat.H, &KF->Mat.Cache_Matrix[0]);
+ 362:Components/Algorithm/Src/kalman.c **** 
+ 363:Components/Algorithm/Src/kalman.c ****     /* Cache_Vector[1] = K(k)·H·Pminus */
+ 364:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[1].numRows = KF->Mat.Cache_Matrix[0].numRows;
+ 365:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[1].numCols = KF->Mat.Pminus.numCols;
+ 366:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Cache_Matrix[0], &KF->Mat.Pminus, &KF->Mat.Cache_Matri
+ 367:Components/Algorithm/Src/kalman.c **** 		
+ 368:Components/Algorithm/Src/kalman.c ****     /* P = (I - K(k)·H)·Pminus */
+ 369:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Subtract(&KF->Mat.Pminus, &KF->Mat.Cache_Matrix[1], &KF->Mat.P); 
+ 370:Components/Algorithm/Src/kalman.c **** }
+ 582              		.loc 1 370 1 view .LVU176
+ 583 000c F8BD     		pop	{r3, r4, r5, r6, r7, pc}
+ 584              	.LVL42:
+ 585              	.L30:
+ 586              		.loc 1 370 1 view .LVU177
+ 587 000e 0446     		mov	r4, r0
+ 359:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.H.numCols;
+ 588              		.loc 1 359 5 is_stmt 1 view .LVU178
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 19
+
+
+ 359:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.H.numCols;
+ 589              		.loc 1 359 48 is_stmt 0 view .LVU179
+ 590 0010 B0F89430 		ldrh	r3, [r0, #148]
+ 359:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[0].numCols = KF->Mat.H.numCols;
+ 591              		.loc 1 359 37 view .LVU180
+ 592 0014 A0F8A430 		strh	r3, [r0, #164]	@ movhi
+ 360:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.K, &KF->Mat.H, &KF->Mat.Cache_Matrix[0]);
+ 593              		.loc 1 360 5 is_stmt 1 view .LVU181
+ 360:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.K, &KF->Mat.H, &KF->Mat.Cache_Matrix[0]);
+ 594              		.loc 1 360 48 is_stmt 0 view .LVU182
+ 595 0018 B0F86630 		ldrh	r3, [r0, #102]
+ 360:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.K, &KF->Mat.H, &KF->Mat.Cache_Matrix[0]);
+ 596              		.loc 1 360 37 view .LVU183
+ 597 001c A0F8A630 		strh	r3, [r0, #166]	@ movhi
+ 361:Components/Algorithm/Src/kalman.c **** 
+ 598              		.loc 1 361 5 is_stmt 1 view .LVU184
+ 361:Components/Algorithm/Src/kalman.c **** 
+ 599              		.loc 1 361 21 is_stmt 0 view .LVU185
+ 600 0020 00F1A407 		add	r7, r0, #164
+ 601 0024 3A46     		mov	r2, r7
+ 602 0026 00F16401 		add	r1, r0, #100
+ 603 002a 9430     		adds	r0, r0, #148
+ 604              	.LVL43:
+ 361:Components/Algorithm/Src/kalman.c **** 
+ 605              		.loc 1 361 21 view .LVU186
+ 606 002c FFF7FEFF 		bl	arm_mat_mult_f32
+ 607              	.LVL44:
+ 361:Components/Algorithm/Src/kalman.c **** 
+ 608              		.loc 1 361 19 view .LVU187
+ 609 0030 84F8C400 		strb	r0, [r4, #196]
+ 364:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[1].numCols = KF->Mat.Pminus.numCols;
+ 610              		.loc 1 364 5 is_stmt 1 view .LVU188
+ 364:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[1].numCols = KF->Mat.Pminus.numCols;
+ 611              		.loc 1 364 62 is_stmt 0 view .LVU189
+ 612 0034 B4F8A430 		ldrh	r3, [r4, #164]
+ 364:Components/Algorithm/Src/kalman.c ****     KF->Mat.Cache_Matrix[1].numCols = KF->Mat.Pminus.numCols;
+ 613              		.loc 1 364 37 view .LVU190
+ 614 0038 A4F8AC30 		strh	r3, [r4, #172]	@ movhi
+ 365:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Cache_Matrix[0], &KF->Mat.Pminus, &KF->Mat.Cache_Matri
+ 615              		.loc 1 365 5 is_stmt 1 view .LVU191
+ 365:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Cache_Matrix[0], &KF->Mat.Pminus, &KF->Mat.Cache_Matri
+ 616              		.loc 1 365 53 is_stmt 0 view .LVU192
+ 617 003c B4F87E30 		ldrh	r3, [r4, #126]
+ 365:Components/Algorithm/Src/kalman.c ****     KF->MatStatus = Matrix_Multiply(&KF->Mat.Cache_Matrix[0], &KF->Mat.Pminus, &KF->Mat.Cache_Matri
+ 618              		.loc 1 365 37 view .LVU193
+ 619 0040 A4F8AE30 		strh	r3, [r4, #174]	@ movhi
+ 366:Components/Algorithm/Src/kalman.c **** 		
+ 620              		.loc 1 366 5 is_stmt 1 view .LVU194
+ 366:Components/Algorithm/Src/kalman.c **** 		
+ 621              		.loc 1 366 63 is_stmt 0 view .LVU195
+ 622 0044 04F17C05 		add	r5, r4, #124
+ 366:Components/Algorithm/Src/kalman.c **** 		
+ 623              		.loc 1 366 21 view .LVU196
+ 624 0048 04F1AC06 		add	r6, r4, #172
+ 625 004c 3246     		mov	r2, r6
+ 626 004e 2946     		mov	r1, r5
+ 627 0050 3846     		mov	r0, r7
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 20
+
+
+ 628 0052 FFF7FEFF 		bl	arm_mat_mult_f32
+ 629              	.LVL45:
+ 366:Components/Algorithm/Src/kalman.c **** 		
+ 630              		.loc 1 366 19 view .LVU197
+ 631 0056 84F8C400 		strb	r0, [r4, #196]
+ 369:Components/Algorithm/Src/kalman.c **** }
+ 632              		.loc 1 369 5 is_stmt 1 view .LVU198
+ 369:Components/Algorithm/Src/kalman.c **** }
+ 633              		.loc 1 369 21 is_stmt 0 view .LVU199
+ 634 005a 04F17402 		add	r2, r4, #116
+ 635 005e 3146     		mov	r1, r6
+ 636 0060 2846     		mov	r0, r5
+ 637 0062 FFF7FEFF 		bl	arm_mat_sub_f32
+ 638              	.LVL46:
+ 369:Components/Algorithm/Src/kalman.c **** }
+ 639              		.loc 1 369 19 view .LVU200
+ 640 0066 84F8C400 		strb	r0, [r4, #196]
+ 641 006a CFE7     		b	.L27
+ 642              		.cfi_endproc
+ 643              	.LFE141:
+ 645              		.section	.text.Kalman_Filter_Init,"ax",%progbits
+ 646              		.align	1
+ 647              		.global	Kalman_Filter_Init
+ 648              		.syntax unified
+ 649              		.thumb
+ 650              		.thumb_func
+ 652              	Kalman_Filter_Init:
+ 653              	.LVL47:
+ 654              	.LFB135:
+  35:Components/Algorithm/Src/kalman.c ****     /* Update the size of float/float */
+ 655              		.loc 1 35 1 is_stmt 1 view -0
+ 656              		.cfi_startproc
+ 657              		@ args = 0, pretend = 0, frame = 0
+ 658              		@ frame_needed = 0, uses_anonymous_args = 0
+  35:Components/Algorithm/Src/kalman.c ****     /* Update the size of float/float */
+ 659              		.loc 1 35 1 is_stmt 0 view .LVU202
+ 660 0000 2DE9F843 		push	{r3, r4, r5, r6, r7, r8, r9, lr}
+ 661              	.LCFI7:
+ 662              		.cfi_def_cfa_offset 32
+ 663              		.cfi_offset 3, -32
+ 664              		.cfi_offset 4, -28
+ 665              		.cfi_offset 5, -24
+ 666              		.cfi_offset 6, -20
+ 667              		.cfi_offset 7, -16
+ 668              		.cfi_offset 8, -12
+ 669              		.cfi_offset 9, -8
+ 670              		.cfi_offset 14, -4
+ 671 0004 0446     		mov	r4, r0
+ 672 0006 9046     		mov	r8, r2
+ 673 0008 1E46     		mov	r6, r3
+  37:Components/Algorithm/Src/kalman.c ****     KF->sizeof_double = sizeof(double);
+ 674              		.loc 1 37 5 is_stmt 1 view .LVU203
+  37:Components/Algorithm/Src/kalman.c ****     KF->sizeof_double = sizeof(double);
+ 675              		.loc 1 37 22 is_stmt 0 view .LVU204
+ 676 000a 0423     		movs	r3, #4
+ 677              	.LVL48:
+  37:Components/Algorithm/Src/kalman.c ****     KF->sizeof_double = sizeof(double);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 21
+
+
+ 678              		.loc 1 37 22 view .LVU205
+ 679 000c 0380     		strh	r3, [r0]	@ movhi
+  38:Components/Algorithm/Src/kalman.c **** 
+ 680              		.loc 1 38 5 is_stmt 1 view .LVU206
+  38:Components/Algorithm/Src/kalman.c **** 
+ 681              		.loc 1 38 23 is_stmt 0 view .LVU207
+ 682 000e 0823     		movs	r3, #8
+ 683 0010 4380     		strh	r3, [r0, #2]	@ movhi
+  41:Components/Algorithm/Src/kalman.c ****     {
+ 684              		.loc 1 41 5 is_stmt 1 view .LVU208
+  41:Components/Algorithm/Src/kalman.c ****     {
+ 685              		.loc 1 41 7 is_stmt 0 view .LVU209
+ 686 0012 0D46     		mov	r5, r1
+ 687 0014 01B1     		cbz	r1, .L32
+  41:Components/Algorithm/Src/kalman.c ****     {
+ 688              		.loc 1 41 23 discriminator 1 view .LVU210
+ 689 0016 16B9     		cbnz	r6, .L33
+ 690              	.L32:
+  43:Components/Algorithm/Src/kalman.c ****     }
+ 691              		.loc 1 43 9 is_stmt 1 view .LVU211
+  43:Components/Algorithm/Src/kalman.c ****     }
+ 692              		.loc 1 43 23 is_stmt 0 view .LVU212
+ 693 0018 FE23     		movs	r3, #254
+ 694 001a 84F8C430 		strb	r3, [r4, #196]
+ 695              	.L33:
+  47:Components/Algorithm/Src/kalman.c **** 
+ 696              		.loc 1 47 5 is_stmt 1 view .LVU213
+  47:Components/Algorithm/Src/kalman.c **** 
+ 697              		.loc 1 47 19 is_stmt 0 view .LVU214
+ 698 001e 2571     		strb	r5, [r4, #4]
+  50:Components/Algorithm/Src/kalman.c **** 
+ 699              		.loc 1 50 5 is_stmt 1 view .LVU215
+  50:Components/Algorithm/Src/kalman.c **** 
+ 700              		.loc 1 50 16 is_stmt 0 view .LVU216
+ 701 0020 84F80580 		strb	r8, [r4, #5]
+  53:Components/Algorithm/Src/kalman.c **** 
+ 702              		.loc 1 53 5 is_stmt 1 view .LVU217
+  53:Components/Algorithm/Src/kalman.c **** 
+ 703              		.loc 1 53 16 is_stmt 0 view .LVU218
+ 704 0024 A671     		strb	r6, [r4, #6]
+  56:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->ChiSquareTest.ChiSquare_Matrix, 1, 1, (float *)KF->ChiSquareTest.ChiSquare_Dat
+ 705              		.loc 1 56 5 is_stmt 1 view .LVU219
+ 706 0026 0027     		movs	r7, #0
+ 707 0028 2762     		str	r7, [r4, #32]	@ unaligned
+  57:Components/Algorithm/Src/kalman.c **** 
+ 708              		.loc 1 57 5 view .LVU220
+ 709 002a 04F12003 		add	r3, r4, #32
+ 710 002e 0122     		movs	r2, #1
+ 711              	.LVL49:
+  57:Components/Algorithm/Src/kalman.c **** 
+ 712              		.loc 1 57 5 is_stmt 0 view .LVU221
+ 713 0030 1146     		mov	r1, r2
+ 714              	.LVL50:
+  57:Components/Algorithm/Src/kalman.c **** 
+ 715              		.loc 1 57 5 view .LVU222
+ 716 0032 04F11800 		add	r0, r4, #24
+ 717              	.LVL51:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 22
+
+
+  57:Components/Algorithm/Src/kalman.c **** 
+ 718              		.loc 1 57 5 view .LVU223
+ 719 0036 FFF7FEFF 		bl	arm_mat_init_f32
+ 720              	.LVL52:
+  60:Components/Algorithm/Src/kalman.c ****     memset(KF->MeasuredVector, 0, KF->sizeof_float * Z_Size);
+ 721              		.loc 1 60 5 is_stmt 1 view .LVU224
+  60:Components/Algorithm/Src/kalman.c ****     memset(KF->MeasuredVector, 0, KF->sizeof_float * Z_Size);
+ 722              		.loc 1 60 49 is_stmt 0 view .LVU225
+ 723 003a B4F80090 		ldrh	r9, [r4]
+  60:Components/Algorithm/Src/kalman.c ****     memset(KF->MeasuredVector, 0, KF->sizeof_float * Z_Size);
+ 724              		.loc 1 60 64 view .LVU226
+ 725 003e 06FB09F9 		mul	r9, r6, r9
+  60:Components/Algorithm/Src/kalman.c ****     memset(KF->MeasuredVector, 0, KF->sizeof_float * Z_Size);
+ 726              		.loc 1 60 35 view .LVU227
+ 727 0042 4846     		mov	r0, r9
+ 728 0044 FFF7FEFF 		bl	malloc
+ 729              	.LVL53:
+  60:Components/Algorithm/Src/kalman.c ****     memset(KF->MeasuredVector, 0, KF->sizeof_float * Z_Size);
+ 730              		.loc 1 60 24 view .LVU228
+ 731 0048 E060     		str	r0, [r4, #12]
+  61:Components/Algorithm/Src/kalman.c **** 
+ 732              		.loc 1 61 5 is_stmt 1 view .LVU229
+ 733 004a 4A46     		mov	r2, r9
+ 734 004c 3946     		mov	r1, r7
+ 735 004e FFF7FEFF 		bl	memset
+ 736              	.LVL54:
+  64:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhat, 0, KF->sizeof_float * Xhat_Size);
+ 737              		.loc 1 64 5 view .LVU230
+  64:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhat, 0, KF->sizeof_float * Xhat_Size);
+ 738              		.loc 1 64 44 is_stmt 0 view .LVU231
+ 739 0052 B4F80090 		ldrh	r9, [r4]
+  64:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhat, 0, KF->sizeof_float * Xhat_Size);
+ 740              		.loc 1 64 59 view .LVU232
+ 741 0056 05FB09F9 		mul	r9, r5, r9
+  64:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhat, 0, KF->sizeof_float * Xhat_Size);
+ 742              		.loc 1 64 30 view .LVU233
+ 743 005a 4846     		mov	r0, r9
+ 744 005c FFF7FEFF 		bl	malloc
+ 745              	.LVL55:
+  64:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhat, 0, KF->sizeof_float * Xhat_Size);
+ 746              		.loc 1 64 19 view .LVU234
+ 747 0060 C4F8C800 		str	r0, [r4, #200]
+  65:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Xhat, KF->Xhat_Size, 1, (float *)KF->Data.Xhat);
+ 748              		.loc 1 65 5 is_stmt 1 view .LVU235
+ 749 0064 4A46     		mov	r2, r9
+ 750 0066 3946     		mov	r1, r7
+ 751 0068 FFF7FEFF 		bl	memset
+ 752              	.LVL56:
+  66:Components/Algorithm/Src/kalman.c **** 
+ 753              		.loc 1 66 5 view .LVU236
+ 754 006c D4F8C830 		ldr	r3, [r4, #200]
+ 755 0070 0122     		movs	r2, #1
+ 756 0072 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 757 0074 04F12C00 		add	r0, r4, #44
+ 758 0078 FFF7FEFF 		bl	arm_mat_init_f32
+ 759              	.LVL57:
+  69:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhatminus, 0, KF->sizeof_float * Xhat_Size);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 23
+
+
+ 760              		.loc 1 69 5 view .LVU237
+  69:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhatminus, 0, KF->sizeof_float * Xhat_Size);
+ 761              		.loc 1 69 49 is_stmt 0 view .LVU238
+ 762 007c B4F80090 		ldrh	r9, [r4]
+  69:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhatminus, 0, KF->sizeof_float * Xhat_Size);
+ 763              		.loc 1 69 64 view .LVU239
+ 764 0080 09FB05F9 		mul	r9, r9, r5
+  69:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhatminus, 0, KF->sizeof_float * Xhat_Size);
+ 765              		.loc 1 69 35 view .LVU240
+ 766 0084 4846     		mov	r0, r9
+ 767 0086 FFF7FEFF 		bl	malloc
+ 768              	.LVL58:
+  69:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Xhatminus, 0, KF->sizeof_float * Xhat_Size);
+ 769              		.loc 1 69 24 view .LVU241
+ 770 008a C4F8CC00 		str	r0, [r4, #204]
+  70:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Xhatminus, KF->Xhat_Size, 1, (float *)KF->Data.Xhatminus);
+ 771              		.loc 1 70 5 is_stmt 1 view .LVU242
+ 772 008e 4A46     		mov	r2, r9
+ 773 0090 3946     		mov	r1, r7
+ 774 0092 FFF7FEFF 		bl	memset
+ 775              	.LVL59:
+  71:Components/Algorithm/Src/kalman.c **** 
+ 776              		.loc 1 71 5 view .LVU243
+ 777 0096 D4F8CC30 		ldr	r3, [r4, #204]
+ 778 009a 0122     		movs	r2, #1
+ 779 009c 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 780 009e 04F13400 		add	r0, r4, #52
+ 781 00a2 FFF7FEFF 		bl	arm_mat_init_f32
+ 782              	.LVL60:
+  74:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Z, 0, KF->sizeof_float * Z_Size);
+ 783              		.loc 1 74 5 view .LVU244
+  74:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Z, 0, KF->sizeof_float * Z_Size);
+ 784              		.loc 1 74 41 is_stmt 0 view .LVU245
+ 785 00a6 B4F80090 		ldrh	r9, [r4]
+  74:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Z, 0, KF->sizeof_float * Z_Size);
+ 786              		.loc 1 74 56 view .LVU246
+ 787 00aa 09FB06F9 		mul	r9, r9, r6
+  74:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Z, 0, KF->sizeof_float * Z_Size);
+ 788              		.loc 1 74 27 view .LVU247
+ 789 00ae 4846     		mov	r0, r9
+ 790 00b0 FFF7FEFF 		bl	malloc
+ 791              	.LVL61:
+  74:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Z, 0, KF->sizeof_float * Z_Size);
+ 792              		.loc 1 74 16 view .LVU248
+ 793 00b4 C4F8D400 		str	r0, [r4, #212]
+  75:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Z, KF->Z_Size, 1, (float *)KF->Data.Z);
+ 794              		.loc 1 75 5 is_stmt 1 view .LVU249
+ 795 00b8 4A46     		mov	r2, r9
+ 796 00ba 3946     		mov	r1, r7
+ 797 00bc FFF7FEFF 		bl	memset
+ 798              	.LVL62:
+  76:Components/Algorithm/Src/kalman.c **** 
+ 799              		.loc 1 76 5 view .LVU250
+ 800 00c0 D4F8D430 		ldr	r3, [r4, #212]
+ 801 00c4 0122     		movs	r2, #1
+ 802 00c6 A179     		ldrb	r1, [r4, #6]	@ zero_extendqisi2
+ 803 00c8 04F14400 		add	r0, r4, #68
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 24
+
+
+ 804 00cc FFF7FEFF 		bl	arm_mat_init_f32
+ 805              	.LVL63:
+  78:Components/Algorithm/Src/kalman.c ****     {
+ 806              		.loc 1 78 5 view .LVU251
+  78:Components/Algorithm/Src/kalman.c ****     {
+ 807              		.loc 1 78 11 is_stmt 0 view .LVU252
+ 808 00d0 6379     		ldrb	r3, [r4, #5]	@ zero_extendqisi2
+  78:Components/Algorithm/Src/kalman.c ****     {
+ 809              		.loc 1 78 8 view .LVU253
+ 810 00d2 002B     		cmp	r3, #0
+ 811 00d4 40F04381 		bne	.L36
+ 812              	.L34:
+  96:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.A, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 813              		.loc 1 96 5 is_stmt 1 view .LVU254
+  96:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.A, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 814              		.loc 1 96 41 is_stmt 0 view .LVU255
+ 815 00d8 2788     		ldrh	r7, [r4]
+  96:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.A, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 816              		.loc 1 96 56 view .LVU256
+ 817 00da 05FB07F7 		mul	r7, r5, r7
+  96:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.A, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 818              		.loc 1 96 68 view .LVU257
+ 819 00de 05FB07F7 		mul	r7, r5, r7
+  96:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.A, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 820              		.loc 1 96 27 view .LVU258
+ 821 00e2 3846     		mov	r0, r7
+ 822 00e4 FFF7FEFF 		bl	malloc
+ 823              	.LVL64:
+  96:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.A, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 824              		.loc 1 96 16 view .LVU259
+ 825 00e8 C4F8DC00 		str	r0, [r4, #220]
+  97:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.A, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.A);
+ 826              		.loc 1 97 5 is_stmt 1 view .LVU260
+ 827 00ec 3A46     		mov	r2, r7
+ 828 00ee 0021     		movs	r1, #0
+ 829 00f0 FFF7FEFF 		bl	memset
+ 830              	.LVL65:
+  98:Components/Algorithm/Src/kalman.c **** 
+ 831              		.loc 1 98 5 view .LVU261
+ 832 00f4 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 833 00f6 D4F8DC30 		ldr	r3, [r4, #220]
+ 834 00fa 0A46     		mov	r2, r1
+ 835 00fc 04F15400 		add	r0, r4, #84
+ 836 0100 FFF7FEFF 		bl	arm_mat_init_f32
+ 837              	.LVL66:
+ 100:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.AT, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 838              		.loc 1 100 5 view .LVU262
+ 100:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.AT, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 839              		.loc 1 100 42 is_stmt 0 view .LVU263
+ 840 0104 2788     		ldrh	r7, [r4]
+ 100:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.AT, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 841              		.loc 1 100 57 view .LVU264
+ 842 0106 05FB07F7 		mul	r7, r5, r7
+ 100:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.AT, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 843              		.loc 1 100 69 view .LVU265
+ 844 010a 05FB07F7 		mul	r7, r5, r7
+ 100:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.AT, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 25
+
+
+ 845              		.loc 1 100 28 view .LVU266
+ 846 010e 3846     		mov	r0, r7
+ 847 0110 FFF7FEFF 		bl	malloc
+ 848              	.LVL67:
+ 100:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.AT, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 849              		.loc 1 100 17 view .LVU267
+ 850 0114 C4F8E000 		str	r0, [r4, #224]
+ 101:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.AT, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.AT);
+ 851              		.loc 1 101 5 is_stmt 1 view .LVU268
+ 852 0118 3A46     		mov	r2, r7
+ 853 011a 0021     		movs	r1, #0
+ 854 011c FFF7FEFF 		bl	memset
+ 855              	.LVL68:
+ 102:Components/Algorithm/Src/kalman.c **** 
+ 856              		.loc 1 102 5 view .LVU269
+ 857 0120 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 858 0122 D4F8E030 		ldr	r3, [r4, #224]
+ 859 0126 0A46     		mov	r2, r1
+ 860 0128 04F15C00 		add	r0, r4, #92
+ 861 012c FFF7FEFF 		bl	arm_mat_init_f32
+ 862              	.LVL69:
+ 105:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.H, 0, KF->sizeof_float * Z_Size * Xhat_Size);
+ 863              		.loc 1 105 5 view .LVU270
+ 105:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.H, 0, KF->sizeof_float * Z_Size * Xhat_Size);
+ 864              		.loc 1 105 41 is_stmt 0 view .LVU271
+ 865 0130 2788     		ldrh	r7, [r4]
+ 105:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.H, 0, KF->sizeof_float * Z_Size * Xhat_Size);
+ 866              		.loc 1 105 56 view .LVU272
+ 867 0132 06FB07F7 		mul	r7, r6, r7
+ 105:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.H, 0, KF->sizeof_float * Z_Size * Xhat_Size);
+ 868              		.loc 1 105 65 view .LVU273
+ 869 0136 05FB07F7 		mul	r7, r5, r7
+ 105:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.H, 0, KF->sizeof_float * Z_Size * Xhat_Size);
+ 870              		.loc 1 105 27 view .LVU274
+ 871 013a 3846     		mov	r0, r7
+ 872 013c FFF7FEFF 		bl	malloc
+ 873              	.LVL70:
+ 105:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.H, 0, KF->sizeof_float * Z_Size * Xhat_Size);
+ 874              		.loc 1 105 16 view .LVU275
+ 875 0140 C4F8E400 		str	r0, [r4, #228]
+ 106:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.H, KF->Z_Size, KF->Xhat_Size, (float *)KF->Data.H);
+ 876              		.loc 1 106 5 is_stmt 1 view .LVU276
+ 877 0144 3A46     		mov	r2, r7
+ 878 0146 0021     		movs	r1, #0
+ 879 0148 FFF7FEFF 		bl	memset
+ 880              	.LVL71:
+ 107:Components/Algorithm/Src/kalman.c **** 
+ 881              		.loc 1 107 5 view .LVU277
+ 882 014c D4F8E430 		ldr	r3, [r4, #228]
+ 883 0150 2279     		ldrb	r2, [r4, #4]	@ zero_extendqisi2
+ 884 0152 A179     		ldrb	r1, [r4, #6]	@ zero_extendqisi2
+ 885 0154 04F16400 		add	r0, r4, #100
+ 886 0158 FFF7FEFF 		bl	arm_mat_init_f32
+ 887              	.LVL72:
+ 109:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.HT, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 888              		.loc 1 109 5 view .LVU278
+ 109:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.HT, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 26
+
+
+ 889              		.loc 1 109 42 is_stmt 0 view .LVU279
+ 890 015c 2788     		ldrh	r7, [r4]
+ 109:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.HT, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 891              		.loc 1 109 57 view .LVU280
+ 892 015e 05FB07F7 		mul	r7, r5, r7
+ 109:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.HT, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 893              		.loc 1 109 69 view .LVU281
+ 894 0162 06FB07F7 		mul	r7, r6, r7
+ 109:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.HT, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 895              		.loc 1 109 28 view .LVU282
+ 896 0166 3846     		mov	r0, r7
+ 897 0168 FFF7FEFF 		bl	malloc
+ 898              	.LVL73:
+ 109:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.HT, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 899              		.loc 1 109 17 view .LVU283
+ 900 016c C4F8E800 		str	r0, [r4, #232]
+ 110:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.HT, KF->Xhat_Size, KF->Z_Size, (float *)KF->Data.HT);
+ 901              		.loc 1 110 5 is_stmt 1 view .LVU284
+ 902 0170 3A46     		mov	r2, r7
+ 903 0172 0021     		movs	r1, #0
+ 904 0174 FFF7FEFF 		bl	memset
+ 905              	.LVL74:
+ 111:Components/Algorithm/Src/kalman.c **** 
+ 906              		.loc 1 111 5 view .LVU285
+ 907 0178 D4F8E830 		ldr	r3, [r4, #232]
+ 908 017c A279     		ldrb	r2, [r4, #6]	@ zero_extendqisi2
+ 909 017e 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 910 0180 04F16C00 		add	r0, r4, #108
+ 911 0184 FFF7FEFF 		bl	arm_mat_init_f32
+ 912              	.LVL75:
+ 114:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.P, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 913              		.loc 1 114 5 view .LVU286
+ 114:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.P, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 914              		.loc 1 114 41 is_stmt 0 view .LVU287
+ 915 0188 2788     		ldrh	r7, [r4]
+ 114:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.P, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 916              		.loc 1 114 56 view .LVU288
+ 917 018a 05FB07F7 		mul	r7, r5, r7
+ 114:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.P, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 918              		.loc 1 114 68 view .LVU289
+ 919 018e 05FB07F7 		mul	r7, r5, r7
+ 114:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.P, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 920              		.loc 1 114 27 view .LVU290
+ 921 0192 3846     		mov	r0, r7
+ 922 0194 FFF7FEFF 		bl	malloc
+ 923              	.LVL76:
+ 114:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.P, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 924              		.loc 1 114 16 view .LVU291
+ 925 0198 C4F8EC00 		str	r0, [r4, #236]
+ 115:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.P, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.P);
+ 926              		.loc 1 115 5 is_stmt 1 view .LVU292
+ 927 019c 3A46     		mov	r2, r7
+ 928 019e 0021     		movs	r1, #0
+ 929 01a0 FFF7FEFF 		bl	memset
+ 930              	.LVL77:
+ 116:Components/Algorithm/Src/kalman.c **** 
+ 931              		.loc 1 116 5 view .LVU293
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 27
+
+
+ 932 01a4 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 933 01a6 D4F8EC30 		ldr	r3, [r4, #236]
+ 934 01aa 0A46     		mov	r2, r1
+ 935 01ac 04F17400 		add	r0, r4, #116
+ 936 01b0 FFF7FEFF 		bl	arm_mat_init_f32
+ 937              	.LVL78:
+ 119:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Pminus, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 938              		.loc 1 119 5 view .LVU294
+ 119:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Pminus, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 939              		.loc 1 119 46 is_stmt 0 view .LVU295
+ 940 01b4 2788     		ldrh	r7, [r4]
+ 119:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Pminus, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 941              		.loc 1 119 61 view .LVU296
+ 942 01b6 05FB07F7 		mul	r7, r5, r7
+ 119:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Pminus, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 943              		.loc 1 119 73 view .LVU297
+ 944 01ba 05FB07F7 		mul	r7, r5, r7
+ 119:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Pminus, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 945              		.loc 1 119 32 view .LVU298
+ 946 01be 3846     		mov	r0, r7
+ 947 01c0 FFF7FEFF 		bl	malloc
+ 948              	.LVL79:
+ 119:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Pminus, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 949              		.loc 1 119 21 view .LVU299
+ 950 01c4 C4F8F000 		str	r0, [r4, #240]
+ 120:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Pminus, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.Pminus);
+ 951              		.loc 1 120 5 is_stmt 1 view .LVU300
+ 952 01c8 3A46     		mov	r2, r7
+ 953 01ca 0021     		movs	r1, #0
+ 954 01cc FFF7FEFF 		bl	memset
+ 955              	.LVL80:
+ 121:Components/Algorithm/Src/kalman.c **** 
+ 956              		.loc 1 121 5 view .LVU301
+ 957 01d0 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 958 01d2 D4F8F030 		ldr	r3, [r4, #240]
+ 959 01d6 0A46     		mov	r2, r1
+ 960 01d8 04F17C00 		add	r0, r4, #124
+ 961 01dc FFF7FEFF 		bl	arm_mat_init_f32
+ 962              	.LVL81:
+ 124:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Q, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 963              		.loc 1 124 5 view .LVU302
+ 124:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Q, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 964              		.loc 1 124 41 is_stmt 0 view .LVU303
+ 965 01e0 2788     		ldrh	r7, [r4]
+ 124:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Q, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 966              		.loc 1 124 56 view .LVU304
+ 967 01e2 05FB07F7 		mul	r7, r5, r7
+ 124:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Q, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 968              		.loc 1 124 68 view .LVU305
+ 969 01e6 05FB07F7 		mul	r7, r5, r7
+ 124:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Q, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 970              		.loc 1 124 27 view .LVU306
+ 971 01ea 3846     		mov	r0, r7
+ 972 01ec FFF7FEFF 		bl	malloc
+ 973              	.LVL82:
+ 124:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Q, 0, KF->sizeof_float * Xhat_Size * Xhat_Size);
+ 974              		.loc 1 124 16 view .LVU307
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 28
+
+
+ 975 01f0 C4F8F400 		str	r0, [r4, #244]
+ 125:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Q, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.Q);
+ 976              		.loc 1 125 5 is_stmt 1 view .LVU308
+ 977 01f4 3A46     		mov	r2, r7
+ 978 01f6 0021     		movs	r1, #0
+ 979 01f8 FFF7FEFF 		bl	memset
+ 980              	.LVL83:
+ 126:Components/Algorithm/Src/kalman.c **** 
+ 981              		.loc 1 126 5 view .LVU309
+ 982 01fc 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 983 01fe D4F8F430 		ldr	r3, [r4, #244]
+ 984 0202 0A46     		mov	r2, r1
+ 985 0204 04F18400 		add	r0, r4, #132
+ 986 0208 FFF7FEFF 		bl	arm_mat_init_f32
+ 987              	.LVL84:
+ 129:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.R, 0, KF->sizeof_float * Z_Size * Z_Size);
+ 988              		.loc 1 129 5 view .LVU310
+ 129:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.R, 0, KF->sizeof_float * Z_Size * Z_Size);
+ 989              		.loc 1 129 41 is_stmt 0 view .LVU311
+ 990 020c 2788     		ldrh	r7, [r4]
+ 129:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.R, 0, KF->sizeof_float * Z_Size * Z_Size);
+ 991              		.loc 1 129 56 view .LVU312
+ 992 020e 06FB07F7 		mul	r7, r6, r7
+ 129:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.R, 0, KF->sizeof_float * Z_Size * Z_Size);
+ 993              		.loc 1 129 65 view .LVU313
+ 994 0212 06FB07F7 		mul	r7, r6, r7
+ 129:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.R, 0, KF->sizeof_float * Z_Size * Z_Size);
+ 995              		.loc 1 129 27 view .LVU314
+ 996 0216 3846     		mov	r0, r7
+ 997 0218 FFF7FEFF 		bl	malloc
+ 998              	.LVL85:
+ 129:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.R, 0, KF->sizeof_float * Z_Size * Z_Size);
+ 999              		.loc 1 129 16 view .LVU315
+ 1000 021c C4F8F800 		str	r0, [r4, #248]
+ 130:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.R, KF->Z_Size, KF->Z_Size, (float *)KF->Data.R);
+ 1001              		.loc 1 130 5 is_stmt 1 view .LVU316
+ 1002 0220 3A46     		mov	r2, r7
+ 1003 0222 0021     		movs	r1, #0
+ 1004 0224 FFF7FEFF 		bl	memset
+ 1005              	.LVL86:
+ 131:Components/Algorithm/Src/kalman.c **** 
+ 1006              		.loc 1 131 5 view .LVU317
+ 1007 0228 A179     		ldrb	r1, [r4, #6]	@ zero_extendqisi2
+ 1008 022a D4F8F830 		ldr	r3, [r4, #248]
+ 1009 022e 0A46     		mov	r2, r1
+ 1010 0230 04F18C00 		add	r0, r4, #140
+ 1011 0234 FFF7FEFF 		bl	arm_mat_init_f32
+ 1012              	.LVL87:
+ 134:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 1013              		.loc 1 134 5 view .LVU318
+ 134:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 1014              		.loc 1 134 41 is_stmt 0 view .LVU319
+ 1015 0238 2388     		ldrh	r3, [r4]
+ 134:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 1016              		.loc 1 134 56 view .LVU320
+ 1017 023a 05FB03F3 		mul	r3, r5, r3
+ 134:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 29
+
+
+ 1018              		.loc 1 134 68 view .LVU321
+ 1019 023e 03FB06F6 		mul	r6, r3, r6
+ 134:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 1020              		.loc 1 134 27 view .LVU322
+ 1021 0242 3046     		mov	r0, r6
+ 1022 0244 FFF7FEFF 		bl	malloc
+ 1023              	.LVL88:
+ 134:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K, 0, KF->sizeof_float * Xhat_Size * Z_Size);
+ 1024              		.loc 1 134 16 view .LVU323
+ 1025 0248 C4F8FC00 		str	r0, [r4, #252]
+ 135:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.K, KF->Xhat_Size, KF->Z_Size, (float *)KF->Data.K);
+ 1026              		.loc 1 135 5 is_stmt 1 view .LVU324
+ 1027 024c 3246     		mov	r2, r6
+ 1028 024e 0021     		movs	r1, #0
+ 1029 0250 FFF7FEFF 		bl	memset
+ 1030              	.LVL89:
+ 136:Components/Algorithm/Src/kalman.c **** 
+ 1031              		.loc 1 136 5 view .LVU325
+ 1032 0254 D4F8FC30 		ldr	r3, [r4, #252]
+ 1033 0258 A279     		ldrb	r2, [r4, #6]	@ zero_extendqisi2
+ 1034 025a 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 1035 025c 04F19400 		add	r0, r4, #148
+ 1036 0260 FFF7FEFF 		bl	arm_mat_init_f32
+ 1037              	.LVL90:
+ 139:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K_denominator, 0, KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1038              		.loc 1 139 5 view .LVU326
+ 139:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K_denominator, 0, KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1039              		.loc 1 139 53 is_stmt 0 view .LVU327
+ 1040 0264 2388     		ldrh	r3, [r4]
+ 139:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K_denominator, 0, KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1041              		.loc 1 139 72 view .LVU328
+ 1042 0266 2679     		ldrb	r6, [r4, #4]	@ zero_extendqisi2
+ 139:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K_denominator, 0, KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1043              		.loc 1 139 68 view .LVU329
+ 1044 0268 06FB03F3 		mul	r3, r6, r3
+ 139:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K_denominator, 0, KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1045              		.loc 1 139 84 view .LVU330
+ 1046 026c 03FB06F6 		mul	r6, r3, r6
+ 139:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K_denominator, 0, KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1047              		.loc 1 139 39 view .LVU331
+ 1048 0270 3046     		mov	r0, r6
+ 1049 0272 FFF7FEFF 		bl	malloc
+ 1050              	.LVL91:
+ 139:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.K_denominator, 0, KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1051              		.loc 1 139 28 view .LVU332
+ 1052 0276 C4F80001 		str	r0, [r4, #256]
+ 140:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.K_denominator, KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.K_denominat
+ 1053              		.loc 1 140 5 is_stmt 1 view .LVU333
+ 1054 027a 3246     		mov	r2, r6
+ 1055 027c 0021     		movs	r1, #0
+ 1056 027e FFF7FEFF 		bl	memset
+ 1057              	.LVL92:
+ 141:Components/Algorithm/Src/kalman.c **** 
+ 1058              		.loc 1 141 5 view .LVU334
+ 1059 0282 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 1060 0284 D4F80031 		ldr	r3, [r4, #256]
+ 1061 0288 0A46     		mov	r2, r1
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 30
+
+
+ 1062 028a 04F19C00 		add	r0, r4, #156
+ 1063 028e FFF7FEFF 		bl	arm_mat_init_f32
+ 1064              	.LVL93:
+ 144:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[0],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1065              		.loc 1 144 5 view .LVU335
+ 144:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[0],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1066              		.loc 1 144 55 is_stmt 0 view .LVU336
+ 1067 0292 2388     		ldrh	r3, [r4]
+ 144:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[0],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1068              		.loc 1 144 74 view .LVU337
+ 1069 0294 2679     		ldrb	r6, [r4, #4]	@ zero_extendqisi2
+ 144:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[0],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1070              		.loc 1 144 70 view .LVU338
+ 1071 0296 06FB03F3 		mul	r3, r6, r3
+ 144:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[0],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1072              		.loc 1 144 86 view .LVU339
+ 1073 029a 03FB06F6 		mul	r6, r3, r6
+ 144:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[0],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1074              		.loc 1 144 41 view .LVU340
+ 1075 029e 3046     		mov	r0, r6
+ 1076 02a0 FFF7FEFF 		bl	malloc
+ 1077              	.LVL94:
+ 144:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[0],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1078              		.loc 1 144 30 view .LVU341
+ 1079 02a4 C4F80401 		str	r0, [r4, #260]
+ 145:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Cache_Matrix[0], KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.Cache_Mat
+ 1080              		.loc 1 145 5 is_stmt 1 view .LVU342
+ 1081 02a8 3246     		mov	r2, r6
+ 1082 02aa 0021     		movs	r1, #0
+ 1083 02ac FFF7FEFF 		bl	memset
+ 1084              	.LVL95:
+ 146:Components/Algorithm/Src/kalman.c **** 
+ 1085              		.loc 1 146 5 view .LVU343
+ 1086 02b0 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 1087 02b2 D4F80431 		ldr	r3, [r4, #260]
+ 1088 02b6 0A46     		mov	r2, r1
+ 1089 02b8 04F1A400 		add	r0, r4, #164
+ 1090 02bc FFF7FEFF 		bl	arm_mat_init_f32
+ 1091              	.LVL96:
+ 148:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[1],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1092              		.loc 1 148 5 view .LVU344
+ 148:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[1],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1093              		.loc 1 148 55 is_stmt 0 view .LVU345
+ 1094 02c0 2388     		ldrh	r3, [r4]
+ 148:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[1],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1095              		.loc 1 148 74 view .LVU346
+ 1096 02c2 2679     		ldrb	r6, [r4, #4]	@ zero_extendqisi2
+ 148:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[1],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1097              		.loc 1 148 70 view .LVU347
+ 1098 02c4 06FB03F3 		mul	r3, r6, r3
+ 148:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[1],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1099              		.loc 1 148 86 view .LVU348
+ 1100 02c8 03FB06F6 		mul	r6, r3, r6
+ 148:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[1],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1101              		.loc 1 148 41 view .LVU349
+ 1102 02cc 3046     		mov	r0, r6
+ 1103 02ce FFF7FEFF 		bl	malloc
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 31
+
+
+ 1104              	.LVL97:
+ 148:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Matrix[1],0,KF->sizeof_float * KF->Xhat_Size * KF->Xhat_Size);
+ 1105              		.loc 1 148 30 view .LVU350
+ 1106 02d2 C4F80801 		str	r0, [r4, #264]
+ 149:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Cache_Matrix[1], KF->Xhat_Size, KF->Xhat_Size, (float *)KF->Data.Cache_Mat
+ 1107              		.loc 1 149 5 is_stmt 1 view .LVU351
+ 1108 02d6 3246     		mov	r2, r6
+ 1109 02d8 0021     		movs	r1, #0
+ 1110 02da FFF7FEFF 		bl	memset
+ 1111              	.LVL98:
+ 150:Components/Algorithm/Src/kalman.c **** 
+ 1112              		.loc 1 150 5 view .LVU352
+ 1113 02de 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 1114 02e0 D4F80831 		ldr	r3, [r4, #264]
+ 1115 02e4 0A46     		mov	r2, r1
+ 1116 02e6 04F1AC00 		add	r0, r4, #172
+ 1117 02ea FFF7FEFF 		bl	arm_mat_init_f32
+ 1118              	.LVL99:
+ 153:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[0],0,KF->sizeof_float * KF->Xhat_Size);
+ 1119              		.loc 1 153 5 view .LVU353
+ 153:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[0],0,KF->sizeof_float * KF->Xhat_Size);
+ 1120              		.loc 1 153 55 is_stmt 0 view .LVU354
+ 1121 02ee 2688     		ldrh	r6, [r4]
+ 153:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[0],0,KF->sizeof_float * KF->Xhat_Size);
+ 1122              		.loc 1 153 74 view .LVU355
+ 1123 02f0 2379     		ldrb	r3, [r4, #4]	@ zero_extendqisi2
+ 153:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[0],0,KF->sizeof_float * KF->Xhat_Size);
+ 1124              		.loc 1 153 70 view .LVU356
+ 1125 02f2 03FB06F6 		mul	r6, r3, r6
+ 153:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[0],0,KF->sizeof_float * KF->Xhat_Size);
+ 1126              		.loc 1 153 41 view .LVU357
+ 1127 02f6 3046     		mov	r0, r6
+ 1128 02f8 FFF7FEFF 		bl	malloc
+ 1129              	.LVL100:
+ 153:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[0],0,KF->sizeof_float * KF->Xhat_Size);
+ 1130              		.loc 1 153 30 view .LVU358
+ 1131 02fc C4F80C01 		str	r0, [r4, #268]
+ 154:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Cache_Vector[0], KF->Xhat_Size, 1, (float *)KF->Data.Cache_Vector[0]);
+ 1132              		.loc 1 154 5 is_stmt 1 view .LVU359
+ 1133 0300 3246     		mov	r2, r6
+ 1134 0302 0021     		movs	r1, #0
+ 1135 0304 FFF7FEFF 		bl	memset
+ 1136              	.LVL101:
+ 155:Components/Algorithm/Src/kalman.c **** 
+ 1137              		.loc 1 155 5 view .LVU360
+ 1138 0308 D4F80C31 		ldr	r3, [r4, #268]
+ 1139 030c 0122     		movs	r2, #1
+ 1140 030e 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 1141 0310 04F1B400 		add	r0, r4, #180
+ 1142 0314 FFF7FEFF 		bl	arm_mat_init_f32
+ 1143              	.LVL102:
+ 157:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[1],0,KF->sizeof_float * KF->Xhat_Size);
+ 1144              		.loc 1 157 5 view .LVU361
+ 157:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[1],0,KF->sizeof_float * KF->Xhat_Size);
+ 1145              		.loc 1 157 55 is_stmt 0 view .LVU362
+ 1146 0318 2688     		ldrh	r6, [r4]
+ 157:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[1],0,KF->sizeof_float * KF->Xhat_Size);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 32
+
+
+ 1147              		.loc 1 157 74 view .LVU363
+ 1148 031a 2379     		ldrb	r3, [r4, #4]	@ zero_extendqisi2
+ 157:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[1],0,KF->sizeof_float * KF->Xhat_Size);
+ 1149              		.loc 1 157 70 view .LVU364
+ 1150 031c 03FB06F6 		mul	r6, r3, r6
+ 157:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[1],0,KF->sizeof_float * KF->Xhat_Size);
+ 1151              		.loc 1 157 41 view .LVU365
+ 1152 0320 3046     		mov	r0, r6
+ 1153 0322 FFF7FEFF 		bl	malloc
+ 1154              	.LVL103:
+ 157:Components/Algorithm/Src/kalman.c ****     memset(KF->Data.Cache_Vector[1],0,KF->sizeof_float * KF->Xhat_Size);
+ 1155              		.loc 1 157 30 view .LVU366
+ 1156 0326 C4F81001 		str	r0, [r4, #272]
+ 158:Components/Algorithm/Src/kalman.c ****     Matrix_Init(&KF->Mat.Cache_Vector[1], KF->Xhat_Size, 1, (float *)KF->Data.Cache_Vector[1]);
+ 1157              		.loc 1 158 5 is_stmt 1 view .LVU367
+ 1158 032a 3246     		mov	r2, r6
+ 1159 032c 0021     		movs	r1, #0
+ 1160 032e FFF7FEFF 		bl	memset
+ 1161              	.LVL104:
+ 159:Components/Algorithm/Src/kalman.c **** 
+ 1162              		.loc 1 159 5 view .LVU368
+ 1163 0332 D4F81031 		ldr	r3, [r4, #272]
+ 1164 0336 0122     		movs	r2, #1
+ 1165 0338 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 1166 033a 04F1BC00 		add	r0, r4, #188
+ 1167 033e FFF7FEFF 		bl	arm_mat_init_f32
+ 1168              	.LVL105:
+ 162:Components/Algorithm/Src/kalman.c ****     memset(KF->Output, 0, KF->sizeof_float * Xhat_Size);
+ 1169              		.loc 1 162 5 view .LVU369
+ 162:Components/Algorithm/Src/kalman.c ****     memset(KF->Output, 0, KF->sizeof_float * Xhat_Size);
+ 1170              		.loc 1 162 41 is_stmt 0 view .LVU370
+ 1171 0342 2388     		ldrh	r3, [r4]
+ 162:Components/Algorithm/Src/kalman.c ****     memset(KF->Output, 0, KF->sizeof_float * Xhat_Size);
+ 1172              		.loc 1 162 56 view .LVU371
+ 1173 0344 03FB05F5 		mul	r5, r3, r5
+ 162:Components/Algorithm/Src/kalman.c ****     memset(KF->Output, 0, KF->sizeof_float * Xhat_Size);
+ 1174              		.loc 1 162 27 view .LVU372
+ 1175 0348 2846     		mov	r0, r5
+ 1176 034a FFF7FEFF 		bl	malloc
+ 1177              	.LVL106:
+ 162:Components/Algorithm/Src/kalman.c ****     memset(KF->Output, 0, KF->sizeof_float * Xhat_Size);
+ 1178              		.loc 1 162 16 view .LVU373
+ 1179 034e C4F83401 		str	r0, [r4, #308]
+ 163:Components/Algorithm/Src/kalman.c **** }
+ 1180              		.loc 1 163 5 is_stmt 1 view .LVU374
+ 1181 0352 2A46     		mov	r2, r5
+ 1182 0354 0021     		movs	r1, #0
+ 1183 0356 FFF7FEFF 		bl	memset
+ 1184              	.LVL107:
+ 164:Components/Algorithm/Src/kalman.c **** //------------------------------------------------------------------------------
+ 1185              		.loc 1 164 1 is_stmt 0 view .LVU375
+ 1186 035a BDE8F883 		pop	{r3, r4, r5, r6, r7, r8, r9, pc}
+ 1187              	.LVL108:
+ 1188              	.L36:
+  81:Components/Algorithm/Src/kalman.c **** 				memset(KF->ControlVector, 0, KF->sizeof_float * U_Size);
+ 1189              		.loc 1 81 5 is_stmt 1 view .LVU376
+  81:Components/Algorithm/Src/kalman.c **** 				memset(KF->ControlVector, 0, KF->sizeof_float * U_Size);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 33
+
+
+ 1190              		.loc 1 81 48 is_stmt 0 view .LVU377
+ 1191 035e 2788     		ldrh	r7, [r4]
+  81:Components/Algorithm/Src/kalman.c **** 				memset(KF->ControlVector, 0, KF->sizeof_float * U_Size);
+ 1192              		.loc 1 81 63 view .LVU378
+ 1193 0360 08FB07F7 		mul	r7, r8, r7
+  81:Components/Algorithm/Src/kalman.c **** 				memset(KF->ControlVector, 0, KF->sizeof_float * U_Size);
+ 1194              		.loc 1 81 34 view .LVU379
+ 1195 0364 3846     		mov	r0, r7
+ 1196 0366 FFF7FEFF 		bl	malloc
+ 1197              	.LVL109:
+  81:Components/Algorithm/Src/kalman.c **** 				memset(KF->ControlVector, 0, KF->sizeof_float * U_Size);
+ 1198              		.loc 1 81 23 view .LVU380
+ 1199 036a 2061     		str	r0, [r4, #16]
+  82:Components/Algorithm/Src/kalman.c **** 
+ 1200              		.loc 1 82 5 is_stmt 1 view .LVU381
+ 1201 036c 3A46     		mov	r2, r7
+ 1202 036e 0021     		movs	r1, #0
+ 1203 0370 FFF7FEFF 		bl	memset
+ 1204              	.LVL110:
+  85:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.U, 0, KF->sizeof_float * U_Size);
+ 1205              		.loc 1 85 9 view .LVU382
+  85:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.U, 0, KF->sizeof_float * U_Size);
+ 1206              		.loc 1 85 45 is_stmt 0 view .LVU383
+ 1207 0374 2788     		ldrh	r7, [r4]
+  85:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.U, 0, KF->sizeof_float * U_Size);
+ 1208              		.loc 1 85 60 view .LVU384
+ 1209 0376 07FB08F7 		mul	r7, r7, r8
+  85:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.U, 0, KF->sizeof_float * U_Size);
+ 1210              		.loc 1 85 31 view .LVU385
+ 1211 037a 3846     		mov	r0, r7
+ 1212 037c FFF7FEFF 		bl	malloc
+ 1213              	.LVL111:
+  85:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.U, 0, KF->sizeof_float * U_Size);
+ 1214              		.loc 1 85 20 view .LVU386
+ 1215 0380 C4F8D000 		str	r0, [r4, #208]
+  86:Components/Algorithm/Src/kalman.c ****         Matrix_Init(&KF->Mat.U, KF->U_Size, 1, (float *)KF->Data.U);
+ 1216              		.loc 1 86 9 is_stmt 1 view .LVU387
+ 1217 0384 3A46     		mov	r2, r7
+ 1218 0386 0021     		movs	r1, #0
+ 1219 0388 FFF7FEFF 		bl	memset
+ 1220              	.LVL112:
+  87:Components/Algorithm/Src/kalman.c **** 
+ 1221              		.loc 1 87 9 view .LVU388
+ 1222 038c D4F8D030 		ldr	r3, [r4, #208]
+ 1223 0390 0122     		movs	r2, #1
+ 1224 0392 6179     		ldrb	r1, [r4, #5]	@ zero_extendqisi2
+ 1225 0394 04F13C00 		add	r0, r4, #60
+ 1226 0398 FFF7FEFF 		bl	arm_mat_init_f32
+ 1227              	.LVL113:
+  90:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.B, 0, KF->sizeof_float * Xhat_Size * U_Size);
+ 1228              		.loc 1 90 9 view .LVU389
+  90:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.B, 0, KF->sizeof_float * Xhat_Size * U_Size);
+ 1229              		.loc 1 90 45 is_stmt 0 view .LVU390
+ 1230 039c 2288     		ldrh	r2, [r4]
+  90:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.B, 0, KF->sizeof_float * Xhat_Size * U_Size);
+ 1231              		.loc 1 90 60 view .LVU391
+ 1232 039e 05FB02F2 		mul	r2, r5, r2
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 34
+
+
+  90:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.B, 0, KF->sizeof_float * Xhat_Size * U_Size);
+ 1233              		.loc 1 90 72 view .LVU392
+ 1234 03a2 02FB08F8 		mul	r8, r2, r8
+  90:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.B, 0, KF->sizeof_float * Xhat_Size * U_Size);
+ 1235              		.loc 1 90 31 view .LVU393
+ 1236 03a6 4046     		mov	r0, r8
+ 1237 03a8 FFF7FEFF 		bl	malloc
+ 1238              	.LVL114:
+  90:Components/Algorithm/Src/kalman.c ****         memset(KF->Data.B, 0, KF->sizeof_float * Xhat_Size * U_Size);
+ 1239              		.loc 1 90 20 view .LVU394
+ 1240 03ac C4F8D800 		str	r0, [r4, #216]
+  91:Components/Algorithm/Src/kalman.c ****         Matrix_Init(&KF->Mat.B, KF->Xhat_Size, KF->U_Size, (float *)KF->Data.B);
+ 1241              		.loc 1 91 9 is_stmt 1 view .LVU395
+ 1242 03b0 4246     		mov	r2, r8
+ 1243 03b2 0021     		movs	r1, #0
+ 1244 03b4 FFF7FEFF 		bl	memset
+ 1245              	.LVL115:
+  92:Components/Algorithm/Src/kalman.c ****     }
+ 1246              		.loc 1 92 9 view .LVU396
+ 1247 03b8 D4F8D830 		ldr	r3, [r4, #216]
+ 1248 03bc 6279     		ldrb	r2, [r4, #5]	@ zero_extendqisi2
+ 1249 03be 2179     		ldrb	r1, [r4, #4]	@ zero_extendqisi2
+ 1250 03c0 04F14C00 		add	r0, r4, #76
+ 1251 03c4 FFF7FEFF 		bl	arm_mat_init_f32
+ 1252              	.LVL116:
+ 1253 03c8 86E6     		b	.L34
+ 1254              		.cfi_endproc
+ 1255              	.LFE135:
+ 1257              		.section	.text.Kalman_Filter_Update,"ax",%progbits
+ 1258              		.align	1
+ 1259              		.global	Kalman_Filter_Update
+ 1260              		.syntax unified
+ 1261              		.thumb
+ 1262              		.thumb_func
+ 1264              	Kalman_Filter_Update:
+ 1265              	.LVL117:
+ 1266              	.LFB142:
+ 371:Components/Algorithm/Src/kalman.c **** //------------------------------------------------------------------------------
+ 372:Components/Algorithm/Src/kalman.c **** 
+ 373:Components/Algorithm/Src/kalman.c **** /**
+ 374:Components/Algorithm/Src/kalman.c ****   * @brief Update the Kalman Filter according to the specified parameters in the
+ 375:Components/Algorithm/Src/kalman.c ****   *         KalmanFilter_Info_TypeDef.
+ 376:Components/Algorithm/Src/kalman.c ****   * @param kf: pointer to a KalmanFilter_Info_TypeDef structure that
+ 377:Components/Algorithm/Src/kalman.c ****   *         contains the information  for the kalman filter.
+ 378:Components/Algorithm/Src/kalman.c ****   * @retval pointer of kalman filter output
+ 379:Components/Algorithm/Src/kalman.c ****   * @note kalman filter formula:
+ 380:Components/Algorithm/Src/kalman.c ****   *       1.xhatminus = A xhat(k-1) + B u(k-1)
+ 381:Components/Algorithm/Src/kalman.c ****   *       2.Pminus = A P(k-1) AT + Q
+ 382:Components/Algorithm/Src/kalman.c ****   *       3.K = H·Pminus / (H·Pminus·HT + R)
+ 383:Components/Algorithm/Src/kalman.c ****   *       4.xhat = xhatminus + K(k)·(z(k) - H·xhatminus)
+ 384:Components/Algorithm/Src/kalman.c ****   *       5.P = (I - K(k)·H)·Pminus
+ 385:Components/Algorithm/Src/kalman.c ****   */
+ 386:Components/Algorithm/Src/kalman.c **** float *Kalman_Filter_Update(KalmanFilter_Info_TypeDef *KF)
+ 387:Components/Algorithm/Src/kalman.c **** {
+ 1267              		.loc 1 387 1 view -0
+ 1268              		.cfi_startproc
+ 1269              		@ args = 0, pretend = 0, frame = 0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 35
+
+
+ 1270              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1271              		.loc 1 387 1 is_stmt 0 view .LVU398
+ 1272 0000 10B5     		push	{r4, lr}
+ 1273              	.LCFI8:
+ 1274              		.cfi_def_cfa_offset 8
+ 1275              		.cfi_offset 4, -8
+ 1276              		.cfi_offset 14, -4
+ 1277 0002 0446     		mov	r4, r0
+ 388:Components/Algorithm/Src/kalman.c ****     /* Update the Measuerment Information */
+ 389:Components/Algorithm/Src/kalman.c ****     Kalman_Filter_Measurement_Update(KF);
+ 1278              		.loc 1 389 5 is_stmt 1 view .LVU399
+ 1279 0004 FFF7FEFF 		bl	Kalman_Filter_Measurement_Update
+ 1280              	.LVL118:
+ 390:Components/Algorithm/Src/kalman.c ****     /* User Function 0 */
+ 391:Components/Algorithm/Src/kalman.c ****     if(KF->User_Function0 != NULL)
+ 1281              		.loc 1 391 5 view .LVU400
+ 1282              		.loc 1 391 10 is_stmt 0 view .LVU401
+ 1283 0008 D4F81831 		ldr	r3, [r4, #280]
+ 1284              		.loc 1 391 7 view .LVU402
+ 1285 000c 0BB1     		cbz	r3, .L38
+ 392:Components/Algorithm/Src/kalman.c ****     {
+ 393:Components/Algorithm/Src/kalman.c ****       KF->User_Function0(KF);
+ 1286              		.loc 1 393 7 is_stmt 1 view .LVU403
+ 1287 000e 2046     		mov	r0, r4
+ 1288 0010 9847     		blx	r3
+ 1289              	.LVL119:
+ 1290              	.L38:
+ 394:Components/Algorithm/Src/kalman.c ****     }
+ 395:Components/Algorithm/Src/kalman.c **** 
+ 396:Components/Algorithm/Src/kalman.c ****     /* Update the Priori EstiMate */
+ 397:Components/Algorithm/Src/kalman.c ****     Kalman_Filter_Xhatminus_Update(KF);
+ 1291              		.loc 1 397 5 view .LVU404
+ 1292 0012 2046     		mov	r0, r4
+ 1293 0014 FFF7FEFF 		bl	Kalman_Filter_Xhatminus_Update
+ 1294              	.LVL120:
+ 398:Components/Algorithm/Src/kalman.c ****     /* User Function 1 */
+ 399:Components/Algorithm/Src/kalman.c ****     if(KF->User_Function1 != NULL)
+ 1295              		.loc 1 399 5 view .LVU405
+ 1296              		.loc 1 399 10 is_stmt 0 view .LVU406
+ 1297 0018 D4F81C31 		ldr	r3, [r4, #284]
+ 1298              		.loc 1 399 7 view .LVU407
+ 1299 001c 0BB1     		cbz	r3, .L39
+ 400:Components/Algorithm/Src/kalman.c ****     {
+ 401:Components/Algorithm/Src/kalman.c ****       KF->User_Function1(KF);
+ 1300              		.loc 1 401 7 is_stmt 1 view .LVU408
+ 1301 001e 2046     		mov	r0, r4
+ 1302 0020 9847     		blx	r3
+ 1303              	.LVL121:
+ 1304              	.L39:
+ 402:Components/Algorithm/Src/kalman.c ****     }
+ 403:Components/Algorithm/Src/kalman.c **** 
+ 404:Components/Algorithm/Src/kalman.c ****     /* Update the Priori Covariance Matrix */
+ 405:Components/Algorithm/Src/kalman.c ****     Kalman_Filter_Pminus_Update(KF);
+ 1305              		.loc 1 405 5 view .LVU409
+ 1306 0022 2046     		mov	r0, r4
+ 1307 0024 FFF7FEFF 		bl	Kalman_Filter_Pminus_Update
+ 1308              	.LVL122:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 36
+
+
+ 406:Components/Algorithm/Src/kalman.c ****     /* User Function 2 */
+ 407:Components/Algorithm/Src/kalman.c ****     if(KF->User_Function2 != NULL)
+ 1309              		.loc 1 407 5 view .LVU410
+ 1310              		.loc 1 407 10 is_stmt 0 view .LVU411
+ 1311 0028 D4F82031 		ldr	r3, [r4, #288]
+ 1312              		.loc 1 407 7 view .LVU412
+ 1313 002c 0BB1     		cbz	r3, .L40
+ 408:Components/Algorithm/Src/kalman.c ****     {
+ 409:Components/Algorithm/Src/kalman.c ****       KF->User_Function2(KF);
+ 1314              		.loc 1 409 7 is_stmt 1 view .LVU413
+ 1315 002e 2046     		mov	r0, r4
+ 1316 0030 9847     		blx	r3
+ 1317              	.LVL123:
+ 1318              	.L40:
+ 410:Components/Algorithm/Src/kalman.c ****     }
+ 411:Components/Algorithm/Src/kalman.c ****     /* Update the kalman filter */
+ 412:Components/Algorithm/Src/kalman.c ****     Kalman_Filter_K_Update(KF);
+ 1319              		.loc 1 412 5 view .LVU414
+ 1320 0032 2046     		mov	r0, r4
+ 1321 0034 FFF7FEFF 		bl	Kalman_Filter_K_Update
+ 1322              	.LVL124:
+ 413:Components/Algorithm/Src/kalman.c ****     /* User Function 3 */
+ 414:Components/Algorithm/Src/kalman.c ****     if(KF->User_Function3 != NULL)
+ 1323              		.loc 1 414 5 view .LVU415
+ 1324              		.loc 1 414 10 is_stmt 0 view .LVU416
+ 1325 0038 D4F82431 		ldr	r3, [r4, #292]
+ 1326              		.loc 1 414 7 view .LVU417
+ 1327 003c 0BB1     		cbz	r3, .L41
+ 415:Components/Algorithm/Src/kalman.c ****     {
+ 416:Components/Algorithm/Src/kalman.c ****       KF->User_Function3(KF);
+ 1328              		.loc 1 416 7 is_stmt 1 view .LVU418
+ 1329 003e 2046     		mov	r0, r4
+ 1330 0040 9847     		blx	r3
+ 1331              	.LVL125:
+ 1332              	.L41:
+ 417:Components/Algorithm/Src/kalman.c ****     }
+ 418:Components/Algorithm/Src/kalman.c **** 
+ 419:Components/Algorithm/Src/kalman.c ****     /* Update the Posteriori EstiMate */
+ 420:Components/Algorithm/Src/kalman.c ****     Kalman_Filter_Xhat_Update(KF);
+ 1333              		.loc 1 420 5 view .LVU419
+ 1334 0042 2046     		mov	r0, r4
+ 1335 0044 FFF7FEFF 		bl	Kalman_Filter_Xhat_Update
+ 1336              	.LVL126:
+ 421:Components/Algorithm/Src/kalman.c ****     /* User Function 4 */
+ 422:Components/Algorithm/Src/kalman.c ****     if(KF->User_Function4 != NULL)
+ 1337              		.loc 1 422 5 view .LVU420
+ 1338              		.loc 1 422 10 is_stmt 0 view .LVU421
+ 1339 0048 D4F82831 		ldr	r3, [r4, #296]
+ 1340              		.loc 1 422 7 view .LVU422
+ 1341 004c 0BB1     		cbz	r3, .L42
+ 423:Components/Algorithm/Src/kalman.c ****     {
+ 424:Components/Algorithm/Src/kalman.c ****       KF->User_Function4(KF);
+ 1342              		.loc 1 424 7 is_stmt 1 view .LVU423
+ 1343 004e 2046     		mov	r0, r4
+ 1344 0050 9847     		blx	r3
+ 1345              	.LVL127:
+ 1346              	.L42:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 37
+
+
+ 425:Components/Algorithm/Src/kalman.c ****     }
+ 426:Components/Algorithm/Src/kalman.c **** 
+ 427:Components/Algorithm/Src/kalman.c ****     /* Update the Posteriori Covariance Matrix */
+ 428:Components/Algorithm/Src/kalman.c ****     Kalman_Filter_P_Update(KF);
+ 1347              		.loc 1 428 5 view .LVU424
+ 1348 0052 2046     		mov	r0, r4
+ 1349 0054 FFF7FEFF 		bl	Kalman_Filter_P_Update
+ 1350              	.LVL128:
+ 429:Components/Algorithm/Src/kalman.c ****     /* User Function 5 */
+ 430:Components/Algorithm/Src/kalman.c ****     if(KF->User_Function5 != NULL)
+ 1351              		.loc 1 430 5 view .LVU425
+ 1352              		.loc 1 430 10 is_stmt 0 view .LVU426
+ 1353 0058 D4F82C31 		ldr	r3, [r4, #300]
+ 1354              		.loc 1 430 7 view .LVU427
+ 1355 005c 0BB1     		cbz	r3, .L43
+ 431:Components/Algorithm/Src/kalman.c ****     {
+ 432:Components/Algorithm/Src/kalman.c ****       KF->User_Function5(KF);
+ 1356              		.loc 1 432 7 is_stmt 1 view .LVU428
+ 1357 005e 2046     		mov	r0, r4
+ 1358 0060 9847     		blx	r3
+ 1359              	.LVL129:
+ 1360              	.L43:
+ 433:Components/Algorithm/Src/kalman.c ****     }
+ 434:Components/Algorithm/Src/kalman.c **** 
+ 435:Components/Algorithm/Src/kalman.c ****     /* User Function 6 */
+ 436:Components/Algorithm/Src/kalman.c ****     if(KF->User_Function6 != NULL)
+ 1361              		.loc 1 436 5 view .LVU429
+ 1362              		.loc 1 436 10 is_stmt 0 view .LVU430
+ 1363 0062 D4F83031 		ldr	r3, [r4, #304]
+ 1364              		.loc 1 436 7 view .LVU431
+ 1365 0066 0BB1     		cbz	r3, .L44
+ 437:Components/Algorithm/Src/kalman.c ****     {
+ 438:Components/Algorithm/Src/kalman.c ****       KF->User_Function6(KF);
+ 1366              		.loc 1 438 7 is_stmt 1 view .LVU432
+ 1367 0068 2046     		mov	r0, r4
+ 1368 006a 9847     		blx	r3
+ 1369              	.LVL130:
+ 1370              	.L44:
+ 439:Components/Algorithm/Src/kalman.c ****     }
+ 440:Components/Algorithm/Src/kalman.c **** 
+ 441:Components/Algorithm/Src/kalman.c ****     /* Update the kalman filter output */
+ 442:Components/Algorithm/Src/kalman.c ****     memcpy(KF->Output, KF->Data.Xhat, KF->sizeof_float * KF->Xhat_Size);
+ 1371              		.loc 1 442 5 view .LVU433
+ 1372              		.loc 1 442 41 is_stmt 0 view .LVU434
+ 1373 006c 2388     		ldrh	r3, [r4]
+ 1374              		.loc 1 442 60 view .LVU435
+ 1375 006e 2279     		ldrb	r2, [r4, #4]	@ zero_extendqisi2
+ 1376              		.loc 1 442 5 view .LVU436
+ 1377 0070 03FB02F2 		mul	r2, r3, r2
+ 1378 0074 D4F8C810 		ldr	r1, [r4, #200]
+ 1379 0078 D4F83401 		ldr	r0, [r4, #308]
+ 1380 007c FFF7FEFF 		bl	memcpy
+ 1381              	.LVL131:
+ 443:Components/Algorithm/Src/kalman.c **** 
+ 444:Components/Algorithm/Src/kalman.c ****     return KF->Output;
+ 1382              		.loc 1 444 5 is_stmt 1 view .LVU437
+ 445:Components/Algorithm/Src/kalman.c **** }
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 38
+
+
+ 1383              		.loc 1 445 1 is_stmt 0 view .LVU438
+ 1384 0080 D4F83401 		ldr	r0, [r4, #308]
+ 1385 0084 10BD     		pop	{r4, pc}
+ 1386              		.loc 1 445 1 view .LVU439
+ 1387              		.cfi_endproc
+ 1388              	.LFE142:
+ 1390              		.text
+ 1391              	.Letext0:
+ 1392              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 1393              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 1394              		.file 4 "Middlewares/ST/ARM/DSP/Inc/arm_math.h"
+ 1395              		.file 5 "Components/Algorithm/Inc/kalman.h"
+ 1396              		.file 6 "<built-in>"
+ 1397              		.file 7 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\stdlib.
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s 			page 39
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 kalman.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:20     .text.Kalman_Filter_Measurement_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:25     .text.Kalman_Filter_Measurement_Update:00000000 Kalman_Filter_Measurement_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:89     .text.Kalman_Filter_Xhatminus_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:94     .text.Kalman_Filter_Xhatminus_Update:00000000 Kalman_Filter_Xhatminus_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:200    .text.Kalman_Filter_Pminus_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:205    .text.Kalman_Filter_Pminus_Update:00000000 Kalman_Filter_Pminus_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:293    .text.Kalman_Filter_K_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:298    .text.Kalman_Filter_K_Update:00000000 Kalman_Filter_K_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:447    .text.Kalman_Filter_Xhat_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:452    .text.Kalman_Filter_Xhat_Update:00000000 Kalman_Filter_Xhat_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:552    .text.Kalman_Filter_P_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:557    .text.Kalman_Filter_P_Update:00000000 Kalman_Filter_P_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:646    .text.Kalman_Filter_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:652    .text.Kalman_Filter_Init:00000000 Kalman_Filter_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:1258   .text.Kalman_Filter_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXlcRxz.s:1264   .text.Kalman_Filter_Update:00000000 Kalman_Filter_Update
+
+UNDEFINED SYMBOLS
+memcpy
+memset
+arm_mat_mult_f32
+arm_mat_add_f32
+arm_mat_trans_f32
+arm_mat_inverse_f32
+arm_mat_sub_f32
+arm_mat_init_f32
+malloc

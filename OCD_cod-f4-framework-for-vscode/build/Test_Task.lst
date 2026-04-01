@@ -1,0 +1,282 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"Test_Task.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.motor_init,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	motor_init:
+  26              	.LFB169:
+  27              		.file 1 "Application/Tasks/Src/Test_Task.c"
+   1:Application/Tasks/Src/Test_Task.c **** #include "Test_Task.h"
+   2:Application/Tasks/Src/Test_Task.c **** #include "bsp_buzzer.h"
+   3:Application/Tasks/Src/Test_Task.c **** #include "bsp_can.h"
+   4:Application/Tasks/Src/Test_Task.c **** #include "super_cup.h"
+   5:Application/Tasks/Src/Test_Task.c **** #include "motor.h"
+   6:Application/Tasks/Src/Test_Task.c **** #include "referee_system.h"
+   7:Application/Tasks/Src/Test_Task.c **** #include "remote_control.h"
+   8:Application/Tasks/Src/Test_Task.c **** #include "INS_Task.h"
+   9:Application/Tasks/Src/Test_Task.c **** #include "minipc.h"
+  10:Application/Tasks/Src/Test_Task.c **** 
+  11:Application/Tasks/Src/Test_Task.c **** static void motor_init(void);
+  12:Application/Tasks/Src/Test_Task.c **** static void motor_ctrl(void);
+  13:Application/Tasks/Src/Test_Task.c **** 
+  14:Application/Tasks/Src/Test_Task.c **** DM_Motor_Instance_s *test_motor;
+  15:Application/Tasks/Src/Test_Task.c **** 
+  16:Application/Tasks/Src/Test_Task.c **** void Test_Task(void const *argument)
+  17:Application/Tasks/Src/Test_Task.c **** {
+  18:Application/Tasks/Src/Test_Task.c ****     /* USER CODE BEGIN Test_Task */
+  19:Application/Tasks/Src/Test_Task.c ****     motor_init();
+  20:Application/Tasks/Src/Test_Task.c ****     /* Infinite loop */
+  21:Application/Tasks/Src/Test_Task.c ****     for (;;)
+  22:Application/Tasks/Src/Test_Task.c ****     {
+  23:Application/Tasks/Src/Test_Task.c ****         motor_ctrl();
+  24:Application/Tasks/Src/Test_Task.c ****         // ItsMyGo();
+  25:Application/Tasks/Src/Test_Task.c ****     }
+  26:Application/Tasks/Src/Test_Task.c ****     /* USER CODE END Test_Task */
+  27:Application/Tasks/Src/Test_Task.c **** }
+  28:Application/Tasks/Src/Test_Task.c **** 
+  29:Application/Tasks/Src/Test_Task.c **** static void motor_init(void)
+  30:Application/Tasks/Src/Test_Task.c **** {
+  28              		.loc 1 30 1 view -0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s 			page 2
+
+
+  29              		.cfi_startproc
+  30              		@ args = 0, pretend = 0, frame = 152
+  31              		@ frame_needed = 0, uses_anonymous_args = 0
+  32 0000 10B5     		push	{r4, lr}
+  33              	.LCFI0:
+  34              		.cfi_def_cfa_offset 8
+  35              		.cfi_offset 4, -8
+  36              		.cfi_offset 14, -4
+  37 0002 A6B0     		sub	sp, sp, #152
+  38              	.LCFI1:
+  39              		.cfi_def_cfa_offset 160
+  31:Application/Tasks/Src/Test_Task.c ****     DM_Motor_Init_Config_s test_motor_config = {
+  40              		.loc 1 31 5 view .LVU1
+  41              		.loc 1 31 28 is_stmt 0 view .LVU2
+  42 0004 9822     		movs	r2, #152
+  43 0006 0021     		movs	r1, #0
+  44 0008 6846     		mov	r0, sp
+  45 000a FFF7FEFF 		bl	memset
+  46              	.LVL0:
+  47 000e 0F4B     		ldr	r3, .L3
+  48 0010 0093     		str	r3, [sp]
+  49 0012 0124     		movs	r4, #1
+  50 0014 0194     		str	r4, [sp, #4]
+  51 0016 1123     		movs	r3, #17
+  52 0018 8DF81530 		strb	r3, [sp, #21]
+  53 001c 8DF81640 		strb	r4, [sp, #22]
+  54 0020 8DF81740 		strb	r4, [sp, #23]
+  55 0024 0A4B     		ldr	r3, .L3+4
+  56 0026 0693     		str	r3, [sp, #24]	@ float
+  57 0028 0A4A     		ldr	r2, .L3+8
+  58 002a 0B92     		str	r2, [sp, #44]	@ float
+  59 002c 1093     		str	r3, [sp, #64]	@ float
+  60 002e 0A4B     		ldr	r3, .L3+12
+  61 0030 1593     		str	r3, [sp, #84]	@ float
+  62 0032 8DF88B40 		strb	r4, [sp, #139]
+  32:Application/Tasks/Src/Test_Task.c ****         .motor_type = DM_J4310,
+  33:Application/Tasks/Src/Test_Task.c ****         .can_config = {
+  34:Application/Tasks/Src/Test_Task.c ****             .hcan = &hcan1,
+  35:Application/Tasks/Src/Test_Task.c ****             .tx_id = 0x01,
+  36:Application/Tasks/Src/Test_Task.c ****             .rx_id = 0x00,
+  37:Application/Tasks/Src/Test_Task.c ****         },
+  38:Application/Tasks/Src/Test_Task.c ****         .control_config = {
+  39:Application/Tasks/Src/Test_Task.c ****             .closedloop_type = VELOCITY_LOOP | ANGLE_LOOP,
+  40:Application/Tasks/Src/Test_Task.c ****             .velocity_feedback_type = ENCODER,
+  41:Application/Tasks/Src/Test_Task.c ****             .angle_feedback_type = ENCODER,
+  42:Application/Tasks/Src/Test_Task.c ****             .controller_para = {
+  43:Application/Tasks/Src/Test_Task.c ****                 .velocity = {10, 0, 0, 0, 0, 10000, 0, 0, 0, 0},
+  44:Application/Tasks/Src/Test_Task.c ****                 .angle = {10, 0, 0, 0, 0, 5000, 0, 0, 0, 0},
+  45:Application/Tasks/Src/Test_Task.c ****                 .improve_velocity = IMPROVE_NONE,
+  46:Application/Tasks/Src/Test_Task.c ****                 .improve_angle = IMPROVE_NONE,
+  47:Application/Tasks/Src/Test_Task.c ****             },
+  48:Application/Tasks/Src/Test_Task.c ****         },
+  49:Application/Tasks/Src/Test_Task.c ****     };
+  50:Application/Tasks/Src/Test_Task.c **** 
+  51:Application/Tasks/Src/Test_Task.c ****     test_motor = initDMMotor(&test_motor_config);
+  63              		.loc 1 51 5 is_stmt 1 view .LVU3
+  64              		.loc 1 51 18 is_stmt 0 view .LVU4
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s 			page 3
+
+
+  65 0036 6846     		mov	r0, sp
+  66 0038 FFF7FEFF 		bl	initDMMotor
+  67              	.LVL1:
+  68              		.loc 1 51 16 view .LVU5
+  69 003c 074B     		ldr	r3, .L3+16
+  70 003e 1860     		str	r0, [r3]
+  52:Application/Tasks/Src/Test_Task.c ****     setDMMotorMode(test_motor, DM_START);
+  71              		.loc 1 52 5 is_stmt 1 view .LVU6
+  72 0040 2146     		mov	r1, r4
+  73 0042 FFF7FEFF 		bl	setDMMotorMode
+  74              	.LVL2:
+  53:Application/Tasks/Src/Test_Task.c **** }
+  75              		.loc 1 53 1 is_stmt 0 view .LVU7
+  76 0046 26B0     		add	sp, sp, #152
+  77              	.LCFI2:
+  78              		.cfi_def_cfa_offset 8
+  79              		@ sp needed
+  80 0048 10BD     		pop	{r4, pc}
+  81              	.L4:
+  82 004a 00BF     		.align	2
+  83              	.L3:
+  84 004c 00000000 		.word	hcan1
+  85 0050 00002041 		.word	1092616192
+  86 0054 00401C46 		.word	1176256512
+  87 0058 00409C45 		.word	1167867904
+  88 005c 00000000 		.word	.LANCHOR0
+  89              		.cfi_endproc
+  90              	.LFE169:
+  92              		.section	.text.motor_ctrl,"ax",%progbits
+  93              		.align	1
+  94              		.syntax unified
+  95              		.thumb
+  96              		.thumb_func
+  98              	motor_ctrl:
+  99              	.LFB170:
+  54:Application/Tasks/Src/Test_Task.c **** 
+  55:Application/Tasks/Src/Test_Task.c **** static void motor_ctrl(void)
+  56:Application/Tasks/Src/Test_Task.c **** {
+ 100              		.loc 1 56 1 is_stmt 1 view -0
+ 101              		.cfi_startproc
+ 102              		@ args = 0, pretend = 0, frame = 0
+ 103              		@ frame_needed = 0, uses_anonymous_args = 0
+ 104 0000 08B5     		push	{r3, lr}
+ 105              	.LCFI3:
+ 106              		.cfi_def_cfa_offset 8
+ 107              		.cfi_offset 3, -8
+ 108              		.cfi_offset 14, -4
+  57:Application/Tasks/Src/Test_Task.c ****     setDMMotorRef(test_motor, 20);
+ 109              		.loc 1 57 5 view .LVU9
+ 110 0002 B3EE040A 		vmov.f32	s0, #2.0e+1
+ 111 0006 034B     		ldr	r3, .L7
+ 112 0008 1868     		ldr	r0, [r3]
+ 113 000a FFF7FEFF 		bl	setDMMotorRef
+ 114              	.LVL3:
+  58:Application/Tasks/Src/Test_Task.c ****     controlDMMotor();
+ 115              		.loc 1 58 5 view .LVU10
+ 116 000e FFF7FEFF 		bl	controlDMMotor
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s 			page 4
+
+
+ 117              	.LVL4:
+  59:Application/Tasks/Src/Test_Task.c ****     //    uint32_t time, last_time = 0;
+  60:Application/Tasks/Src/Test_Task.c ****     //    time = HAL_GetTick() * 0.001;
+  61:Application/Tasks/Src/Test_Task.c ****     //    if (time - last_time > 10)
+  62:Application/Tasks/Src/Test_Task.c ****     //    {
+  63:Application/Tasks/Src/Test_Task.c ****     //        last_time = time;
+  64:Application/Tasks/Src/Test_Task.c ****     //        setDMMotorMode(test_motor, DM_Disable);
+  65:Application/Tasks/Src/Test_Task.c ****     //    }
+  66:Application/Tasks/Src/Test_Task.c **** }
+ 118              		.loc 1 66 1 is_stmt 0 view .LVU11
+ 119 0012 08BD     		pop	{r3, pc}
+ 120              	.L8:
+ 121              		.align	2
+ 122              	.L7:
+ 123 0014 00000000 		.word	.LANCHOR0
+ 124              		.cfi_endproc
+ 125              	.LFE170:
+ 127              		.section	.text.Test_Task,"ax",%progbits
+ 128              		.align	1
+ 129              		.global	Test_Task
+ 130              		.syntax unified
+ 131              		.thumb
+ 132              		.thumb_func
+ 134              	Test_Task:
+ 135              	.LVL5:
+ 136              	.LFB168:
+  17:Application/Tasks/Src/Test_Task.c ****     /* USER CODE BEGIN Test_Task */
+ 137              		.loc 1 17 1 is_stmt 1 view -0
+ 138              		.cfi_startproc
+ 139              		@ Volatile: function does not return.
+ 140              		@ args = 0, pretend = 0, frame = 0
+ 141              		@ frame_needed = 0, uses_anonymous_args = 0
+  17:Application/Tasks/Src/Test_Task.c ****     /* USER CODE BEGIN Test_Task */
+ 142              		.loc 1 17 1 is_stmt 0 view .LVU13
+ 143 0000 08B5     		push	{r3, lr}
+ 144              	.LCFI4:
+ 145              		.cfi_def_cfa_offset 8
+ 146              		.cfi_offset 3, -8
+ 147              		.cfi_offset 14, -4
+  19:Application/Tasks/Src/Test_Task.c ****     /* Infinite loop */
+ 148              		.loc 1 19 5 is_stmt 1 view .LVU14
+ 149 0002 FFF7FEFF 		bl	motor_init
+ 150              	.LVL6:
+ 151              	.L10:
+  21:Application/Tasks/Src/Test_Task.c ****     {
+ 152              		.loc 1 21 5 discriminator 1 view .LVU15
+  23:Application/Tasks/Src/Test_Task.c ****         // ItsMyGo();
+ 153              		.loc 1 23 9 discriminator 1 view .LVU16
+ 154 0006 FFF7FEFF 		bl	motor_ctrl
+ 155              	.LVL7:
+  21:Application/Tasks/Src/Test_Task.c ****     {
+ 156              		.loc 1 21 11 discriminator 1 view .LVU17
+ 157 000a FCE7     		b	.L10
+ 158              		.cfi_endproc
+ 159              	.LFE168:
+ 161              		.global	test_motor
+ 162              		.section	.bss.test_motor,"aw",%nobits
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s 			page 5
+
+
+ 163              		.align	2
+ 164              		.set	.LANCHOR0,. + 0
+ 167              	test_motor:
+ 168 0000 00000000 		.space	4
+ 169              		.text
+ 170              	.Letext0:
+ 171              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 172              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 173              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 174              		.file 5 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h"
+ 175              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_can.h"
+ 176              		.file 7 "Bsp/Inc/bsp_can.h"
+ 177              		.file 8 "Components/Controller/Inc/pid.h"
+ 178              		.file 9 "Components/Device/Inc/motor.h"
+ 179              		.file 10 "Core/Inc/can.h"
+ 180              		.file 11 "<built-in>"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s 			page 6
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 Test_Task.c
+C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s:20     .text.motor_init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s:25     .text.motor_init:00000000 motor_init
+C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s:84     .text.motor_init:0000004c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s:93     .text.motor_ctrl:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s:98     .text.motor_ctrl:00000000 motor_ctrl
+C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s:123    .text.motor_ctrl:00000014 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s:128    .text.Test_Task:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s:134    .text.Test_Task:00000000 Test_Task
+C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s:167    .bss.test_motor:00000000 test_motor
+C:\Users\FAKESK~1\AppData\Local\Temp\cctchq3d.s:163    .bss.test_motor:00000000 $d
+
+UNDEFINED SYMBOLS
+memset
+initDMMotor
+setDMMotorMode
+hcan1
+setDMMotorRef
+controlDMMotor

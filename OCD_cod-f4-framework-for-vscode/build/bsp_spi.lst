@@ -1,0 +1,129 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccb3S9Od.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"bsp_spi.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.BMI088_Read_Write_Byte,"ax",%progbits
+  20              		.align	1
+  21              		.global	BMI088_Read_Write_Byte
+  22              		.syntax unified
+  23              		.thumb
+  24              		.thumb_func
+  26              	BMI088_Read_Write_Byte:
+  27              	.LVL0:
+  28              	.LFB130:
+  29              		.file 1 "Bsp/Src/bsp_spi.c"
+   1:Bsp/Src/bsp_spi.c **** /* USER CODE BEGIN Header */
+   2:Bsp/Src/bsp_spi.c **** /**
+   3:Bsp/Src/bsp_spi.c ****  ******************************************************************************
+   4:Bsp/Src/bsp_spi.c ****  * @file           : bsp_spi.c
+   5:Bsp/Src/bsp_spi.c ****  * @brief          : bsp spi functions
+   6:Bsp/Src/bsp_spi.c ****  * @author         : Yan Yuanbin
+   7:Bsp/Src/bsp_spi.c ****  * @date           : 2023/04/27
+   8:Bsp/Src/bsp_spi.c ****  * @version        : v1.0
+   9:Bsp/Src/bsp_spi.c ****  ******************************************************************************
+  10:Bsp/Src/bsp_spi.c ****  * @attention      : none
+  11:Bsp/Src/bsp_spi.c ****  ******************************************************************************
+  12:Bsp/Src/bsp_spi.c ****  */
+  13:Bsp/Src/bsp_spi.c **** /* USER CODE END Header */
+  14:Bsp/Src/bsp_spi.c **** 
+  15:Bsp/Src/bsp_spi.c **** /* Includes ------------------------------------------------------------------*/
+  16:Bsp/Src/bsp_spi.c **** #include "bsp_spi.h"
+  17:Bsp/Src/bsp_spi.c **** 
+  18:Bsp/Src/bsp_spi.c **** #include "spi.h"
+  19:Bsp/Src/bsp_spi.c **** 
+  20:Bsp/Src/bsp_spi.c **** /**
+  21:Bsp/Src/bsp_spi.c ****  * @brief returns the spi receive data after transmiting the specified data
+  22:Bsp/Src/bsp_spi.c ****  * @param txdata: the specified data
+  23:Bsp/Src/bsp_spi.c ****  * @retval the spi receive data
+  24:Bsp/Src/bsp_spi.c ****  */
+  25:Bsp/Src/bsp_spi.c **** uint8_t BMI088_Read_Write_Byte(uint8_t txdata)
+  26:Bsp/Src/bsp_spi.c **** {
+  30              		.loc 1 26 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 16
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccb3S9Od.s 			page 2
+
+
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		.loc 1 26 1 is_stmt 0 view .LVU1
+  35 0000 00B5     		push	{lr}
+  36              	.LCFI0:
+  37              		.cfi_def_cfa_offset 4
+  38              		.cfi_offset 14, -4
+  39 0002 87B0     		sub	sp, sp, #28
+  40              	.LCFI1:
+  41              		.cfi_def_cfa_offset 32
+  42 0004 8DF80F00 		strb	r0, [sp, #15]
+  27:Bsp/Src/bsp_spi.c ****     uint8_t rxdata = 0;
+  43              		.loc 1 27 5 is_stmt 1 view .LVU2
+  44              		.loc 1 27 13 is_stmt 0 view .LVU3
+  45 0008 0023     		movs	r3, #0
+  46 000a 8DF81730 		strb	r3, [sp, #23]
+  28:Bsp/Src/bsp_spi.c **** 
+  29:Bsp/Src/bsp_spi.c ****     HAL_SPI_TransmitReceive(&hspi1, &txdata, &rxdata, 1, 1000);
+  47              		.loc 1 29 5 is_stmt 1 view .LVU4
+  48 000e 4FF47A73 		mov	r3, #1000
+  49 0012 0093     		str	r3, [sp]
+  50 0014 0123     		movs	r3, #1
+  51 0016 0DF11702 		add	r2, sp, #23
+  52 001a 0DF10F01 		add	r1, sp, #15
+  53 001e 0448     		ldr	r0, .L3
+  54              	.LVL1:
+  55              		.loc 1 29 5 is_stmt 0 view .LVU5
+  56 0020 FFF7FEFF 		bl	HAL_SPI_TransmitReceive
+  57              	.LVL2:
+  30:Bsp/Src/bsp_spi.c **** 
+  31:Bsp/Src/bsp_spi.c ****     return rxdata;
+  58              		.loc 1 31 5 is_stmt 1 view .LVU6
+  32:Bsp/Src/bsp_spi.c **** }
+  59              		.loc 1 32 1 is_stmt 0 view .LVU7
+  60 0024 9DF81700 		ldrb	r0, [sp, #23]	@ zero_extendqisi2
+  61 0028 07B0     		add	sp, sp, #28
+  62              	.LCFI2:
+  63              		.cfi_def_cfa_offset 4
+  64              		@ sp needed
+  65 002a 5DF804FB 		ldr	pc, [sp], #4
+  66              	.L4:
+  67 002e 00BF     		.align	2
+  68              	.L3:
+  69 0030 00000000 		.word	hspi1
+  70              		.cfi_endproc
+  71              	.LFE130:
+  73              		.text
+  74              	.Letext0:
+  75              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+  76              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+  77              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+  78              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+  79              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+  80              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_spi.h"
+  81              		.file 8 "Core/Inc/spi.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccb3S9Od.s 			page 3
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 bsp_spi.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccb3S9Od.s:20     .text.BMI088_Read_Write_Byte:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccb3S9Od.s:26     .text.BMI088_Read_Write_Byte:00000000 BMI088_Read_Write_Byte
+C:\Users\FAKESK~1\AppData\Local\Temp\ccb3S9Od.s:69     .text.BMI088_Read_Write_Byte:00000030 $d
+
+UNDEFINED SYMBOLS
+HAL_SPI_TransmitReceive
+hspi1

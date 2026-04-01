@@ -1,0 +1,517 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"bsp_buzzer.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.setBuzzerFrequency,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	setBuzzerFrequency:
+  26              	.LVL0:
+  27              	.LFB132:
+  28              		.file 1 "Bsp/Src/bsp_buzzer.c"
+   1:Bsp/Src/bsp_buzzer.c **** /**
+   2:Bsp/Src/bsp_buzzer.c ****  * @file bsp_buzzer.c
+   3:Bsp/Src/bsp_buzzer.c ****  * @brief Buzzer control encapsulates implementation.
+   4:Bsp/Src/bsp_buzzer.c ****  * @author Gao Xing
+   5:Bsp/Src/bsp_buzzer.c ****  * @date 2025/2/9
+   6:Bsp/Src/bsp_buzzer.c ****  * @version 1.0
+   7:Bsp/Src/bsp_buzzer.c ****  */
+   8:Bsp/Src/bsp_buzzer.c **** 
+   9:Bsp/Src/bsp_buzzer.c **** #include "bsp_buzzer.h"
+  10:Bsp/Src/bsp_buzzer.c **** 
+  11:Bsp/Src/bsp_buzzer.c **** /**
+  12:Bsp/Src/bsp_buzzer.c ****  * @brief 启动蜂鸣器
+  13:Bsp/Src/bsp_buzzer.c ****  */
+  14:Bsp/Src/bsp_buzzer.c **** void startBuzzer(void)
+  15:Bsp/Src/bsp_buzzer.c **** {
+  16:Bsp/Src/bsp_buzzer.c ****     HAL_TIM_Base_Start(&htim4);
+  17:Bsp/Src/bsp_buzzer.c ****     HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_3);
+  18:Bsp/Src/bsp_buzzer.c **** }
+  19:Bsp/Src/bsp_buzzer.c **** 
+  20:Bsp/Src/bsp_buzzer.c **** /**
+  21:Bsp/Src/bsp_buzzer.c ****  * @brief 停止蜂鸣器
+  22:Bsp/Src/bsp_buzzer.c ****  */
+  23:Bsp/Src/bsp_buzzer.c **** void stopBuzzer(void)
+  24:Bsp/Src/bsp_buzzer.c **** {
+  25:Bsp/Src/bsp_buzzer.c ****     __HAL_TIM_SetCompare(&htim4, TIM_CHANNEL_3, 0);
+  26:Bsp/Src/bsp_buzzer.c **** }
+  27:Bsp/Src/bsp_buzzer.c **** 
+  28:Bsp/Src/bsp_buzzer.c **** /**
+  29:Bsp/Src/bsp_buzzer.c ****  * @brief 设置蜂鸣器频率
+  30:Bsp/Src/bsp_buzzer.c ****  * @param frequency 频率值
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s 			page 2
+
+
+  31:Bsp/Src/bsp_buzzer.c ****  */
+  32:Bsp/Src/bsp_buzzer.c **** static void setBuzzerFrequency(float frequency)
+  33:Bsp/Src/bsp_buzzer.c **** {
+  29              		.loc 1 33 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		@ link register save eliminated.
+  34:Bsp/Src/bsp_buzzer.c ****     uint32_t psc = 319; // 预分频值
+  34              		.loc 1 34 5 view .LVU1
+  35:Bsp/Src/bsp_buzzer.c ****     uint32_t arr = (uint32_t)((TIM_CLOCK_FREQ / ((psc + 1) * frequency)) - 1);
+  35              		.loc 1 35 5 view .LVU2
+  36              		.loc 1 35 60 is_stmt 0 view .LVU3
+  37 0000 DFED0D7A 		vldr.32	s15, .L2
+  38 0004 20EE270A 		vmul.f32	s0, s0, s15
+  39              	.LVL1:
+  40              		.loc 1 35 47 view .LVU4
+  41 0008 9FED0C7A 		vldr.32	s14, .L2+4
+  42 000c C7EE007A 		vdiv.f32	s15, s14, s0
+  43              		.loc 1 35 74 view .LVU5
+  44 0010 B7EE007A 		vmov.f32	s14, #1.0e+0
+  45 0014 77EEC77A 		vsub.f32	s15, s15, s14
+  46              		.loc 1 35 14 view .LVU6
+  47 0018 FCEEE77A 		vcvt.u32.f32	s15, s15
+  48 001c 17EE903A 		vmov	r3, s15	@ int
+  49              	.LVL2:
+  36:Bsp/Src/bsp_buzzer.c **** 
+  37:Bsp/Src/bsp_buzzer.c ****     __HAL_TIM_PRESCALER(&htim4, psc);
+  50              		.loc 1 37 5 is_stmt 1 view .LVU7
+  51 0020 0749     		ldr	r1, .L2+8
+  52 0022 0A68     		ldr	r2, [r1]
+  53 0024 40F23F10 		movw	r0, #319
+  54 0028 9062     		str	r0, [r2, #40]
+  38:Bsp/Src/bsp_buzzer.c ****     __HAL_TIM_SET_AUTORELOAD(&htim4, arr);
+  55              		.loc 1 38 5 view .LVU8
+  56              		.loc 1 38 5 view .LVU9
+  57 002a C2ED0B7A 		vstr.32	s15, [r2, #44]	@ int
+  58              		.loc 1 38 5 view .LVU10
+  59 002e C1ED037A 		vstr.32	s15, [r1, #12]	@ int
+  60              		.loc 1 38 5 view .LVU11
+  39:Bsp/Src/bsp_buzzer.c ****     __HAL_TIM_SetCompare(&htim4, TIM_CHANNEL_3, arr / 2); // 设置占空比为 50%
+  61              		.loc 1 39 5 view .LVU12
+  62 0032 5B08     		lsrs	r3, r3, #1
+  63              	.LVL3:
+  64              		.loc 1 39 5 is_stmt 0 view .LVU13
+  65 0034 D363     		str	r3, [r2, #60]
+  40:Bsp/Src/bsp_buzzer.c **** }
+  66              		.loc 1 40 1 view .LVU14
+  67 0036 7047     		bx	lr
+  68              	.L3:
+  69              		.align	2
+  70              	.L2:
+  71 0038 0000A043 		.word	1134559232
+  72 003c A037A04C 		.word	1285568416
+  73 0040 00000000 		.word	htim4
+  74              		.cfi_endproc
+  75              	.LFE132:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s 			page 3
+
+
+  77              		.section	.text.startBuzzer,"ax",%progbits
+  78              		.align	1
+  79              		.global	startBuzzer
+  80              		.syntax unified
+  81              		.thumb
+  82              		.thumb_func
+  84              	startBuzzer:
+  85              	.LFB130:
+  15:Bsp/Src/bsp_buzzer.c ****     HAL_TIM_Base_Start(&htim4);
+  86              		.loc 1 15 1 is_stmt 1 view -0
+  87              		.cfi_startproc
+  88              		@ args = 0, pretend = 0, frame = 0
+  89              		@ frame_needed = 0, uses_anonymous_args = 0
+  90 0000 10B5     		push	{r4, lr}
+  91              	.LCFI0:
+  92              		.cfi_def_cfa_offset 8
+  93              		.cfi_offset 4, -8
+  94              		.cfi_offset 14, -4
+  16:Bsp/Src/bsp_buzzer.c ****     HAL_TIM_PWM_Start(&htim4, TIM_CHANNEL_3);
+  95              		.loc 1 16 5 view .LVU16
+  96 0002 044C     		ldr	r4, .L6
+  97 0004 2046     		mov	r0, r4
+  98 0006 FFF7FEFF 		bl	HAL_TIM_Base_Start
+  99              	.LVL4:
+  17:Bsp/Src/bsp_buzzer.c **** }
+ 100              		.loc 1 17 5 view .LVU17
+ 101 000a 0821     		movs	r1, #8
+ 102 000c 2046     		mov	r0, r4
+ 103 000e FFF7FEFF 		bl	HAL_TIM_PWM_Start
+ 104              	.LVL5:
+  18:Bsp/Src/bsp_buzzer.c **** 
+ 105              		.loc 1 18 1 is_stmt 0 view .LVU18
+ 106 0012 10BD     		pop	{r4, pc}
+ 107              	.L7:
+ 108              		.align	2
+ 109              	.L6:
+ 110 0014 00000000 		.word	htim4
+ 111              		.cfi_endproc
+ 112              	.LFE130:
+ 114              		.section	.text.stopBuzzer,"ax",%progbits
+ 115              		.align	1
+ 116              		.global	stopBuzzer
+ 117              		.syntax unified
+ 118              		.thumb
+ 119              		.thumb_func
+ 121              	stopBuzzer:
+ 122              	.LFB131:
+  24:Bsp/Src/bsp_buzzer.c ****     __HAL_TIM_SetCompare(&htim4, TIM_CHANNEL_3, 0);
+ 123              		.loc 1 24 1 is_stmt 1 view -0
+ 124              		.cfi_startproc
+ 125              		@ args = 0, pretend = 0, frame = 0
+ 126              		@ frame_needed = 0, uses_anonymous_args = 0
+ 127              		@ link register save eliminated.
+  25:Bsp/Src/bsp_buzzer.c **** }
+ 128              		.loc 1 25 5 view .LVU20
+ 129 0000 024B     		ldr	r3, .L9
+ 130 0002 1B68     		ldr	r3, [r3]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s 			page 4
+
+
+ 131 0004 0022     		movs	r2, #0
+ 132 0006 DA63     		str	r2, [r3, #60]
+  26:Bsp/Src/bsp_buzzer.c **** 
+ 133              		.loc 1 26 1 is_stmt 0 view .LVU21
+ 134 0008 7047     		bx	lr
+ 135              	.L10:
+ 136 000a 00BF     		.align	2
+ 137              	.L9:
+ 138 000c 00000000 		.word	htim4
+ 139              		.cfi_endproc
+ 140              	.LFE131:
+ 142              		.section	.text.playNote,"ax",%progbits
+ 143              		.align	1
+ 144              		.global	playNote
+ 145              		.syntax unified
+ 146              		.thumb
+ 147              		.thumb_func
+ 149              	playNote:
+ 150              	.LVL6:
+ 151              	.LFB133:
+  41:Bsp/Src/bsp_buzzer.c **** 
+  42:Bsp/Src/bsp_buzzer.c **** /**
+  43:Bsp/Src/bsp_buzzer.c ****  * @brief 播放指定音符
+  44:Bsp/Src/bsp_buzzer.c ****  * @param note 音符类型
+  45:Bsp/Src/bsp_buzzer.c ****  */
+  46:Bsp/Src/bsp_buzzer.c **** void playNote(Note_Type note)
+  47:Bsp/Src/bsp_buzzer.c **** {
+ 152              		.loc 1 47 1 is_stmt 1 view -0
+ 153              		.cfi_startproc
+ 154              		@ args = 0, pretend = 0, frame = 0
+ 155              		@ frame_needed = 0, uses_anonymous_args = 0
+ 156              		.loc 1 47 1 is_stmt 0 view .LVU23
+ 157 0000 08B5     		push	{r3, lr}
+ 158              	.LCFI1:
+ 159              		.cfi_def_cfa_offset 8
+ 160              		.cfi_offset 3, -8
+ 161              		.cfi_offset 14, -4
+  48:Bsp/Src/bsp_buzzer.c ****     float frequency;
+ 162              		.loc 1 48 5 is_stmt 1 view .LVU24
+  49:Bsp/Src/bsp_buzzer.c ****     switch (note)
+ 163              		.loc 1 49 5 view .LVU25
+ 164 0002 0628     		cmp	r0, #6
+ 165 0004 09D8     		bhi	.L11
+ 166 0006 DFE800F0 		tbb	[pc, r0]
+ 167              	.L14:
+ 168 000a 04       		.byte	(.L20-.L14)/2
+ 169 000b 18       		.byte	(.L21-.L14)/2
+ 170 000c 09       		.byte	(.L18-.L14)/2
+ 171 000d 0C       		.byte	(.L17-.L14)/2
+ 172 000e 0F       		.byte	(.L16-.L14)/2
+ 173 000f 12       		.byte	(.L15-.L14)/2
+ 174 0010 15       		.byte	(.L13-.L14)/2
+ 175 0011 00       		.p2align 1
+ 176              	.L20:
+ 177 0012 9FED0B0A 		vldr.32	s0, .L23
+ 178              	.L19:
+ 179              	.LVL7:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s 			page 5
+
+
+  50:Bsp/Src/bsp_buzzer.c ****     {
+  51:Bsp/Src/bsp_buzzer.c ****     case NOTE_DO:
+  52:Bsp/Src/bsp_buzzer.c ****         frequency = 523.25; // Do (C5)
+  53:Bsp/Src/bsp_buzzer.c ****         break;
+  54:Bsp/Src/bsp_buzzer.c ****     case NOTE_RE:
+  55:Bsp/Src/bsp_buzzer.c ****         frequency = 587.33; // Re (D5)
+  56:Bsp/Src/bsp_buzzer.c ****         break;
+  57:Bsp/Src/bsp_buzzer.c ****     case NOTE_MI:
+  58:Bsp/Src/bsp_buzzer.c ****         frequency = 659.25; // Mi (E5)
+  59:Bsp/Src/bsp_buzzer.c ****         break;
+  60:Bsp/Src/bsp_buzzer.c ****     case NOTE_FA:
+  61:Bsp/Src/bsp_buzzer.c ****         frequency = 698.46; // Fa (F5)
+  62:Bsp/Src/bsp_buzzer.c ****         break;
+  63:Bsp/Src/bsp_buzzer.c ****     case NOTE_SO:
+  64:Bsp/Src/bsp_buzzer.c ****         frequency = 783.99; // So (G5)
+  65:Bsp/Src/bsp_buzzer.c ****         break;
+  66:Bsp/Src/bsp_buzzer.c ****     case NOTE_LA:
+  67:Bsp/Src/bsp_buzzer.c ****         frequency = 880.00; // La (A5)
+  68:Bsp/Src/bsp_buzzer.c ****         break;
+  69:Bsp/Src/bsp_buzzer.c ****     case NOTE_SI:
+  70:Bsp/Src/bsp_buzzer.c ****         frequency = 987.77; // Si (B5)
+  71:Bsp/Src/bsp_buzzer.c ****         break;
+  72:Bsp/Src/bsp_buzzer.c ****     default:
+  73:Bsp/Src/bsp_buzzer.c ****         return; // 无效的音符
+  74:Bsp/Src/bsp_buzzer.c ****     }
+  75:Bsp/Src/bsp_buzzer.c ****     setBuzzerFrequency(frequency);
+ 180              		.loc 1 75 5 view .LVU26
+ 181 0016 FFF7FEFF 		bl	setBuzzerFrequency
+ 182              	.LVL8:
+ 183              	.L11:
+  76:Bsp/Src/bsp_buzzer.c **** }
+ 184              		.loc 1 76 1 is_stmt 0 view .LVU27
+ 185 001a 08BD     		pop	{r3, pc}
+ 186              	.LVL9:
+ 187              	.L18:
+  58:Bsp/Src/bsp_buzzer.c ****         break;
+ 188              		.loc 1 58 9 is_stmt 1 view .LVU28
+  59:Bsp/Src/bsp_buzzer.c ****     case NOTE_FA:
+ 189              		.loc 1 59 9 view .LVU29
+  58:Bsp/Src/bsp_buzzer.c ****         break;
+ 190              		.loc 1 58 19 is_stmt 0 view .LVU30
+ 191 001c 9FED090A 		vldr.32	s0, .L23+4
+  59:Bsp/Src/bsp_buzzer.c ****     case NOTE_FA:
+ 192              		.loc 1 59 9 view .LVU31
+ 193 0020 F9E7     		b	.L19
+ 194              	.LVL10:
+ 195              	.L17:
+  61:Bsp/Src/bsp_buzzer.c ****         break;
+ 196              		.loc 1 61 9 is_stmt 1 view .LVU32
+  62:Bsp/Src/bsp_buzzer.c ****     case NOTE_SO:
+ 197              		.loc 1 62 9 view .LVU33
+  61:Bsp/Src/bsp_buzzer.c ****         break;
+ 198              		.loc 1 61 19 is_stmt 0 view .LVU34
+ 199 0022 9FED090A 		vldr.32	s0, .L23+8
+  62:Bsp/Src/bsp_buzzer.c ****     case NOTE_SO:
+ 200              		.loc 1 62 9 view .LVU35
+ 201 0026 F6E7     		b	.L19
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s 			page 6
+
+
+ 202              	.LVL11:
+ 203              	.L16:
+  64:Bsp/Src/bsp_buzzer.c ****         break;
+ 204              		.loc 1 64 9 is_stmt 1 view .LVU36
+  65:Bsp/Src/bsp_buzzer.c ****     case NOTE_LA:
+ 205              		.loc 1 65 9 view .LVU37
+  64:Bsp/Src/bsp_buzzer.c ****         break;
+ 206              		.loc 1 64 19 is_stmt 0 view .LVU38
+ 207 0028 9FED080A 		vldr.32	s0, .L23+12
+  65:Bsp/Src/bsp_buzzer.c ****     case NOTE_LA:
+ 208              		.loc 1 65 9 view .LVU39
+ 209 002c F3E7     		b	.L19
+ 210              	.LVL12:
+ 211              	.L15:
+  67:Bsp/Src/bsp_buzzer.c ****         break;
+ 212              		.loc 1 67 9 is_stmt 1 view .LVU40
+  68:Bsp/Src/bsp_buzzer.c ****     case NOTE_SI:
+ 213              		.loc 1 68 9 view .LVU41
+  67:Bsp/Src/bsp_buzzer.c ****         break;
+ 214              		.loc 1 67 19 is_stmt 0 view .LVU42
+ 215 002e 9FED080A 		vldr.32	s0, .L23+16
+  68:Bsp/Src/bsp_buzzer.c ****     case NOTE_SI:
+ 216              		.loc 1 68 9 view .LVU43
+ 217 0032 F0E7     		b	.L19
+ 218              	.LVL13:
+ 219              	.L13:
+  70:Bsp/Src/bsp_buzzer.c ****         break;
+ 220              		.loc 1 70 9 is_stmt 1 view .LVU44
+  71:Bsp/Src/bsp_buzzer.c ****     default:
+ 221              		.loc 1 71 9 view .LVU45
+  70:Bsp/Src/bsp_buzzer.c ****         break;
+ 222              		.loc 1 70 19 is_stmt 0 view .LVU46
+ 223 0034 9FED070A 		vldr.32	s0, .L23+20
+  71:Bsp/Src/bsp_buzzer.c ****     default:
+ 224              		.loc 1 71 9 view .LVU47
+ 225 0038 EDE7     		b	.L19
+ 226              	.LVL14:
+ 227              	.L21:
+  55:Bsp/Src/bsp_buzzer.c ****         break;
+ 228              		.loc 1 55 19 view .LVU48
+ 229 003a 9FED070A 		vldr.32	s0, .L23+24
+ 230 003e EAE7     		b	.L19
+ 231              	.L24:
+ 232              		.align	2
+ 233              	.L23:
+ 234 0040 00D00244 		.word	1141035008
+ 235 0044 00D02444 		.word	1143263232
+ 236 0048 719D2E44 		.word	1143905649
+ 237 004c 5CFF4344 		.word	1145306972
+ 238 0050 00005C44 		.word	1146880000
+ 239 0054 48F17644 		.word	1148645704
+ 240 0058 1FD51244 		.word	1142084895
+ 241              		.cfi_endproc
+ 242              	.LFE133:
+ 244              		.section	.text.ItsMyGo,"ax",%progbits
+ 245              		.align	1
+ 246              		.global	ItsMyGo
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s 			page 7
+
+
+ 247              		.syntax unified
+ 248              		.thumb
+ 249              		.thumb_func
+ 251              	ItsMyGo:
+ 252              	.LFB134:
+  77:Bsp/Src/bsp_buzzer.c **** 
+  78:Bsp/Src/bsp_buzzer.c **** /**
+  79:Bsp/Src/bsp_buzzer.c ****  * @brief 你愿意和我组一辈子乐队吗
+  80:Bsp/Src/bsp_buzzer.c ****  */
+  81:Bsp/Src/bsp_buzzer.c **** void ItsMyGo(void)
+  82:Bsp/Src/bsp_buzzer.c **** {
+ 253              		.loc 1 82 1 is_stmt 1 view -0
+ 254              		.cfi_startproc
+ 255              		@ args = 0, pretend = 0, frame = 0
+ 256              		@ frame_needed = 0, uses_anonymous_args = 0
+ 257 0000 08B5     		push	{r3, lr}
+ 258              	.LCFI2:
+ 259              		.cfi_def_cfa_offset 8
+ 260              		.cfi_offset 3, -8
+ 261              		.cfi_offset 14, -4
+  83:Bsp/Src/bsp_buzzer.c ****     startBuzzer();
+ 262              		.loc 1 83 5 view .LVU50
+ 263 0002 FFF7FEFF 		bl	startBuzzer
+ 264              	.LVL15:
+  84:Bsp/Src/bsp_buzzer.c ****     playNote(NOTE_MI);
+ 265              		.loc 1 84 5 view .LVU51
+ 266 0006 0220     		movs	r0, #2
+ 267 0008 FFF7FEFF 		bl	playNote
+ 268              	.LVL16:
+  85:Bsp/Src/bsp_buzzer.c ****     HAL_Delay(800);
+ 269              		.loc 1 85 5 view .LVU52
+ 270 000c 4FF44870 		mov	r0, #800
+ 271 0010 FFF7FEFF 		bl	HAL_Delay
+ 272              	.LVL17:
+  86:Bsp/Src/bsp_buzzer.c ****     playNote(NOTE_RE);
+ 273              		.loc 1 86 5 view .LVU53
+ 274 0014 0120     		movs	r0, #1
+ 275 0016 FFF7FEFF 		bl	playNote
+ 276              	.LVL18:
+  87:Bsp/Src/bsp_buzzer.c ****     HAL_Delay(400);
+ 277              		.loc 1 87 5 view .LVU54
+ 278 001a 4FF4C870 		mov	r0, #400
+ 279 001e FFF7FEFF 		bl	HAL_Delay
+ 280              	.LVL19:
+  88:Bsp/Src/bsp_buzzer.c ****     playNote(NOTE_DO);
+ 281              		.loc 1 88 5 view .LVU55
+ 282 0022 0020     		movs	r0, #0
+ 283 0024 FFF7FEFF 		bl	playNote
+ 284              	.LVL20:
+  89:Bsp/Src/bsp_buzzer.c ****     HAL_Delay(800);
+ 285              		.loc 1 89 5 view .LVU56
+ 286 0028 4FF44870 		mov	r0, #800
+ 287 002c FFF7FEFF 		bl	HAL_Delay
+ 288              	.LVL21:
+  90:Bsp/Src/bsp_buzzer.c ****     playNote(NOTE_RE);
+ 289              		.loc 1 90 5 view .LVU57
+ 290 0030 0120     		movs	r0, #1
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s 			page 8
+
+
+ 291 0032 FFF7FEFF 		bl	playNote
+ 292              	.LVL22:
+  91:Bsp/Src/bsp_buzzer.c ****     HAL_Delay(400);
+ 293              		.loc 1 91 5 view .LVU58
+ 294 0036 4FF4C870 		mov	r0, #400
+ 295 003a FFF7FEFF 		bl	HAL_Delay
+ 296              	.LVL23:
+  92:Bsp/Src/bsp_buzzer.c ****     playNote(NOTE_MI);
+ 297              		.loc 1 92 5 view .LVU59
+ 298 003e 0220     		movs	r0, #2
+ 299 0040 FFF7FEFF 		bl	playNote
+ 300              	.LVL24:
+  93:Bsp/Src/bsp_buzzer.c ****     HAL_Delay(400);
+ 301              		.loc 1 93 5 view .LVU60
+ 302 0044 4FF4C870 		mov	r0, #400
+ 303 0048 FFF7FEFF 		bl	HAL_Delay
+ 304              	.LVL25:
+  94:Bsp/Src/bsp_buzzer.c ****     playNote(NOTE_FA);
+ 305              		.loc 1 94 5 view .LVU61
+ 306 004c 0320     		movs	r0, #3
+ 307 004e FFF7FEFF 		bl	playNote
+ 308              	.LVL26:
+  95:Bsp/Src/bsp_buzzer.c ****     HAL_Delay(200);
+ 309              		.loc 1 95 5 view .LVU62
+ 310 0052 C820     		movs	r0, #200
+ 311 0054 FFF7FEFF 		bl	HAL_Delay
+ 312              	.LVL27:
+  96:Bsp/Src/bsp_buzzer.c ****     playNote(NOTE_MI);
+ 313              		.loc 1 96 5 view .LVU63
+ 314 0058 0220     		movs	r0, #2
+ 315 005a FFF7FEFF 		bl	playNote
+ 316              	.LVL28:
+  97:Bsp/Src/bsp_buzzer.c ****     HAL_Delay(400);
+ 317              		.loc 1 97 5 view .LVU64
+ 318 005e 4FF4C870 		mov	r0, #400
+ 319 0062 FFF7FEFF 		bl	HAL_Delay
+ 320              	.LVL29:
+  98:Bsp/Src/bsp_buzzer.c ****     playNote(NOTE_RE);
+ 321              		.loc 1 98 5 view .LVU65
+ 322 0066 0120     		movs	r0, #1
+ 323 0068 FFF7FEFF 		bl	playNote
+ 324              	.LVL30:
+  99:Bsp/Src/bsp_buzzer.c ****     HAL_Delay(800);
+ 325              		.loc 1 99 5 view .LVU66
+ 326 006c 4FF44870 		mov	r0, #800
+ 327 0070 FFF7FEFF 		bl	HAL_Delay
+ 328              	.LVL31:
+ 100:Bsp/Src/bsp_buzzer.c **** }
+ 329              		.loc 1 100 1 is_stmt 0 view .LVU67
+ 330 0074 08BD     		pop	{r3, pc}
+ 331              		.cfi_endproc
+ 332              	.LFE134:
+ 334              		.text
+ 335              	.Letext0:
+ 336              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 337              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 338              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s 			page 9
+
+
+ 339              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 340              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 341              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h"
+ 342              		.file 8 "Bsp/Inc/bsp_buzzer.h"
+ 343              		.file 9 "Core/Inc/tim.h"
+ 344              		.file 10 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s 			page 10
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 bsp_buzzer.c
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:20     .text.setBuzzerFrequency:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:25     .text.setBuzzerFrequency:00000000 setBuzzerFrequency
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:71     .text.setBuzzerFrequency:00000038 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:78     .text.startBuzzer:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:84     .text.startBuzzer:00000000 startBuzzer
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:110    .text.startBuzzer:00000014 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:115    .text.stopBuzzer:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:121    .text.stopBuzzer:00000000 stopBuzzer
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:138    .text.stopBuzzer:0000000c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:143    .text.playNote:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:149    .text.playNote:00000000 playNote
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:168    .text.playNote:0000000a $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:234    .text.playNote:00000040 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:245    .text.ItsMyGo:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:251    .text.ItsMyGo:00000000 ItsMyGo
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:175    .text.playNote:00000011 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cczDLNTi.s:175    .text.playNote:00000012 $t
+
+UNDEFINED SYMBOLS
+htim4
+HAL_TIM_Base_Start
+HAL_TIM_PWM_Start
+HAL_Delay

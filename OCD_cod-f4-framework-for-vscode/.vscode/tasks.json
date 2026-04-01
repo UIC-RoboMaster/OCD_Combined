@@ -1,0 +1,45 @@
+{
+	// See https://go.microsoft.com/fwlink/?LinkId=733558
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "build task", // 任务标签
+			"type": "shell", // 任务类型,因为要调用mingw32-make,是在终端(CMD)里运行的,所以是shell任务
+			"command": "mingw32-make -j16", // 任务命令,线程数可以根据自己的电脑修改,建议与cpu核数相同
+			"problemMatcher": "$gcc", // 问题匹配器,用于匹配编译时的错误信息   
+			"group": { // 任务组
+				"kind": "build", // 任务组类型,编译任务
+				"isDefault": true // 是否是默认任务,是的话,可以通过快捷键Ctrl+Shift+B调用
+			}
+		},
+		{
+			"label": "download dap",
+			"type": "shell",
+			"command": "mingw32-make -j16 ; mingw32-make download_dap", // 任务命令,先编译,再下载
+			"group": {
+				"kind": "build",
+				"isDefault": false
+			}
+		},
+		{
+			"label": "clean",
+			"type": "shell",
+			"command": "mingw32-make clean",
+			"problemMatcher": [],
+			"group": {
+				"kind": "none",
+				"isDefault": true
+			}
+		},
+		{
+			"label": "rebuild task",
+			"type": "shell",
+			"command": "mingw32-make clean; mingw32-make -j16",
+			"problemMatcher": "$gcc",
+			"group": {
+				"kind": "none",
+				"isDefault": false
+			}
+		}
+	]
+}

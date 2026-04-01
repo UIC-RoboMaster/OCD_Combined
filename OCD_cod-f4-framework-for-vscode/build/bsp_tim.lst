@@ -1,0 +1,287 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"bsp_tim.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.User_Tim_SetCompare,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	User_Tim_SetCompare:
+  26              	.LVL0:
+  27              	.LFB132:
+  28              		.file 1 "Bsp/Src/bsp_tim.c"
+   1:Bsp/Src/bsp_tim.c **** /* USER CODE BEGIN Header */
+   2:Bsp/Src/bsp_tim.c **** /**
+   3:Bsp/Src/bsp_tim.c ****  ******************************************************************************
+   4:Bsp/Src/bsp_tim.c ****  * @file           : bsp_tim.c
+   5:Bsp/Src/bsp_tim.c ****  * @brief          : bsp tim functions
+   6:Bsp/Src/bsp_tim.c ****  * @author         : Yan Yuanbin
+   7:Bsp/Src/bsp_tim.c ****  * @date           : 2023/04/27
+   8:Bsp/Src/bsp_tim.c ****  * @version        : v1.0
+   9:Bsp/Src/bsp_tim.c ****  ******************************************************************************
+  10:Bsp/Src/bsp_tim.c ****  * @attention      : Pay attention to config the clock source of the advanced TIM
+  11:Bsp/Src/bsp_tim.c ****  ******************************************************************************
+  12:Bsp/Src/bsp_tim.c ****  */
+  13:Bsp/Src/bsp_tim.c **** /* USER CODE END Header */
+  14:Bsp/Src/bsp_tim.c **** 
+  15:Bsp/Src/bsp_tim.c **** /* Includes ------------------------------------------------------------------*/
+  16:Bsp/Src/bsp_tim.c **** #include "bsp_tim.h"
+  17:Bsp/Src/bsp_tim.c **** #include "tim.h"
+  18:Bsp/Src/bsp_tim.c **** 
+  19:Bsp/Src/bsp_tim.c **** /* Private function prototypes -----------------------------------------------*/
+  20:Bsp/Src/bsp_tim.c **** /**
+  21:Bsp/Src/bsp_tim.c ****  * @brief  Set the TIM Capture Compare Register value.
+  22:Bsp/Src/bsp_tim.c ****  */
+  23:Bsp/Src/bsp_tim.c **** static void User_Tim_SetCompare(TIM_HandleTypeDef *htim, uint32_t Channel, uint16_t compare);
+  24:Bsp/Src/bsp_tim.c **** 
+  25:Bsp/Src/bsp_tim.c **** /**
+  26:Bsp/Src/bsp_tim.c ****  * @brief  Starts the PWM signal generation.
+  27:Bsp/Src/bsp_tim.c ****  * @param  None
+  28:Bsp/Src/bsp_tim.c ****  * @retval None
+  29:Bsp/Src/bsp_tim.c ****  */
+  30:Bsp/Src/bsp_tim.c **** void Bsp_Tim_Init(void)
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s 			page 2
+
+
+  31:Bsp/Src/bsp_tim.c **** {
+  32:Bsp/Src/bsp_tim.c ****     // Heat_Power_Tim Start
+  33:Bsp/Src/bsp_tim.c ****     HAL_TIM_PWM_Start(&htim10, TIM_CHANNEL_1);
+  34:Bsp/Src/bsp_tim.c **** }
+  35:Bsp/Src/bsp_tim.c **** //------------------------------------------------------------------------------
+  36:Bsp/Src/bsp_tim.c **** 
+  37:Bsp/Src/bsp_tim.c **** /**
+  38:Bsp/Src/bsp_tim.c ****  * @brief  Set the BMI088 Heat_Power TIM Capture Compare Register value.
+  39:Bsp/Src/bsp_tim.c ****  * @param  compare specifies the Capture Compare register new value.
+  40:Bsp/Src/bsp_tim.c ****  * @retval None
+  41:Bsp/Src/bsp_tim.c ****  */
+  42:Bsp/Src/bsp_tim.c **** void Heat_Power_Control(uint16_t compare)
+  43:Bsp/Src/bsp_tim.c **** {
+  44:Bsp/Src/bsp_tim.c ****     User_Tim_SetCompare(&htim10, TIM_CHANNEL_1, compare);
+  45:Bsp/Src/bsp_tim.c **** }
+  46:Bsp/Src/bsp_tim.c **** //------------------------------------------------------------------------------
+  47:Bsp/Src/bsp_tim.c **** 
+  48:Bsp/Src/bsp_tim.c **** /**
+  49:Bsp/Src/bsp_tim.c ****  * @brief  Set the TIM Capture Compare Register value.
+  50:Bsp/Src/bsp_tim.c ****  * @param  htim TIM PWM handle
+  51:Bsp/Src/bsp_tim.c ****  * @param  Channel TIM Channels to be configured
+  52:Bsp/Src/bsp_tim.c ****  *          This parameter can be one of the following values:
+  53:Bsp/Src/bsp_tim.c ****  *            @arg TIM_CHANNEL_1: TIM Channel 1 selected
+  54:Bsp/Src/bsp_tim.c ****  *            @arg TIM_CHANNEL_2: TIM Channel 2 selected
+  55:Bsp/Src/bsp_tim.c ****  *            @arg TIM_CHANNEL_3: TIM Channel 3 selected
+  56:Bsp/Src/bsp_tim.c ****  *            @arg TIM_CHANNEL_4: TIM Channel 4 selected
+  57:Bsp/Src/bsp_tim.c ****  * @param  compare specifies the Capture Compare register new value.
+  58:Bsp/Src/bsp_tim.c ****  * @retval None
+  59:Bsp/Src/bsp_tim.c ****  */
+  60:Bsp/Src/bsp_tim.c **** static void User_Tim_SetCompare(TIM_HandleTypeDef *htim, uint32_t Channel, uint16_t compare)
+  61:Bsp/Src/bsp_tim.c **** {
+  29              		.loc 1 61 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		@ link register save eliminated.
+  62:Bsp/Src/bsp_tim.c ****     switch (Channel)
+  34              		.loc 1 62 5 view .LVU1
+  35 0000 0C29     		cmp	r1, #12
+  36 0002 13D8     		bhi	.L1
+  37 0004 DFE801F0 		tbb	[pc, r1]
+  38              	.L4:
+  39 0008 07       		.byte	(.L7-.L4)/2
+  40 0009 12       		.byte	(.L1-.L4)/2
+  41 000a 12       		.byte	(.L1-.L4)/2
+  42 000b 12       		.byte	(.L1-.L4)/2
+  43 000c 0A       		.byte	(.L6-.L4)/2
+  44 000d 12       		.byte	(.L1-.L4)/2
+  45 000e 12       		.byte	(.L1-.L4)/2
+  46 000f 12       		.byte	(.L1-.L4)/2
+  47 0010 0D       		.byte	(.L5-.L4)/2
+  48 0011 12       		.byte	(.L1-.L4)/2
+  49 0012 12       		.byte	(.L1-.L4)/2
+  50 0013 12       		.byte	(.L1-.L4)/2
+  51 0014 10       		.byte	(.L3-.L4)/2
+  52 0015 00       		.p2align 1
+  53              	.L7:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s 			page 3
+
+
+  63:Bsp/Src/bsp_tim.c ****     {
+  64:Bsp/Src/bsp_tim.c ****     case TIM_CHANNEL_1:
+  65:Bsp/Src/bsp_tim.c ****         htim->Instance->CCR1 = compare;
+  54              		.loc 1 65 9 view .LVU2
+  55              		.loc 1 65 13 is_stmt 0 view .LVU3
+  56 0016 0368     		ldr	r3, [r0]
+  57              		.loc 1 65 30 view .LVU4
+  58 0018 5A63     		str	r2, [r3, #52]
+  66:Bsp/Src/bsp_tim.c ****         break;
+  59              		.loc 1 66 9 is_stmt 1 view .LVU5
+  60 001a 7047     		bx	lr
+  61              	.L6:
+  67:Bsp/Src/bsp_tim.c **** 
+  68:Bsp/Src/bsp_tim.c ****     case TIM_CHANNEL_2:
+  69:Bsp/Src/bsp_tim.c ****         htim->Instance->CCR2 = compare;
+  62              		.loc 1 69 9 view .LVU6
+  63              		.loc 1 69 13 is_stmt 0 view .LVU7
+  64 001c 0368     		ldr	r3, [r0]
+  65              		.loc 1 69 30 view .LVU8
+  66 001e 9A63     		str	r2, [r3, #56]
+  70:Bsp/Src/bsp_tim.c ****         break;
+  67              		.loc 1 70 9 is_stmt 1 view .LVU9
+  68 0020 7047     		bx	lr
+  69              	.L5:
+  71:Bsp/Src/bsp_tim.c **** 
+  72:Bsp/Src/bsp_tim.c ****     case TIM_CHANNEL_3:
+  73:Bsp/Src/bsp_tim.c ****         htim->Instance->CCR3 = compare;
+  70              		.loc 1 73 9 view .LVU10
+  71              		.loc 1 73 13 is_stmt 0 view .LVU11
+  72 0022 0368     		ldr	r3, [r0]
+  73              		.loc 1 73 30 view .LVU12
+  74 0024 DA63     		str	r2, [r3, #60]
+  74:Bsp/Src/bsp_tim.c ****         break;
+  75              		.loc 1 74 9 is_stmt 1 view .LVU13
+  76 0026 7047     		bx	lr
+  77              	.L3:
+  75:Bsp/Src/bsp_tim.c **** 
+  76:Bsp/Src/bsp_tim.c ****     case TIM_CHANNEL_4:
+  77:Bsp/Src/bsp_tim.c ****         htim->Instance->CCR4 = compare;
+  78              		.loc 1 77 9 view .LVU14
+  79              		.loc 1 77 13 is_stmt 0 view .LVU15
+  80 0028 0368     		ldr	r3, [r0]
+  81              		.loc 1 77 30 view .LVU16
+  82 002a 1A64     		str	r2, [r3, #64]
+  78:Bsp/Src/bsp_tim.c ****         break;
+  83              		.loc 1 78 9 is_stmt 1 view .LVU17
+  84              	.L1:
+  79:Bsp/Src/bsp_tim.c **** 
+  80:Bsp/Src/bsp_tim.c ****     default:
+  81:Bsp/Src/bsp_tim.c ****         break;
+  82:Bsp/Src/bsp_tim.c ****     }
+  83:Bsp/Src/bsp_tim.c **** }
+  85              		.loc 1 83 1 is_stmt 0 view .LVU18
+  86 002c 7047     		bx	lr
+  87              		.cfi_endproc
+  88              	.LFE132:
+  90              		.section	.text.Bsp_Tim_Init,"ax",%progbits
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s 			page 4
+
+
+  91              		.align	1
+  92              		.global	Bsp_Tim_Init
+  93              		.syntax unified
+  94              		.thumb
+  95              		.thumb_func
+  97              	Bsp_Tim_Init:
+  98              	.LFB130:
+  31:Bsp/Src/bsp_tim.c ****     // Heat_Power_Tim Start
+  99              		.loc 1 31 1 is_stmt 1 view -0
+ 100              		.cfi_startproc
+ 101              		@ args = 0, pretend = 0, frame = 0
+ 102              		@ frame_needed = 0, uses_anonymous_args = 0
+ 103 0000 08B5     		push	{r3, lr}
+ 104              	.LCFI0:
+ 105              		.cfi_def_cfa_offset 8
+ 106              		.cfi_offset 3, -8
+ 107              		.cfi_offset 14, -4
+  33:Bsp/Src/bsp_tim.c **** }
+ 108              		.loc 1 33 5 view .LVU20
+ 109 0002 0021     		movs	r1, #0
+ 110 0004 0148     		ldr	r0, .L10
+ 111 0006 FFF7FEFF 		bl	HAL_TIM_PWM_Start
+ 112              	.LVL1:
+  34:Bsp/Src/bsp_tim.c **** //------------------------------------------------------------------------------
+ 113              		.loc 1 34 1 is_stmt 0 view .LVU21
+ 114 000a 08BD     		pop	{r3, pc}
+ 115              	.L11:
+ 116              		.align	2
+ 117              	.L10:
+ 118 000c 00000000 		.word	htim10
+ 119              		.cfi_endproc
+ 120              	.LFE130:
+ 122              		.section	.text.Heat_Power_Control,"ax",%progbits
+ 123              		.align	1
+ 124              		.global	Heat_Power_Control
+ 125              		.syntax unified
+ 126              		.thumb
+ 127              		.thumb_func
+ 129              	Heat_Power_Control:
+ 130              	.LVL2:
+ 131              	.LFB131:
+  43:Bsp/Src/bsp_tim.c ****     User_Tim_SetCompare(&htim10, TIM_CHANNEL_1, compare);
+ 132              		.loc 1 43 1 is_stmt 1 view -0
+ 133              		.cfi_startproc
+ 134              		@ args = 0, pretend = 0, frame = 0
+ 135              		@ frame_needed = 0, uses_anonymous_args = 0
+  43:Bsp/Src/bsp_tim.c ****     User_Tim_SetCompare(&htim10, TIM_CHANNEL_1, compare);
+ 136              		.loc 1 43 1 is_stmt 0 view .LVU23
+ 137 0000 08B5     		push	{r3, lr}
+ 138              	.LCFI1:
+ 139              		.cfi_def_cfa_offset 8
+ 140              		.cfi_offset 3, -8
+ 141              		.cfi_offset 14, -4
+ 142 0002 0246     		mov	r2, r0
+  44:Bsp/Src/bsp_tim.c **** }
+ 143              		.loc 1 44 5 is_stmt 1 view .LVU24
+ 144 0004 0021     		movs	r1, #0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s 			page 5
+
+
+ 145 0006 0248     		ldr	r0, .L14
+ 146              	.LVL3:
+  44:Bsp/Src/bsp_tim.c **** }
+ 147              		.loc 1 44 5 is_stmt 0 view .LVU25
+ 148 0008 FFF7FEFF 		bl	User_Tim_SetCompare
+ 149              	.LVL4:
+  45:Bsp/Src/bsp_tim.c **** //------------------------------------------------------------------------------
+ 150              		.loc 1 45 1 view .LVU26
+ 151 000c 08BD     		pop	{r3, pc}
+ 152              	.L15:
+ 153 000e 00BF     		.align	2
+ 154              	.L14:
+ 155 0010 00000000 		.word	htim10
+ 156              		.cfi_endproc
+ 157              	.LFE131:
+ 159              		.text
+ 160              	.Letext0:
+ 161              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 162              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 163              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 164              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 165              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 166              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim.h"
+ 167              		.file 8 "Core/Inc/tim.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s 			page 6
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 bsp_tim.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:20     .text.User_Tim_SetCompare:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:25     .text.User_Tim_SetCompare:00000000 User_Tim_SetCompare
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:39     .text.User_Tim_SetCompare:00000008 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:91     .text.Bsp_Tim_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:97     .text.Bsp_Tim_Init:00000000 Bsp_Tim_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:118    .text.Bsp_Tim_Init:0000000c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:123    .text.Heat_Power_Control:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:129    .text.Heat_Power_Control:00000000 Heat_Power_Control
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:155    .text.Heat_Power_Control:00000010 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:52     .text.User_Tim_SetCompare:00000015 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccNSF2bh.s:52     .text.User_Tim_SetCompare:00000016 $t
+
+UNDEFINED SYMBOLS
+HAL_TIM_PWM_Start
+htim10

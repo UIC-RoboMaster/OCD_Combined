@@ -1,0 +1,1898 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"bmi088.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.BMI088_Offset_Update,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	BMI088_Offset_Update:
+  26              	.LVL0:
+  27              	.LFB0:
+  28              		.file 1 "Components/Device/Src/bmi088.c"
+   1:Components/Device/Src/bmi088.c **** /* USER CODE BEGIN Header */
+   2:Components/Device/Src/bmi088.c **** /**
+   3:Components/Device/Src/bmi088.c ****   *******************************************************************************
+   4:Components/Device/Src/bmi088.c ****   * @file           : bmi088.c
+   5:Components/Device/Src/bmi088.c ****   * @brief          : bmi088 interfaces functions 
+   6:Components/Device/Src/bmi088.c ****   * @author         : Yan Yuanbin
+   7:Components/Device/Src/bmi088.c ****   * @date           : 2023/04/27
+   8:Components/Device/Src/bmi088.c ****   * @version        : v1.0
+   9:Components/Device/Src/bmi088.c ****   ******************************************************************************
+  10:Components/Device/Src/bmi088.c ****   * @attention      : none
+  11:Components/Device/Src/bmi088.c ****   ******************************************************************************
+  12:Components/Device/Src/bmi088.c ****   */
+  13:Components/Device/Src/bmi088.c **** /* USER CODE END Header */
+  14:Components/Device/Src/bmi088.c **** 
+  15:Components/Device/Src/bmi088.c **** /* Includes ------------------------------------------------------------------*/
+  16:Components/Device/Src/bmi088.c **** #include "bmi088.h"
+  17:Components/Device/Src/bmi088.c **** #include "bsp_gpio.h"
+  18:Components/Device/Src/bmi088.c **** #include "bsp_spi.h"
+  19:Components/Device/Src/bmi088.c **** #include "bsp_tick.h"
+  20:Components/Device/Src/bmi088.c **** 
+  21:Components/Device/Src/bmi088.c **** 
+  22:Components/Device/Src/bmi088.c **** /* Private define ------------------------------------------------------------*/
+  23:Components/Device/Src/bmi088.c **** #if defined(BMI088_USE_SPI)
+  24:Components/Device/Src/bmi088.c **** 
+  25:Components/Device/Src/bmi088.c **** /* Private function prototypes -----------------------------------------------*/
+  26:Components/Device/Src/bmi088.c **** 
+  27:Components/Device/Src/bmi088.c **** /**
+  28:Components/Device/Src/bmi088.c ****   * @brief Write the single register value to the sensor
+  29:Components/Device/Src/bmi088.c ****   */
+  30:Components/Device/Src/bmi088.c **** static void BMI088_Write_Single_Reg(uint8_t, uint8_t);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 2
+
+
+  31:Components/Device/Src/bmi088.c **** /**
+  32:Components/Device/Src/bmi088.c ****   * @brief Read the single register value to the sensor
+  33:Components/Device/Src/bmi088.c ****   */
+  34:Components/Device/Src/bmi088.c **** static void BMI088_Read_Single_Reg(uint8_t, uint8_t *);
+  35:Components/Device/Src/bmi088.c **** /**
+  36:Components/Device/Src/bmi088.c ****   * @brief Read the multi register value to the sensor
+  37:Components/Device/Src/bmi088.c ****   */
+  38:Components/Device/Src/bmi088.c **** static void BMI088_Read_Multi_Reg(uint8_t, uint8_t *, uint8_t);
+  39:Components/Device/Src/bmi088.c **** 
+  40:Components/Device/Src/bmi088.c **** /**
+  41:Components/Device/Src/bmi088.c ****  * @brief macro definition of the BMI088_Accel_Write_Single_Reg that write a single data in the spe
+  42:Components/Device/Src/bmi088.c ****  * @param reg: the specified register address
+  43:Components/Device/Src/bmi088.c ****  * @param data: the single data
+  44:Components/Device/Src/bmi088.c ****  * @retval None
+  45:Components/Device/Src/bmi088.c ****  */
+  46:Components/Device/Src/bmi088.c **** #define BMI088_Accel_Write_Single_Reg(reg, data) \
+  47:Components/Device/Src/bmi088.c ****     {                                            \
+  48:Components/Device/Src/bmi088.c ****         BMI088_ACCEL_NS_L();                     \
+  49:Components/Device/Src/bmi088.c ****         BMI088_Write_Single_Reg((reg), (data));  \
+  50:Components/Device/Src/bmi088.c ****         BMI088_ACCEL_NS_H();                     \
+  51:Components/Device/Src/bmi088.c ****     }
+  52:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+  53:Components/Device/Src/bmi088.c **** 
+  54:Components/Device/Src/bmi088.c **** /**
+  55:Components/Device/Src/bmi088.c ****  * @brief macro definition of the BMI088_Accel_Read_Single_Reg that read a single data in the speci
+  56:Components/Device/Src/bmi088.c ****  * @param reg: the specified register address
+  57:Components/Device/Src/bmi088.c ****  * @param data: the single data
+  58:Components/Device/Src/bmi088.c ****  * @retval None
+  59:Components/Device/Src/bmi088.c ****  */
+  60:Components/Device/Src/bmi088.c **** #define BMI088_Accel_Read_Single_Reg(reg, data) \
+  61:Components/Device/Src/bmi088.c ****     {                                           \
+  62:Components/Device/Src/bmi088.c ****         BMI088_ACCEL_NS_L();                    \
+  63:Components/Device/Src/bmi088.c ****         BMI088_Read_Write_Byte((reg) | 0x80);   \
+  64:Components/Device/Src/bmi088.c ****         BMI088_Read_Write_Byte(0x55);           \
+  65:Components/Device/Src/bmi088.c ****         (data) = BMI088_Read_Write_Byte(0x55);  \
+  66:Components/Device/Src/bmi088.c ****         BMI088_ACCEL_NS_H();                    \
+  67:Components/Device/Src/bmi088.c ****     }
+  68:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+  69:Components/Device/Src/bmi088.c **** 		
+  70:Components/Device/Src/bmi088.c **** /**
+  71:Components/Device/Src/bmi088.c ****  * @brief macro definition of the BMI088_Accel_Read_Multi_Reg that read multi datas in the specifie
+  72:Components/Device/Src/bmi088.c ****  * @param reg: the specified register address
+  73:Components/Device/Src/bmi088.c ****  * @param data: the multi datas
+  74:Components/Device/Src/bmi088.c ****  * @param len: the length of data
+  75:Components/Device/Src/bmi088.c ****  * @retval None
+  76:Components/Device/Src/bmi088.c ****  */
+  77:Components/Device/Src/bmi088.c **** #define BMI088_Accel_Read_Multi_Reg(reg, data, len) \
+  78:Components/Device/Src/bmi088.c ****     {                                              \
+  79:Components/Device/Src/bmi088.c ****         BMI088_ACCEL_NS_L();                       \
+  80:Components/Device/Src/bmi088.c ****         BMI088_Read_Write_Byte((reg) | 0x80);      \
+  81:Components/Device/Src/bmi088.c ****         BMI088_Read_Multi_Reg(reg, data, len);      \
+  82:Components/Device/Src/bmi088.c ****         BMI088_ACCEL_NS_H();                       \
+  83:Components/Device/Src/bmi088.c ****     }
+  84:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+  85:Components/Device/Src/bmi088.c **** 		
+  86:Components/Device/Src/bmi088.c **** /**
+  87:Components/Device/Src/bmi088.c ****  * @brief macro definition of the BMI088_Gyro_Write_Single_Reg that write a single data in the spec
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 3
+
+
+  88:Components/Device/Src/bmi088.c ****  * @param reg: the specified register address
+  89:Components/Device/Src/bmi088.c ****  * @param data: the single data
+  90:Components/Device/Src/bmi088.c ****  * @retval None
+  91:Components/Device/Src/bmi088.c ****  */
+  92:Components/Device/Src/bmi088.c **** #define BMI088_Gyro_Write_Single_Reg(reg, data) \
+  93:Components/Device/Src/bmi088.c ****     {                                           \
+  94:Components/Device/Src/bmi088.c ****         BMI088_GYRO_NS_L();                     \
+  95:Components/Device/Src/bmi088.c ****         BMI088_Write_Single_Reg((reg), (data)); \
+  96:Components/Device/Src/bmi088.c ****         BMI088_GYRO_NS_H();                     \
+  97:Components/Device/Src/bmi088.c ****     }
+  98:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+  99:Components/Device/Src/bmi088.c **** 		
+ 100:Components/Device/Src/bmi088.c **** /**
+ 101:Components/Device/Src/bmi088.c ****  * @brief macro definition of the BMI088_Gyro_Read_Single_Reg that read a single data in the specif
+ 102:Components/Device/Src/bmi088.c ****  * @param reg: the specified register address
+ 103:Components/Device/Src/bmi088.c ****  * @param data: the single data
+ 104:Components/Device/Src/bmi088.c ****  * @retval None
+ 105:Components/Device/Src/bmi088.c ****  */
+ 106:Components/Device/Src/bmi088.c **** #define BMI088_Gyro_Read_Single_Reg(reg, data)  \
+ 107:Components/Device/Src/bmi088.c ****     {                                           \
+ 108:Components/Device/Src/bmi088.c ****         BMI088_GYRO_NS_L();                     \
+ 109:Components/Device/Src/bmi088.c ****         BMI088_Read_Single_Reg((reg), &(data)); \
+ 110:Components/Device/Src/bmi088.c ****         BMI088_GYRO_NS_H();                     \
+ 111:Components/Device/Src/bmi088.c ****     }
+ 112:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 113:Components/Device/Src/bmi088.c **** 
+ 114:Components/Device/Src/bmi088.c **** /**
+ 115:Components/Device/Src/bmi088.c ****  * @brief macro definition of the BMI088_Gyro_Read_Multi_Reg that read multi datas in the specified
+ 116:Components/Device/Src/bmi088.c ****  * @param reg: the specified register address
+ 117:Components/Device/Src/bmi088.c ****  * @param data: the multi datas
+ 118:Components/Device/Src/bmi088.c ****  * @param len: the length of data
+ 119:Components/Device/Src/bmi088.c ****  * @retval None
+ 120:Components/Device/Src/bmi088.c ****  */
+ 121:Components/Device/Src/bmi088.c **** #define BMI088_Gyro_Read_Multi_Reg(reg, data, len)   \
+ 122:Components/Device/Src/bmi088.c ****     {                                               \
+ 123:Components/Device/Src/bmi088.c ****         BMI088_GYRO_NS_L();                         \
+ 124:Components/Device/Src/bmi088.c ****         BMI088_Read_Multi_Reg((reg), (data), (len)); \
+ 125:Components/Device/Src/bmi088.c ****         BMI088_GYRO_NS_H();                         \
+ 126:Components/Device/Src/bmi088.c ****     }
+ 127:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 128:Components/Device/Src/bmi088.c **** 		
+ 129:Components/Device/Src/bmi088.c **** #endif
+ 130:Components/Device/Src/bmi088.c **** 
+ 131:Components/Device/Src/bmi088.c **** /* Private variables ---------------------------------------------------------*/
+ 132:Components/Device/Src/bmi088.c **** 
+ 133:Components/Device/Src/bmi088.c **** /**
+ 134:Components/Device/Src/bmi088.c ****   * @brief 3 times sampling frequency  Accelerator 
+ 135:Components/Device/Src/bmi088.c ****   */
+ 136:Components/Device/Src/bmi088.c **** static float BMI088_ACCEL_SEN = BMI088_ACCEL_6G_SEN;  
+ 137:Components/Device/Src/bmi088.c **** 
+ 138:Components/Device/Src/bmi088.c **** /**
+ 139:Components/Device/Src/bmi088.c ****   * @brief 2000 byte length gyro
+ 140:Components/Device/Src/bmi088.c ****   */
+ 141:Components/Device/Src/bmi088.c **** static float BMI088_GYRO_SEN = BMI088_GYRO_2000_SEN;
+ 142:Components/Device/Src/bmi088.c **** 
+ 143:Components/Device/Src/bmi088.c **** /**
+ 144:Components/Device/Src/bmi088.c ****   * @brief structure that contains the information of BMI088
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 4
+
+
+ 145:Components/Device/Src/bmi088.c ****   */
+ 146:Components/Device/Src/bmi088.c **** BMI088_Info_Typedef BMI088_Info;
+ 147:Components/Device/Src/bmi088.c **** 
+ 148:Components/Device/Src/bmi088.c **** /**
+ 149:Components/Device/Src/bmi088.c ****  * @brief the flag of bmi088 Calibration
+ 150:Components/Device/Src/bmi088.c ****  *        0: DISABLE
+ 151:Components/Device/Src/bmi088.c ****  *        1: ENABLE
+ 152:Components/Device/Src/bmi088.c ****  */
+ 153:Components/Device/Src/bmi088.c **** 
+ 154:Components/Device/Src/bmi088.c **** /**
+ 155:Components/Device/Src/bmi088.c ****   * @brief Updates the BMI088 offsets.
+ 156:Components/Device/Src/bmi088.c ****   * @param BMI088_Info: pointer to a BMI088_Info_Typedef structure that
+ 157:Components/Device/Src/bmi088.c ****   *         contains the information  for the BMI088.
+ 158:Components/Device/Src/bmi088.c ****   * @retval None
+ 159:Components/Device/Src/bmi088.c ****   */
+ 160:Components/Device/Src/bmi088.c **** 
+ 161:Components/Device/Src/bmi088.c **** #define IMU_Calibration_ENABLE 0U
+ 162:Components/Device/Src/bmi088.c **** 
+ 163:Components/Device/Src/bmi088.c **** static void BMI088_Offset_Update(BMI088_Info_Typedef *BMI088_Info)
+ 164:Components/Device/Src/bmi088.c **** {
+  29              		.loc 1 164 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		@ link register save eliminated.
+ 165:Components/Device/Src/bmi088.c **** #if IMU_Calibration_ENABLE /* ENABLE the BMI088 Calibration */
+ 166:Components/Device/Src/bmi088.c **** 	
+ 167:Components/Device/Src/bmi088.c **** 	uint8_t buf[8] = {0,};
+ 168:Components/Device/Src/bmi088.c **** 
+ 169:Components/Device/Src/bmi088.c ****   for(uint16_t i = 0; i < 5000; i++)
+ 170:Components/Device/Src/bmi088.c ****   {
+ 171:Components/Device/Src/bmi088.c ****     /* read the accelerator multi data */
+ 172:Components/Device/Src/bmi088.c ****     BMI088_Accel_Read_Multi_Reg(BMI088_ACCEL_XOUT_L, buf, 6);
+ 173:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_X = (int16_t)((buf[1]) << 8) | buf[0];
+ 174:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Y = (int16_t)((buf[3]) << 8) | buf[2];
+ 175:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Z = (int16_t)((buf[5]) << 8) | buf[4];
+ 176:Components/Device/Src/bmi088.c **** 
+ 177:Components/Device/Src/bmi088.c ****     /* read the gyro multi data */
+ 178:Components/Device/Src/bmi088.c ****     BMI088_Gyro_Read_Multi_Reg(BMI088_GYRO_CHIP_ID, buf, 8);
+ 179:Components/Device/Src/bmi088.c ****     /* check the ID */
+ 180:Components/Device/Src/bmi088.c ****     if(buf[0] == BMI088_GYRO_CHIP_ID_VALUE)   
+ 181:Components/Device/Src/bmi088.c ****     {
+ 182:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_X = (int16_t)((buf[3]) << 8) | buf[2];
+ 183:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Y = (int16_t)((buf[5]) << 8) | buf[4];
+ 184:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Z = (int16_t)((buf[7]) << 8) | buf[6];
+ 185:Components/Device/Src/bmi088.c **** 
+ 186:Components/Device/Src/bmi088.c ****       /* update the gyro offsets */
+ 187:Components/Device/Src/bmi088.c ****       BMI088_Info->Offsets_Gyro_X += BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_X;
+ 188:Components/Device/Src/bmi088.c ****       BMI088_Info->Offsets_Gyro_Y += BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Y;
+ 189:Components/Device/Src/bmi088.c ****       BMI088_Info->Offsets_Gyro_Z += BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Z;
+ 190:Components/Device/Src/bmi088.c ****     }
+ 191:Components/Device/Src/bmi088.c ****     /* waiting 1ms */
+ 192:Components/Device/Src/bmi088.c ****     Delay_ms(1);
+ 193:Components/Device/Src/bmi088.c ****   }
+ 194:Components/Device/Src/bmi088.c **** 
+ 195:Components/Device/Src/bmi088.c ****   BMI088_Info->Offsets_Gyro_X = BMI088_Info->Offsets_Gyro_X / 5000.f;
+ 196:Components/Device/Src/bmi088.c ****   BMI088_Info->Offsets_Gyro_Y = BMI088_Info->Offsets_Gyro_Y / 5000.f; 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 5
+
+
+ 197:Components/Device/Src/bmi088.c ****   BMI088_Info->Offsets_Gyro_Z = BMI088_Info->Offsets_Gyro_Z / 5000.f;
+ 198:Components/Device/Src/bmi088.c **** 	
+ 199:Components/Device/Src/bmi088.c **** #else /* DISABLE the BMI088 Calibration */
+ 200:Components/Device/Src/bmi088.c **** 	/* store the previous offsets */
+ 201:Components/Device/Src/bmi088.c ****   BMI088_Info->Offsets_Gyro_X =  0     ;
+  34              		.loc 1 201 3 view .LVU1
+  35              		.loc 1 201 31 is_stmt 0 view .LVU2
+  36 0000 0023     		movs	r3, #0
+  37 0002 0363     		str	r3, [r0, #48]	@ float
+ 202:Components/Device/Src/bmi088.c ****   BMI088_Info->Offsets_Gyro_Y =  0    ;
+  38              		.loc 1 202 3 is_stmt 1 view .LVU3
+  39              		.loc 1 202 31 is_stmt 0 view .LVU4
+  40 0004 4363     		str	r3, [r0, #52]	@ float
+ 203:Components/Device/Src/bmi088.c ****   BMI088_Info->Offsets_Gyro_Z =  0    ;
+  41              		.loc 1 203 3 is_stmt 1 view .LVU5
+  42              		.loc 1 203 31 is_stmt 0 view .LVU6
+  43 0006 8363     		str	r3, [r0, #56]	@ float
+ 204:Components/Device/Src/bmi088.c **** #endif
+ 205:Components/Device/Src/bmi088.c **** 
+ 206:Components/Device/Src/bmi088.c ****   /* set the offset init flag */
+ 207:Components/Device/Src/bmi088.c ****   BMI088_Info->Offsets_Init = true;
+  44              		.loc 1 207 3 is_stmt 1 view .LVU7
+  45              		.loc 1 207 29 is_stmt 0 view .LVU8
+  46 0008 0123     		movs	r3, #1
+  47 000a 0370     		strb	r3, [r0]
+ 208:Components/Device/Src/bmi088.c **** }
+  48              		.loc 1 208 1 view .LVU9
+  49 000c 7047     		bx	lr
+  50              		.cfi_endproc
+  51              	.LFE0:
+  53              		.section	.text.BMI088_Write_Single_Reg,"ax",%progbits
+  54              		.align	1
+  55              		.syntax unified
+  56              		.thumb
+  57              		.thumb_func
+  59              	BMI088_Write_Single_Reg:
+  60              	.LVL1:
+  61              	.LFB5:
+ 209:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 210:Components/Device/Src/bmi088.c **** 
+ 211:Components/Device/Src/bmi088.c **** 
+ 212:Components/Device/Src/bmi088.c **** /**
+ 213:Components/Device/Src/bmi088.c ****   * @brief BMI088 Accelerator configuration data and Error Status
+ 214:Components/Device/Src/bmi088.c ****   */
+ 215:Components/Device/Src/bmi088.c **** static uint8_t Accel_Register_ConfigurationData_ErrorStatus[BMI088_WRITE_ACCEL_REG_NUM][3] =
+ 216:Components/Device/Src/bmi088.c **** {
+ 217:Components/Device/Src/bmi088.c ****     /* Turn on accelerometer */
+ 218:Components/Device/Src/bmi088.c ****     {BMI088_ACC_PWR_CTRL, BMI088_ACC_ENABLE_ACC_ON, BMI088_ACC_PWR_CTRL_ERROR},   
+ 219:Components/Device/Src/bmi088.c **** 
+ 220:Components/Device/Src/bmi088.c ****     /* Pause mode */
+ 221:Components/Device/Src/bmi088.c ****     {BMI088_ACC_PWR_CONF, BMI088_ACC_PWR_ACTIVE_MODE, BMI088_ACC_PWR_CONF_ERROR}, 
+ 222:Components/Device/Src/bmi088.c **** 
+ 223:Components/Device/Src/bmi088.c ****     /* Acceleration Configuration */
+ 224:Components/Device/Src/bmi088.c ****     {BMI088_ACC_CONF,  (BMI088_ACC_NORMAL| BMI088_ACC_800_HZ | BMI088_ACC_CONF_MUST_Set), BMI088_AC
+ 225:Components/Device/Src/bmi088.c **** 
+ 226:Components/Device/Src/bmi088.c ****     /* Accelerometer setting range */ 
+ 227:Components/Device/Src/bmi088.c ****     {BMI088_ACC_RANGE, BMI088_ACC_RANGE_6G, BMI088_ACC_RANGE_ERROR},  
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 6
+
+
+ 228:Components/Device/Src/bmi088.c **** 
+ 229:Components/Device/Src/bmi088.c ****     /* INT1 Configuration input and output pin */ 
+ 230:Components/Device/Src/bmi088.c ****     {BMI088_INT1_IO_CTRL, (BMI088_ACC_INT1_IO_ENABLE | BMI088_ACC_INT1_GPIO_PP | BMI088_ACC_INT1_GP
+ 231:Components/Device/Src/bmi088.c **** 
+ 232:Components/Device/Src/bmi088.c ****     /* interrupt map pin */
+ 233:Components/Device/Src/bmi088.c ****     {BMI088_INT_MAP_DATA, BMI088_ACC_INT1_DRDY_INTERRUPT, BMI088_INT_MAP_DATA_ERROR}  
+ 234:Components/Device/Src/bmi088.c **** };
+ 235:Components/Device/Src/bmi088.c **** 
+ 236:Components/Device/Src/bmi088.c **** /**
+ 237:Components/Device/Src/bmi088.c ****   * @brief BMI088 Gyro configuration data and Error Status
+ 238:Components/Device/Src/bmi088.c ****   */
+ 239:Components/Device/Src/bmi088.c **** static uint8_t Gyro_Register_ConfigurationData_ErrorStatus[BMI088_WRITE_GYRO_REG_NUM][3] =
+ 240:Components/Device/Src/bmi088.c **** {
+ 241:Components/Device/Src/bmi088.c ****     /* Angular rate and resolution */
+ 242:Components/Device/Src/bmi088.c ****     {BMI088_GYRO_RANGE, BMI088_GYRO_2000, BMI088_GYRO_RANGE_ERROR}, 
+ 243:Components/Device/Src/bmi088.c **** 
+ 244:Components/Device/Src/bmi088.c ****     /* Data Transfer Rate and Bandwidth Settings */
+ 245:Components/Device/Src/bmi088.c ****     {BMI088_GYRO_BANDWIDTH, (BMI088_GYRO_2000_230_HZ | BMI088_GYRO_BANDWIDTH_MUST_Set), BMI088_GYRO
+ 246:Components/Device/Src/bmi088.c **** 
+ 247:Components/Device/Src/bmi088.c ****     /* Power Mode Selection Register */
+ 248:Components/Device/Src/bmi088.c ****     {BMI088_GYRO_LPM1, BMI088_GYRO_NORMAL_MODE, BMI088_GYRO_LPM1_ERROR},   
+ 249:Components/Device/Src/bmi088.c **** 
+ 250:Components/Device/Src/bmi088.c ****     /* Data Interrupt Trigger Register */
+ 251:Components/Device/Src/bmi088.c ****     {BMI088_GYRO_CTRL, BMI088_DRDY_ON, BMI088_GYRO_CTRL_ERROR},   
+ 252:Components/Device/Src/bmi088.c **** 
+ 253:Components/Device/Src/bmi088.c ****     /* Interrupt Pin Trigger Register */
+ 254:Components/Device/Src/bmi088.c ****     {BMI088_GYRO_INT3_INT4_IO_CONF, (BMI088_GYRO_INT3_GPIO_PP | BMI088_GYRO_INT3_GPIO_LOW), BMI088_
+ 255:Components/Device/Src/bmi088.c **** 
+ 256:Components/Device/Src/bmi088.c ****     /* interrupt map register */
+ 257:Components/Device/Src/bmi088.c ****     {BMI088_GYRO_INT3_INT4_IO_MAP, BMI088_GYRO_DRDY_IO_INT3, BMI088_GYRO_INT3_INT4_IO_MAP_ERROR}   
+ 258:Components/Device/Src/bmi088.c **** };
+ 259:Components/Device/Src/bmi088.c **** 
+ 260:Components/Device/Src/bmi088.c **** 
+ 261:Components/Device/Src/bmi088.c **** /**
+ 262:Components/Device/Src/bmi088.c ****   * @brief Initializes the accelerator according to writing the specified data 
+ 263:Components/Device/Src/bmi088.c ****   *        to the internal configuration registers of the sensor.
+ 264:Components/Device/Src/bmi088.c ****   * @param None
+ 265:Components/Device/Src/bmi088.c ****   * @retval None
+ 266:Components/Device/Src/bmi088.c ****   */
+ 267:Components/Device/Src/bmi088.c **** static BMI088_Status_e BMI088_Accel_Init(void)
+ 268:Components/Device/Src/bmi088.c **** {
+ 269:Components/Device/Src/bmi088.c ****     uint8_t res = 0;
+ 270:Components/Device/Src/bmi088.c **** 
+ 271:Components/Device/Src/bmi088.c ****     /* check the communication ------------------------------------------------*/
+ 272:Components/Device/Src/bmi088.c ****     /* read the accelerator ID address */
+ 273:Components/Device/Src/bmi088.c **** 	  BMI088_Accel_Read_Single_Reg(BMI088_ACC_CHIP_ID, res);
+ 274:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 275:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 276:Components/Device/Src/bmi088.c ****     /* read again */
+ 277:Components/Device/Src/bmi088.c ****     BMI088_Accel_Read_Single_Reg(BMI088_ACC_CHIP_ID, res);
+ 278:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 279:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 280:Components/Device/Src/bmi088.c **** 
+ 281:Components/Device/Src/bmi088.c ****     /* accelerator software reset ------------------------------------------------*/
+ 282:Components/Device/Src/bmi088.c ****     /* write 0xB6 to the register ACC_SOFTRESET that address is 0x7E to reset software */
+ 283:Components/Device/Src/bmi088.c ****     BMI088_Accel_Write_Single_Reg(BMI088_ACC_SOFTRESET, BMI088_ACC_SOFTRESET_VALUE); 
+ 284:Components/Device/Src/bmi088.c ****     /* software reset waiting time, there is 80ms */
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 7
+
+
+ 285:Components/Device/Src/bmi088.c ****     Delay_ms(BMI088_LONG_DELAY_TIME);
+ 286:Components/Device/Src/bmi088.c **** 
+ 287:Components/Device/Src/bmi088.c ****     /* check the communication again ------------------------------------------------*/
+ 288:Components/Device/Src/bmi088.c ****     BMI088_Accel_Read_Single_Reg(BMI088_ACC_CHIP_ID, res);
+ 289:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 290:Components/Device/Src/bmi088.c ****     BMI088_Accel_Read_Single_Reg(BMI088_ACC_CHIP_ID, res);
+ 291:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 292:Components/Device/Src/bmi088.c **** 
+ 293:Components/Device/Src/bmi088.c ****     /* if the value of the 0x00 register is not 0x1E,reset failed */
+ 294:Components/Device/Src/bmi088.c ****     if (res != BMI088_ACC_CHIP_ID_VALUE)
+ 295:Components/Device/Src/bmi088.c ****     {
+ 296:Components/Device/Src/bmi088.c ****         return BMI088_NO_SENSOR;
+ 297:Components/Device/Src/bmi088.c ****     }
+ 298:Components/Device/Src/bmi088.c **** 
+ 299:Components/Device/Src/bmi088.c ****     /* config the accelerator sensor */
+ 300:Components/Device/Src/bmi088.c ****     for (uint8_t write_reg_num = 0; write_reg_num < BMI088_WRITE_ACCEL_REG_NUM; write_reg_num++)
+ 301:Components/Device/Src/bmi088.c ****     {
+ 302:Components/Device/Src/bmi088.c **** 				/* Write the configuration values in the internal configuration registers of the sensor : */
+ 303:Components/Device/Src/bmi088.c **** 				/*!< [0][0]  BMI088_ACC_PWR_CTRL 0x7D                Turn on or off the accelerator register */
+ 304:Components/Device/Src/bmi088.c **** 			  /*!< [0][1]  BMI088_ACC_ENABLE_ACC_ON 0x04           Turn on the accelerator */
+ 305:Components/Device/Src/bmi088.c **** 			  /*!< [1][0]  BMI088_ACC_PWR_CONF 0x7C                Switches the accelerator mode register */
+ 306:Components/Device/Src/bmi088.c **** 			  /*!< [1][1]  BMI088_ACC_PWR_ACTIVE_MODE 0x00         start  */
+ 307:Components/Device/Src/bmi088.c **** 			  /*!< [2][0]  BMI088_ACC_CONF 0x40                    accelerator config register */
+ 308:Components/Device/Src/bmi088.c ****         /*!< [2][1]  BMI088_ACC_CONF_DATA 0xAB               BMI088_ACC_NORMAL (0x2 << BMI088_ACC_B
+ 309:Components/Device/Src/bmi088.c ****         /*!<                                                 | BMI088_ACC_800_HZ (0xB << BMI088_ACC
+ 310:Components/Device/Src/bmi088.c ****         /*!<                                                 | BMI088_ACC_CONF_MUST_Set 0x80 */
+ 311:Components/Device/Src/bmi088.c **** 			  /*!< [3][0]  BMI088_ACC_RANGE 0x41                   accelerator scoping register */
+ 312:Components/Device/Src/bmi088.c **** 			  /*!< [3][1]  BMI088_ACC_RANGE_3G (0x0 << BMI088_ACC_RANGE_SHFITS)   +-3g */
+ 313:Components/Device/Src/bmi088.c **** 			  /*!< [4][0]  BMI088_INT1_IO_CTRL 0x53                configure INT1 input and output pins */
+ 314:Components/Device/Src/bmi088.c **** 			  /*!< [4][1]  BMI088_INT1_IO_CTRL_DATA 0x8            BMI088_ACC_INT1_IO_ENABLE (0x1 << BMI088_
+ 315:Components/Device/Src/bmi088.c ****         /*!<                                                 | BMI088_ACC_INT1_GPIO_PP (0x0 << BMI0
+ 316:Components/Device/Src/bmi088.c ****         /*!<                                                 | BMI088_ACC_INT1_GPIO_LOW (0x0 << BMI
+ 317:Components/Device/Src/bmi088.c **** 			  /*!< [5][0]  BMI088_INT_MAP_DATA 0x58                interrupts mapping register */
+ 318:Components/Device/Src/bmi088.c **** 			  /*!< [5][1]  BMI088_ACC_INT1_DRDY_INTERRUPT (0x1 << BMI088_ACC_INT1_DRDY_INTERRUPT_SHFITS)  in
+ 319:Components/Device/Src/bmi088.c ****         BMI088_Accel_Write_Single_Reg(Accel_Register_ConfigurationData_ErrorStatus[write_reg_num][0
+ 320:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 321:Components/Device/Src/bmi088.c ****         Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 322:Components/Device/Src/bmi088.c **** 
+ 323:Components/Device/Src/bmi088.c ****         /* read the configuration */
+ 324:Components/Device/Src/bmi088.c ****         BMI088_Accel_Read_Single_Reg(Accel_Register_ConfigurationData_ErrorStatus[write_reg_num][0]
+ 325:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 326:Components/Device/Src/bmi088.c ****         Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 327:Components/Device/Src/bmi088.c ****         
+ 328:Components/Device/Src/bmi088.c ****         /* check the configuration and return the specified error */
+ 329:Components/Device/Src/bmi088.c ****         if (res != Accel_Register_ConfigurationData_ErrorStatus[write_reg_num][1])
+ 330:Components/Device/Src/bmi088.c ****         {
+ 331:Components/Device/Src/bmi088.c ****             return (BMI088_Status_e)Accel_Register_ConfigurationData_ErrorStatus[write_reg_num][2];
+ 332:Components/Device/Src/bmi088.c ****         }
+ 333:Components/Device/Src/bmi088.c ****     }
+ 334:Components/Device/Src/bmi088.c **** 
+ 335:Components/Device/Src/bmi088.c ****     /* no error */
+ 336:Components/Device/Src/bmi088.c ****     return BMI088_NO_ERROR;  
+ 337:Components/Device/Src/bmi088.c **** }
+ 338:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 339:Components/Device/Src/bmi088.c **** 
+ 340:Components/Device/Src/bmi088.c **** 
+ 341:Components/Device/Src/bmi088.c **** /**
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 8
+
+
+ 342:Components/Device/Src/bmi088.c ****   * @brief Initializes the gyro according to writing the specified data 
+ 343:Components/Device/Src/bmi088.c ****   *        to the internal configuration registers of the sensor.
+ 344:Components/Device/Src/bmi088.c ****   * @param None
+ 345:Components/Device/Src/bmi088.c ****   * @retval None
+ 346:Components/Device/Src/bmi088.c ****   */
+ 347:Components/Device/Src/bmi088.c **** static BMI088_Status_e BMI088_Gyro_Init(void)
+ 348:Components/Device/Src/bmi088.c **** {
+ 349:Components/Device/Src/bmi088.c ****     uint8_t res = 0;
+ 350:Components/Device/Src/bmi088.c **** 
+ 351:Components/Device/Src/bmi088.c ****     /* check the communication ------------------------------------------------*/
+ 352:Components/Device/Src/bmi088.c ****     /* read the gyro ID address */
+ 353:Components/Device/Src/bmi088.c ****     BMI088_Gyro_Read_Single_Reg(BMI088_GYRO_CHIP_ID, res);
+ 354:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 355:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 356:Components/Device/Src/bmi088.c ****     /* read again */
+ 357:Components/Device/Src/bmi088.c ****     BMI088_Gyro_Read_Single_Reg(BMI088_GYRO_CHIP_ID, res);
+ 358:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 359:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 360:Components/Device/Src/bmi088.c **** 
+ 361:Components/Device/Src/bmi088.c ****     /* gyro software reset ------------------------------------------------*/
+ 362:Components/Device/Src/bmi088.c ****     /* write 0xB6 to the register GYRO_SOFTRESET that address is 0x14 to reset software */
+ 363:Components/Device/Src/bmi088.c ****     BMI088_Gyro_Write_Single_Reg(BMI088_GYRO_SOFTRESET, BMI088_GYRO_SOFTRESET_VALUE);
+ 364:Components/Device/Src/bmi088.c ****     /* software reset waiting time, there is 80ms */
+ 365:Components/Device/Src/bmi088.c ****     Delay_ms(BMI088_LONG_DELAY_TIME);
+ 366:Components/Device/Src/bmi088.c **** 
+ 367:Components/Device/Src/bmi088.c ****     /* check the communication again ------------------------------------------------*/
+ 368:Components/Device/Src/bmi088.c ****     BMI088_Gyro_Read_Single_Reg(BMI088_GYRO_CHIP_ID, res);
+ 369:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 370:Components/Device/Src/bmi088.c ****     BMI088_Gyro_Read_Single_Reg(BMI088_GYRO_CHIP_ID, res);
+ 371:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 372:Components/Device/Src/bmi088.c **** 
+ 373:Components/Device/Src/bmi088.c ****     /* if the value of the 0x00 register is not 0x0F,reset failed */
+ 374:Components/Device/Src/bmi088.c ****     if (res != BMI088_GYRO_CHIP_ID_VALUE)
+ 375:Components/Device/Src/bmi088.c ****     {
+ 376:Components/Device/Src/bmi088.c ****         return BMI088_NO_SENSOR;
+ 377:Components/Device/Src/bmi088.c ****     }
+ 378:Components/Device/Src/bmi088.c **** 
+ 379:Components/Device/Src/bmi088.c ****     /* config the gyro sensor */
+ 380:Components/Device/Src/bmi088.c ****     for (uint8_t write_reg_num = 0; write_reg_num < BMI088_WRITE_GYRO_REG_NUM; write_reg_num++)
+ 381:Components/Device/Src/bmi088.c ****     {
+ 382:Components/Device/Src/bmi088.c **** 				/* Write the configuration values in the internal configuration registers of the sensor : */
+ 383:Components/Device/Src/bmi088.c **** 				/*!< [0][0]  BMI088_GYRO_RANGE 0x0F                angular rate range and resolution register *
+ 384:Components/Device/Src/bmi088.c **** 			  /*!< [0][1]  BMI088_GYRO_2000 (0x0 << BMI088_GYRO_RANGE_SHFITS)  //+-2000°/s */
+ 385:Components/Device/Src/bmi088.c **** 			  /*!< [1][0]  BMI088_GYRO_BANDWIDTH 0x10               set rate data filter bandwidth and outpu
+ 386:Components/Device/Src/bmi088.c **** 			  /*!< [1][1]  BMI088_GYRO_2000_532_HZ                  set the data transmission rate is 2kHZ, 
+ 387:Components/Device/Src/bmi088.c **** 			  /*!< [2][0]  BMI088_GYRO_LPM1 0x11                    power mode selection register */
+ 388:Components/Device/Src/bmi088.c **** 			  /*!< [2][1]  BMI088_GYRO_NORMAL_MODE 0x00             normal mode */
+ 389:Components/Device/Src/bmi088.c **** 			  /*!< [3][0]  BMI088_GYRO_CTRL 0x15                    data interrupt trigger Register */
+ 390:Components/Device/Src/bmi088.c **** 			  /*!< [3][1]  BMI088_DRDY_ON 0x80                      allow new data to trigger a new data int
+ 391:Components/Device/Src/bmi088.c **** 			  /*!< [4][0]  BMI088_GYRO_INT3_INT4_IO_CONF 0x16       interrupt pin configuration register */
+ 392:Components/Device/Src/bmi088.c **** 			  /*!< [4][1]  BMI088_GYRO_INT3_INT4_IO_CONF_DATA 0x0   BMI088_GYRO_INT3_GPIO_PP (0x0 << BMI088_
+ 393:Components/Device/Src/bmi088.c ****         /*!<                                                  | BMI088_GYRO_INT3_GPIO_LOW (0x0 << B
+ 394:Components/Device/Src/bmi088.c **** 			  /*!< [5][0]  BMI088_GYRO_INT3_INT4_IO_MAP 0x18        interrupt map register */
+ 395:Components/Device/Src/bmi088.c **** 			  /*!< [5][1]  BMI088_GYRO_DRDY_IO_INT3 0x01            mapping to INT3 */
+ 396:Components/Device/Src/bmi088.c ****         BMI088_Gyro_Write_Single_Reg(Gyro_Register_ConfigurationData_ErrorStatus[write_reg_num][0],
+ 397:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 398:Components/Device/Src/bmi088.c ****         Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 9
+
+
+ 399:Components/Device/Src/bmi088.c **** 
+ 400:Components/Device/Src/bmi088.c ****         /* read the configuration */
+ 401:Components/Device/Src/bmi088.c ****         BMI088_Gyro_Read_Single_Reg(Gyro_Register_ConfigurationData_ErrorStatus[write_reg_num][0], 
+ 402:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 403:Components/Device/Src/bmi088.c ****         Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 404:Components/Device/Src/bmi088.c **** 
+ 405:Components/Device/Src/bmi088.c ****         /* check the configuration and return the specified error */
+ 406:Components/Device/Src/bmi088.c ****         if (res != Gyro_Register_ConfigurationData_ErrorStatus[write_reg_num][1])
+ 407:Components/Device/Src/bmi088.c ****         {
+ 408:Components/Device/Src/bmi088.c ****             return (BMI088_Status_e)Gyro_Register_ConfigurationData_ErrorStatus[write_reg_num][2];
+ 409:Components/Device/Src/bmi088.c ****         }
+ 410:Components/Device/Src/bmi088.c ****     }
+ 411:Components/Device/Src/bmi088.c **** 
+ 412:Components/Device/Src/bmi088.c ****     /* no error */
+ 413:Components/Device/Src/bmi088.c ****     return BMI088_NO_ERROR;
+ 414:Components/Device/Src/bmi088.c **** }
+ 415:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 416:Components/Device/Src/bmi088.c **** 
+ 417:Components/Device/Src/bmi088.c **** /**
+ 418:Components/Device/Src/bmi088.c ****  * 
+ 419:Components/Device/Src/bmi088.c ****   * @brief Initializes the BMI088 according to writing the specified data 
+ 420:Components/Device/Src/bmi088.c ****   *        to the internal configuration registers of the sensor.
+ 421:Components/Device/Src/bmi088.c ****   * @param None
+ 422:Components/Device/Src/bmi088.c ****   * @retval Status
+ 423:Components/Device/Src/bmi088.c ****   */
+ 424:Components/Device/Src/bmi088.c **** void BMI088_Init(void)
+ 425:Components/Device/Src/bmi088.c **** {
+ 426:Components/Device/Src/bmi088.c ****   BMI088_Status_e status = BMI088_NO_ERROR;
+ 427:Components/Device/Src/bmi088.c **** 
+ 428:Components/Device/Src/bmi088.c ****   /* Initializes the BMI088 */
+ 429:Components/Device/Src/bmi088.c ****   do
+ 430:Components/Device/Src/bmi088.c ****   {
+ 431:Components/Device/Src/bmi088.c ****     /* Judge the accelerator configuration */
+ 432:Components/Device/Src/bmi088.c ****     status |= BMI088_Accel_Init();
+ 433:Components/Device/Src/bmi088.c ****     /* Judge the gyro configuration */
+ 434:Components/Device/Src/bmi088.c ****     status |= BMI088_Gyro_Init();
+ 435:Components/Device/Src/bmi088.c ****     /* waiting 2ms */
+ 436:Components/Device/Src/bmi088.c ****     Delay_ms(2);
+ 437:Components/Device/Src/bmi088.c ****   }while(status);
+ 438:Components/Device/Src/bmi088.c **** 
+ 439:Components/Device/Src/bmi088.c ****   /* update the bmi088 offset */
+ 440:Components/Device/Src/bmi088.c ****   BMI088_Offset_Update(&BMI088_Info);
+ 441:Components/Device/Src/bmi088.c **** }
+ 442:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 443:Components/Device/Src/bmi088.c **** 
+ 444:Components/Device/Src/bmi088.c **** 
+ 445:Components/Device/Src/bmi088.c **** /**
+ 446:Components/Device/Src/bmi088.c ****   * @brief Updates the BMI088 Information.
+ 447:Components/Device/Src/bmi088.c ****   * @param BMI088_Info: pointer to a BMI088_Info_Typedef structure that
+ 448:Components/Device/Src/bmi088.c ****   *         contains the information  for the BMI088.
+ 449:Components/Device/Src/bmi088.c ****   * @retval None
+ 450:Components/Device/Src/bmi088.c ****   */
+ 451:Components/Device/Src/bmi088.c **** void BMI088_Info_Update(BMI088_Info_Typedef *BMI088_Info)
+ 452:Components/Device/Src/bmi088.c **** {
+ 453:Components/Device/Src/bmi088.c ****     uint8_t buf[8] = {0, 0, 0, 0, 0, 0};
+ 454:Components/Device/Src/bmi088.c **** 
+ 455:Components/Device/Src/bmi088.c ****     /* read the accelerator multi data */
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 10
+
+
+ 456:Components/Device/Src/bmi088.c **** 		BMI088_Accel_Read_Multi_Reg(BMI088_ACCEL_XOUT_L, buf, 6);
+ 457:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_X = (int16_t)((buf[1] << 8) | buf[0]);
+ 458:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Y = (int16_t)((buf[3] << 8) | buf[2]);
+ 459:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Z = (int16_t)((buf[5] << 8) | buf[4]);
+ 460:Components/Device/Src/bmi088.c **** 
+ 461:Components/Device/Src/bmi088.c ****     /* converts the accelerator data */
+ 462:Components/Device/Src/bmi088.c ****     BMI088_Info->Accel[0] = BMI088_ACCEL_SEN * BMI088_Info->MPU_Info.Accel_X;
+ 463:Components/Device/Src/bmi088.c **** 		BMI088_Info->Accel[1] = BMI088_ACCEL_SEN * BMI088_Info->MPU_Info.Accel_Y;
+ 464:Components/Device/Src/bmi088.c **** 		BMI088_Info->Accel[2] = BMI088_ACCEL_SEN * BMI088_Info->MPU_Info.Accel_Z;
+ 465:Components/Device/Src/bmi088.c **** 
+ 466:Components/Device/Src/bmi088.c ****     /* read the temperature */
+ 467:Components/Device/Src/bmi088.c ****     BMI088_Accel_Read_Multi_Reg(BMI088_TEMP_M, buf, 2);
+ 468:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Temperature = (int16_t)((buf[0] << 3) | (buf[1] >> 5));
+ 469:Components/Device/Src/bmi088.c ****     if (BMI088_Info->MPU_Info.Temperature > 1023) BMI088_Info->MPU_Info.Temperature -= 2048;
+ 470:Components/Device/Src/bmi088.c **** 
+ 471:Components/Device/Src/bmi088.c ****     /* converts the temperature data */
+ 472:Components/Device/Src/bmi088.c ****     BMI088_Info->Temperature = BMI088_Info->MPU_Info.Temperature * BMI088_TEMP_FACTOR + BMI088_TEMP
+ 473:Components/Device/Src/bmi088.c **** 
+ 474:Components/Device/Src/bmi088.c ****     /* read the gyro multi data */
+ 475:Components/Device/Src/bmi088.c **** 		BMI088_Gyro_Read_Multi_Reg(BMI088_GYRO_CHIP_ID, buf, 8);
+ 476:Components/Device/Src/bmi088.c ****     /* check the ID */
+ 477:Components/Device/Src/bmi088.c ****     if(buf[0] == BMI088_GYRO_CHIP_ID_VALUE)   
+ 478:Components/Device/Src/bmi088.c ****     {
+ 479:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_X = (int16_t)((buf[3] << 8) | buf[2]);
+ 480:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Y = (int16_t)((buf[5] << 8) | buf[4]);
+ 481:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Z = (int16_t)((buf[7] << 8) | buf[6]);
+ 482:Components/Device/Src/bmi088.c ****     }
+ 483:Components/Device/Src/bmi088.c **** 
+ 484:Components/Device/Src/bmi088.c ****     /* converts the gyro data */
+ 485:Components/Device/Src/bmi088.c **** 		BMI088_Info->Gyro[0] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_X - BMI088_Info->Offsets_Gyro
+ 486:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[1] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Y - BMI088_Info->Offsets_Gyr
+ 487:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[2] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Z - BMI088_Info->Offsets_Gyr
+ 488:Components/Device/Src/bmi088.c **** }
+ 489:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 490:Components/Device/Src/bmi088.c **** 
+ 491:Components/Device/Src/bmi088.c **** 
+ 492:Components/Device/Src/bmi088.c **** #if defined(BMI088_USE_SPI)
+ 493:Components/Device/Src/bmi088.c **** /**
+ 494:Components/Device/Src/bmi088.c ****   * @brief Write the single register value to the sensor
+ 495:Components/Device/Src/bmi088.c ****   * @param reg: the specified register address
+ 496:Components/Device/Src/bmi088.c ****   * @param data: the specified register value
+ 497:Components/Device/Src/bmi088.c ****   * @retval none
+ 498:Components/Device/Src/bmi088.c ****   */
+ 499:Components/Device/Src/bmi088.c **** static void BMI088_Write_Single_Reg(uint8_t reg, uint8_t data)
+ 500:Components/Device/Src/bmi088.c **** {
+  62              		.loc 1 500 1 is_stmt 1 view -0
+  63              		.cfi_startproc
+  64              		@ args = 0, pretend = 0, frame = 0
+  65              		@ frame_needed = 0, uses_anonymous_args = 0
+  66              		.loc 1 500 1 is_stmt 0 view .LVU11
+  67 0000 10B5     		push	{r4, lr}
+  68              	.LCFI0:
+  69              		.cfi_def_cfa_offset 8
+  70              		.cfi_offset 4, -8
+  71              		.cfi_offset 14, -4
+  72 0002 0C46     		mov	r4, r1
+ 501:Components/Device/Src/bmi088.c ****     /* write the address to the sensor */
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 11
+
+
+ 502:Components/Device/Src/bmi088.c ****     BMI088_Read_Write_Byte(reg);  
+  73              		.loc 1 502 5 is_stmt 1 view .LVU12
+  74 0004 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+  75              	.LVL2:
+ 503:Components/Device/Src/bmi088.c **** 
+ 504:Components/Device/Src/bmi088.c ****     /* write the register value to the sensor */
+ 505:Components/Device/Src/bmi088.c ****     BMI088_Read_Write_Byte(data);
+  76              		.loc 1 505 5 view .LVU13
+  77 0008 2046     		mov	r0, r4
+  78 000a FFF7FEFF 		bl	BMI088_Read_Write_Byte
+  79              	.LVL3:
+ 506:Components/Device/Src/bmi088.c **** }
+  80              		.loc 1 506 1 is_stmt 0 view .LVU14
+  81 000e 10BD     		pop	{r4, pc}
+  82              		.cfi_endproc
+  83              	.LFE5:
+  85              		.section	.text.BMI088_Read_Single_Reg,"ax",%progbits
+  86              		.align	1
+  87              		.syntax unified
+  88              		.thumb
+  89              		.thumb_func
+  91              	BMI088_Read_Single_Reg:
+  92              	.LVL4:
+  93              	.LFB6:
+ 507:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 508:Components/Device/Src/bmi088.c **** 
+ 509:Components/Device/Src/bmi088.c **** 
+ 510:Components/Device/Src/bmi088.c **** /**
+ 511:Components/Device/Src/bmi088.c ****   * @brief Read the single register value to the sensor
+ 512:Components/Device/Src/bmi088.c ****   * @param reg: the specified register address
+ 513:Components/Device/Src/bmi088.c ****   * @param return_data: pointer to the specified register value
+ 514:Components/Device/Src/bmi088.c ****   * @retval none
+ 515:Components/Device/Src/bmi088.c ****   */
+ 516:Components/Device/Src/bmi088.c **** static void BMI088_Read_Single_Reg(uint8_t reg, uint8_t *return_data)
+ 517:Components/Device/Src/bmi088.c **** {
+  94              		.loc 1 517 1 is_stmt 1 view -0
+  95              		.cfi_startproc
+  96              		@ args = 0, pretend = 0, frame = 0
+  97              		@ frame_needed = 0, uses_anonymous_args = 0
+  98              		.loc 1 517 1 is_stmt 0 view .LVU16
+  99 0000 10B5     		push	{r4, lr}
+ 100              	.LCFI1:
+ 101              		.cfi_def_cfa_offset 8
+ 102              		.cfi_offset 4, -8
+ 103              		.cfi_offset 14, -4
+ 104 0002 0C46     		mov	r4, r1
+ 518:Components/Device/Src/bmi088.c ****     /**
+ 519:Components/Device/Src/bmi088.c ****      * @brief As mentioned in the manual, in the gyroscope mode, 
+ 520:Components/Device/Src/bmi088.c ****      *        write 0x80 to the register to trigger a new data interrupt, 
+ 521:Components/Device/Src/bmi088.c ****      *        and the other modes are the same. 
+ 522:Components/Device/Src/bmi088.c ****      */
+ 523:Components/Device/Src/bmi088.c ****     BMI088_Read_Write_Byte(reg | 0x80); 
+ 105              		.loc 1 523 5 is_stmt 1 view .LVU17
+ 106 0004 40F08000 		orr	r0, r0, #128
+ 107              	.LVL5:
+ 108              		.loc 1 523 5 is_stmt 0 view .LVU18
+ 109 0008 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 12
+
+
+ 110              	.LVL6:
+ 524:Components/Device/Src/bmi088.c **** 
+ 525:Components/Device/Src/bmi088.c ****     /* write/read the register value to the sensor */
+ 526:Components/Device/Src/bmi088.c ****     *return_data = BMI088_Read_Write_Byte(0x55);
+ 111              		.loc 1 526 5 is_stmt 1 view .LVU19
+ 112              		.loc 1 526 20 is_stmt 0 view .LVU20
+ 113 000c 5520     		movs	r0, #85
+ 114 000e FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 115              	.LVL7:
+ 116              		.loc 1 526 18 view .LVU21
+ 117 0012 2070     		strb	r0, [r4]
+ 527:Components/Device/Src/bmi088.c **** }
+ 118              		.loc 1 527 1 view .LVU22
+ 119 0014 10BD     		pop	{r4, pc}
+ 120              		.loc 1 527 1 view .LVU23
+ 121              		.cfi_endproc
+ 122              	.LFE6:
+ 124              		.section	.text.BMI088_Read_Multi_Reg,"ax",%progbits
+ 125              		.align	1
+ 126              		.syntax unified
+ 127              		.thumb
+ 128              		.thumb_func
+ 130              	BMI088_Read_Multi_Reg:
+ 131              	.LVL8:
+ 132              	.LFB7:
+ 528:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 529:Components/Device/Src/bmi088.c **** 
+ 530:Components/Device/Src/bmi088.c **** /**
+ 531:Components/Device/Src/bmi088.c ****   * @brief Read the multi register value to the sensor
+ 532:Components/Device/Src/bmi088.c ****   * @param reg: the specified register address
+ 533:Components/Device/Src/bmi088.c ****   * @param buf: pointer to the specified register value
+ 534:Components/Device/Src/bmi088.c ****   * @param len: the length of specified register value
+ 535:Components/Device/Src/bmi088.c ****   * @retval none
+ 536:Components/Device/Src/bmi088.c ****   */
+ 537:Components/Device/Src/bmi088.c **** static void BMI088_Read_Multi_Reg(uint8_t reg, uint8_t *buf, uint8_t len)
+ 538:Components/Device/Src/bmi088.c **** {
+ 133              		.loc 1 538 1 is_stmt 1 view -0
+ 134              		.cfi_startproc
+ 135              		@ args = 0, pretend = 0, frame = 0
+ 136              		@ frame_needed = 0, uses_anonymous_args = 0
+ 137              		.loc 1 538 1 is_stmt 0 view .LVU25
+ 138 0000 38B5     		push	{r3, r4, r5, lr}
+ 139              	.LCFI2:
+ 140              		.cfi_def_cfa_offset 16
+ 141              		.cfi_offset 3, -16
+ 142              		.cfi_offset 4, -12
+ 143              		.cfi_offset 5, -8
+ 144              		.cfi_offset 14, -4
+ 145 0002 0D46     		mov	r5, r1
+ 146 0004 1446     		mov	r4, r2
+ 539:Components/Device/Src/bmi088.c ****     /* trigger a new data interrupt */
+ 540:Components/Device/Src/bmi088.c ****     BMI088_Read_Write_Byte(reg | 0x80);
+ 147              		.loc 1 540 5 is_stmt 1 view .LVU26
+ 148 0006 40F08000 		orr	r0, r0, #128
+ 149              	.LVL9:
+ 150              		.loc 1 540 5 is_stmt 0 view .LVU27
+ 151 000a FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 13
+
+
+ 152              	.LVL10:
+ 541:Components/Device/Src/bmi088.c **** 
+ 542:Components/Device/Src/bmi088.c ****     while (len != 0)
+ 153              		.loc 1 542 5 is_stmt 1 view .LVU28
+ 154              		.loc 1 542 11 is_stmt 0 view .LVU29
+ 155 000e 06E0     		b	.L7
+ 156              	.LVL11:
+ 157              	.L8:
+ 543:Components/Device/Src/bmi088.c ****     {
+ 544:Components/Device/Src/bmi088.c ****         /* write/read the register value to the sensor */
+ 545:Components/Device/Src/bmi088.c ****         *buf = BMI088_Read_Write_Byte(0x55); 
+ 158              		.loc 1 545 9 is_stmt 1 view .LVU30
+ 159              		.loc 1 545 16 is_stmt 0 view .LVU31
+ 160 0010 5520     		movs	r0, #85
+ 161 0012 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 162              	.LVL12:
+ 163              		.loc 1 545 14 view .LVU32
+ 164 0016 05F8010B 		strb	r0, [r5], #1
+ 165              	.LVL13:
+ 546:Components/Device/Src/bmi088.c ****         buf++;
+ 166              		.loc 1 546 9 is_stmt 1 view .LVU33
+ 547:Components/Device/Src/bmi088.c ****         len--;
+ 167              		.loc 1 547 9 view .LVU34
+ 168              		.loc 1 547 12 is_stmt 0 view .LVU35
+ 169 001a 013C     		subs	r4, r4, #1
+ 170              	.LVL14:
+ 171              		.loc 1 547 12 view .LVU36
+ 172 001c E4B2     		uxtb	r4, r4
+ 173              	.LVL15:
+ 174              	.L7:
+ 542:Components/Device/Src/bmi088.c ****     {
+ 175              		.loc 1 542 11 is_stmt 1 view .LVU37
+ 176 001e 002C     		cmp	r4, #0
+ 177 0020 F6D1     		bne	.L8
+ 548:Components/Device/Src/bmi088.c ****     }
+ 549:Components/Device/Src/bmi088.c **** }
+ 178              		.loc 1 549 1 is_stmt 0 view .LVU38
+ 179 0022 38BD     		pop	{r3, r4, r5, pc}
+ 180              		.loc 1 549 1 view .LVU39
+ 181              		.cfi_endproc
+ 182              	.LFE7:
+ 184              		.section	.text.BMI088_Accel_Init,"ax",%progbits
+ 185              		.align	1
+ 186              		.syntax unified
+ 187              		.thumb
+ 188              		.thumb_func
+ 190              	BMI088_Accel_Init:
+ 191              	.LFB1:
+ 268:Components/Device/Src/bmi088.c ****     uint8_t res = 0;
+ 192              		.loc 1 268 1 is_stmt 1 view -0
+ 193              		.cfi_startproc
+ 194              		@ args = 0, pretend = 0, frame = 0
+ 195              		@ frame_needed = 0, uses_anonymous_args = 0
+ 196 0000 F8B5     		push	{r3, r4, r5, r6, r7, lr}
+ 197              	.LCFI3:
+ 198              		.cfi_def_cfa_offset 24
+ 199              		.cfi_offset 3, -24
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 14
+
+
+ 200              		.cfi_offset 4, -20
+ 201              		.cfi_offset 5, -16
+ 202              		.cfi_offset 6, -12
+ 203              		.cfi_offset 7, -8
+ 204              		.cfi_offset 14, -4
+ 269:Components/Device/Src/bmi088.c **** 
+ 205              		.loc 1 269 5 view .LVU41
+ 206              	.LVL16:
+ 273:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 207              		.loc 1 273 4 view .LVU42
+ 208 0002 FFF7FEFF 		bl	BMI088_ACCEL_NS_L
+ 209              	.LVL17:
+ 273:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 210              		.loc 1 273 4 view .LVU43
+ 211 0006 8020     		movs	r0, #128
+ 212 0008 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 213              	.LVL18:
+ 273:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 214              		.loc 1 273 4 view .LVU44
+ 215 000c 5520     		movs	r0, #85
+ 216 000e FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 217              	.LVL19:
+ 273:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 218              		.loc 1 273 4 view .LVU45
+ 219 0012 5520     		movs	r0, #85
+ 220 0014 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 221              	.LVL20:
+ 273:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 222              		.loc 1 273 4 view .LVU46
+ 223 0018 FFF7FEFF 		bl	BMI088_ACCEL_NS_H
+ 224              	.LVL21:
+ 273:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 225              		.loc 1 273 57 view .LVU47
+ 275:Components/Device/Src/bmi088.c ****     /* read again */
+ 226              		.loc 1 275 5 view .LVU48
+ 227 001c 9620     		movs	r0, #150
+ 228 001e FFF7FEFF 		bl	Delay_us
+ 229              	.LVL22:
+ 277:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 230              		.loc 1 277 5 view .LVU49
+ 231 0022 FFF7FEFF 		bl	BMI088_ACCEL_NS_L
+ 232              	.LVL23:
+ 277:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 233              		.loc 1 277 5 view .LVU50
+ 234 0026 8020     		movs	r0, #128
+ 235 0028 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 236              	.LVL24:
+ 277:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 237              		.loc 1 277 5 view .LVU51
+ 238 002c 5520     		movs	r0, #85
+ 239 002e FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 240              	.LVL25:
+ 277:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 241              		.loc 1 277 5 view .LVU52
+ 242 0032 5520     		movs	r0, #85
+ 243 0034 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 244              	.LVL26:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 15
+
+
+ 277:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 245              		.loc 1 277 5 view .LVU53
+ 246 0038 FFF7FEFF 		bl	BMI088_ACCEL_NS_H
+ 247              	.LVL27:
+ 277:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 248              		.loc 1 277 58 view .LVU54
+ 279:Components/Device/Src/bmi088.c **** 
+ 249              		.loc 1 279 5 view .LVU55
+ 250 003c 9620     		movs	r0, #150
+ 251 003e FFF7FEFF 		bl	Delay_us
+ 252              	.LVL28:
+ 283:Components/Device/Src/bmi088.c ****     /* software reset waiting time, there is 80ms */
+ 253              		.loc 1 283 5 view .LVU56
+ 254 0042 FFF7FEFF 		bl	BMI088_ACCEL_NS_L
+ 255              	.LVL29:
+ 283:Components/Device/Src/bmi088.c ****     /* software reset waiting time, there is 80ms */
+ 256              		.loc 1 283 5 view .LVU57
+ 257 0046 B621     		movs	r1, #182
+ 258 0048 7E20     		movs	r0, #126
+ 259 004a FFF7FEFF 		bl	BMI088_Write_Single_Reg
+ 260              	.LVL30:
+ 283:Components/Device/Src/bmi088.c ****     /* software reset waiting time, there is 80ms */
+ 261              		.loc 1 283 5 view .LVU58
+ 262 004e FFF7FEFF 		bl	BMI088_ACCEL_NS_H
+ 263              	.LVL31:
+ 283:Components/Device/Src/bmi088.c ****     /* software reset waiting time, there is 80ms */
+ 264              		.loc 1 283 84 view .LVU59
+ 285:Components/Device/Src/bmi088.c **** 
+ 265              		.loc 1 285 5 view .LVU60
+ 266 0052 5020     		movs	r0, #80
+ 267 0054 FFF7FEFF 		bl	Delay_ms
+ 268              	.LVL32:
+ 288:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 269              		.loc 1 288 5 view .LVU61
+ 270 0058 FFF7FEFF 		bl	BMI088_ACCEL_NS_L
+ 271              	.LVL33:
+ 288:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 272              		.loc 1 288 5 view .LVU62
+ 273 005c 8020     		movs	r0, #128
+ 274 005e FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 275              	.LVL34:
+ 288:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 276              		.loc 1 288 5 view .LVU63
+ 277 0062 5520     		movs	r0, #85
+ 278 0064 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 279              	.LVL35:
+ 288:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 280              		.loc 1 288 5 view .LVU64
+ 281 0068 5520     		movs	r0, #85
+ 282 006a FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 283              	.LVL36:
+ 288:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 284              		.loc 1 288 5 view .LVU65
+ 285 006e FFF7FEFF 		bl	BMI088_ACCEL_NS_H
+ 286              	.LVL37:
+ 288:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 287              		.loc 1 288 58 view .LVU66
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 16
+
+
+ 289:Components/Device/Src/bmi088.c ****     BMI088_Accel_Read_Single_Reg(BMI088_ACC_CHIP_ID, res);
+ 288              		.loc 1 289 5 view .LVU67
+ 289 0072 9620     		movs	r0, #150
+ 290 0074 FFF7FEFF 		bl	Delay_us
+ 291              	.LVL38:
+ 290:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 292              		.loc 1 290 5 view .LVU68
+ 293 0078 FFF7FEFF 		bl	BMI088_ACCEL_NS_L
+ 294              	.LVL39:
+ 290:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 295              		.loc 1 290 5 view .LVU69
+ 296 007c 8020     		movs	r0, #128
+ 297 007e FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 298              	.LVL40:
+ 290:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 299              		.loc 1 290 5 view .LVU70
+ 300 0082 5520     		movs	r0, #85
+ 301 0084 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 302              	.LVL41:
+ 290:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 303              		.loc 1 290 5 view .LVU71
+ 304 0088 5520     		movs	r0, #85
+ 305 008a FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 306              	.LVL42:
+ 307 008e 0446     		mov	r4, r0
+ 308              	.LVL43:
+ 290:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 309              		.loc 1 290 5 view .LVU72
+ 310 0090 FFF7FEFF 		bl	BMI088_ACCEL_NS_H
+ 311              	.LVL44:
+ 290:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 312              		.loc 1 290 58 view .LVU73
+ 291:Components/Device/Src/bmi088.c **** 
+ 313              		.loc 1 291 5 view .LVU74
+ 314 0094 9620     		movs	r0, #150
+ 315 0096 FFF7FEFF 		bl	Delay_us
+ 316              	.LVL45:
+ 294:Components/Device/Src/bmi088.c ****     {
+ 317              		.loc 1 294 5 view .LVU75
+ 294:Components/Device/Src/bmi088.c ****     {
+ 318              		.loc 1 294 8 is_stmt 0 view .LVU76
+ 319 009a 1E2C     		cmp	r4, #30
+ 320 009c 32D1     		bne	.L15
+ 321              	.LBB2:
+ 300:Components/Device/Src/bmi088.c ****     {
+ 322              		.loc 1 300 18 view .LVU77
+ 323 009e 0024     		movs	r4, #0
+ 324              	.LVL46:
+ 325              	.L12:
+ 300:Components/Device/Src/bmi088.c ****     {
+ 326              		.loc 1 300 37 is_stmt 1 discriminator 1 view .LVU78
+ 300:Components/Device/Src/bmi088.c ****     {
+ 327              		.loc 1 300 5 is_stmt 0 discriminator 1 view .LVU79
+ 328 00a0 052C     		cmp	r4, #5
+ 329 00a2 2DD8     		bhi	.L17
+ 319:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 330              		.loc 1 319 9 is_stmt 1 view .LVU80
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 17
+
+
+ 331 00a4 FFF7FEFF 		bl	BMI088_ACCEL_NS_L
+ 332              	.LVL47:
+ 319:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 333              		.loc 1 319 9 view .LVU81
+ 334 00a8 174A     		ldr	r2, .L19
+ 335 00aa 04EB4403 		add	r3, r4, r4, lsl #1
+ 336 00ae D118     		adds	r1, r2, r3
+ 337 00b0 4E78     		ldrb	r6, [r1, #1]	@ zero_extendqisi2
+ 338 00b2 D55C     		ldrb	r5, [r2, r3]	@ zero_extendqisi2
+ 339 00b4 3146     		mov	r1, r6
+ 340 00b6 2846     		mov	r0, r5
+ 341 00b8 FFF7FEFF 		bl	BMI088_Write_Single_Reg
+ 342              	.LVL48:
+ 319:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 343              		.loc 1 319 9 view .LVU82
+ 344 00bc FFF7FEFF 		bl	BMI088_ACCEL_NS_H
+ 345              	.LVL49:
+ 319:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 346              		.loc 1 319 166 view .LVU83
+ 321:Components/Device/Src/bmi088.c **** 
+ 347              		.loc 1 321 9 view .LVU84
+ 348 00c0 9620     		movs	r0, #150
+ 349 00c2 FFF7FEFF 		bl	Delay_us
+ 350              	.LVL50:
+ 324:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 351              		.loc 1 324 9 view .LVU85
+ 352 00c6 FFF7FEFF 		bl	BMI088_ACCEL_NS_L
+ 353              	.LVL51:
+ 324:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 354              		.loc 1 324 9 view .LVU86
+ 355 00ca 45F08000 		orr	r0, r5, #128
+ 356 00ce FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 357              	.LVL52:
+ 324:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 358              		.loc 1 324 9 view .LVU87
+ 359 00d2 5520     		movs	r0, #85
+ 360 00d4 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 361              	.LVL53:
+ 324:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 362              		.loc 1 324 9 view .LVU88
+ 363 00d8 5520     		movs	r0, #85
+ 364 00da FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 365              	.LVL54:
+ 366 00de 0546     		mov	r5, r0
+ 367              	.LVL55:
+ 324:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 368              		.loc 1 324 9 view .LVU89
+ 369 00e0 FFF7FEFF 		bl	BMI088_ACCEL_NS_H
+ 370              	.LVL56:
+ 324:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 371              		.loc 1 324 106 view .LVU90
+ 326:Components/Device/Src/bmi088.c ****         
+ 372              		.loc 1 326 9 view .LVU91
+ 373 00e4 9620     		movs	r0, #150
+ 374 00e6 FFF7FEFF 		bl	Delay_us
+ 375              	.LVL57:
+ 329:Components/Device/Src/bmi088.c ****         {
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 18
+
+
+ 376              		.loc 1 329 9 view .LVU92
+ 329:Components/Device/Src/bmi088.c ****         {
+ 377              		.loc 1 329 12 is_stmt 0 view .LVU93
+ 378 00ea AE42     		cmp	r6, r5
+ 379 00ec 02D1     		bne	.L18
+ 300:Components/Device/Src/bmi088.c ****     {
+ 380              		.loc 1 300 81 is_stmt 1 discriminator 2 view .LVU94
+ 300:Components/Device/Src/bmi088.c ****     {
+ 381              		.loc 1 300 94 is_stmt 0 discriminator 2 view .LVU95
+ 382 00ee 0134     		adds	r4, r4, #1
+ 383              	.LVL58:
+ 300:Components/Device/Src/bmi088.c ****     {
+ 384              		.loc 1 300 94 discriminator 2 view .LVU96
+ 385 00f0 E4B2     		uxtb	r4, r4
+ 386              	.LVL59:
+ 300:Components/Device/Src/bmi088.c ****     {
+ 387              		.loc 1 300 94 discriminator 2 view .LVU97
+ 388 00f2 D5E7     		b	.L12
+ 389              	.L18:
+ 331:Components/Device/Src/bmi088.c ****         }
+ 390              		.loc 1 331 13 is_stmt 1 view .LVU98
+ 331:Components/Device/Src/bmi088.c ****         }
+ 391              		.loc 1 331 20 is_stmt 0 view .LVU99
+ 392 00f4 04EB4407 		add	r7, r4, r4, lsl #1
+ 393 00f8 034B     		ldr	r3, .L19
+ 394 00fa 1F44     		add	r7, r7, r3
+ 395 00fc B878     		ldrb	r0, [r7, #2]	@ zero_extendqisi2
+ 396 00fe 00E0     		b	.L11
+ 397              	.LVL60:
+ 398              	.L17:
+ 331:Components/Device/Src/bmi088.c ****         }
+ 399              		.loc 1 331 20 view .LVU100
+ 400              	.LBE2:
+ 336:Components/Device/Src/bmi088.c **** }
+ 401              		.loc 1 336 12 view .LVU101
+ 402 0100 0020     		movs	r0, #0
+ 403              	.LVL61:
+ 404              	.L11:
+ 337:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 405              		.loc 1 337 1 view .LVU102
+ 406 0102 F8BD     		pop	{r3, r4, r5, r6, r7, pc}
+ 407              	.LVL62:
+ 408              	.L15:
+ 296:Components/Device/Src/bmi088.c ****     }
+ 409              		.loc 1 296 16 view .LVU103
+ 410 0104 FF20     		movs	r0, #255
+ 411 0106 FCE7     		b	.L11
+ 412              	.L20:
+ 413              		.align	2
+ 414              	.L19:
+ 415 0108 00000000 		.word	.LANCHOR0
+ 416              		.cfi_endproc
+ 417              	.LFE1:
+ 419              		.section	.text.BMI088_Gyro_Init,"ax",%progbits
+ 420              		.align	1
+ 421              		.syntax unified
+ 422              		.thumb
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 19
+
+
+ 423              		.thumb_func
+ 425              	BMI088_Gyro_Init:
+ 426              	.LFB2:
+ 348:Components/Device/Src/bmi088.c ****     uint8_t res = 0;
+ 427              		.loc 1 348 1 is_stmt 1 view -0
+ 428              		.cfi_startproc
+ 429              		@ args = 0, pretend = 0, frame = 8
+ 430              		@ frame_needed = 0, uses_anonymous_args = 0
+ 431 0000 F0B5     		push	{r4, r5, r6, r7, lr}
+ 432              	.LCFI4:
+ 433              		.cfi_def_cfa_offset 20
+ 434              		.cfi_offset 4, -20
+ 435              		.cfi_offset 5, -16
+ 436              		.cfi_offset 6, -12
+ 437              		.cfi_offset 7, -8
+ 438              		.cfi_offset 14, -4
+ 439 0002 83B0     		sub	sp, sp, #12
+ 440              	.LCFI5:
+ 441              		.cfi_def_cfa_offset 32
+ 349:Components/Device/Src/bmi088.c **** 
+ 442              		.loc 1 349 5 view .LVU105
+ 349:Components/Device/Src/bmi088.c **** 
+ 443              		.loc 1 349 13 is_stmt 0 view .LVU106
+ 444 0004 0024     		movs	r4, #0
+ 445 0006 8DF80740 		strb	r4, [sp, #7]
+ 353:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 446              		.loc 1 353 5 is_stmt 1 view .LVU107
+ 447 000a FFF7FEFF 		bl	BMI088_GYRO_NS_L
+ 448              	.LVL63:
+ 353:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 449              		.loc 1 353 5 view .LVU108
+ 450 000e 0DF10701 		add	r1, sp, #7
+ 451 0012 2046     		mov	r0, r4
+ 452 0014 FFF7FEFF 		bl	BMI088_Read_Single_Reg
+ 453              	.LVL64:
+ 353:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 454              		.loc 1 353 5 view .LVU109
+ 455 0018 FFF7FEFF 		bl	BMI088_GYRO_NS_H
+ 456              	.LVL65:
+ 353:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 457              		.loc 1 353 58 view .LVU110
+ 355:Components/Device/Src/bmi088.c ****     /* read again */
+ 458              		.loc 1 355 5 view .LVU111
+ 459 001c 9620     		movs	r0, #150
+ 460 001e FFF7FEFF 		bl	Delay_us
+ 461              	.LVL66:
+ 357:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 462              		.loc 1 357 5 view .LVU112
+ 463 0022 FFF7FEFF 		bl	BMI088_GYRO_NS_L
+ 464              	.LVL67:
+ 357:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 465              		.loc 1 357 5 view .LVU113
+ 466 0026 0DF10701 		add	r1, sp, #7
+ 467 002a 2046     		mov	r0, r4
+ 468 002c FFF7FEFF 		bl	BMI088_Read_Single_Reg
+ 469              	.LVL68:
+ 357:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 20
+
+
+ 470              		.loc 1 357 5 view .LVU114
+ 471 0030 FFF7FEFF 		bl	BMI088_GYRO_NS_H
+ 472              	.LVL69:
+ 357:Components/Device/Src/bmi088.c ****     /* waiting 150us */
+ 473              		.loc 1 357 58 view .LVU115
+ 359:Components/Device/Src/bmi088.c **** 
+ 474              		.loc 1 359 5 view .LVU116
+ 475 0034 9620     		movs	r0, #150
+ 476 0036 FFF7FEFF 		bl	Delay_us
+ 477              	.LVL70:
+ 363:Components/Device/Src/bmi088.c ****     /* software reset waiting time, there is 80ms */
+ 478              		.loc 1 363 5 view .LVU117
+ 479 003a FFF7FEFF 		bl	BMI088_GYRO_NS_L
+ 480              	.LVL71:
+ 363:Components/Device/Src/bmi088.c ****     /* software reset waiting time, there is 80ms */
+ 481              		.loc 1 363 5 view .LVU118
+ 482 003e B621     		movs	r1, #182
+ 483 0040 1420     		movs	r0, #20
+ 484 0042 FFF7FEFF 		bl	BMI088_Write_Single_Reg
+ 485              	.LVL72:
+ 363:Components/Device/Src/bmi088.c ****     /* software reset waiting time, there is 80ms */
+ 486              		.loc 1 363 5 view .LVU119
+ 487 0046 FFF7FEFF 		bl	BMI088_GYRO_NS_H
+ 488              	.LVL73:
+ 363:Components/Device/Src/bmi088.c ****     /* software reset waiting time, there is 80ms */
+ 489              		.loc 1 363 85 view .LVU120
+ 365:Components/Device/Src/bmi088.c **** 
+ 490              		.loc 1 365 5 view .LVU121
+ 491 004a 5020     		movs	r0, #80
+ 492 004c FFF7FEFF 		bl	Delay_ms
+ 493              	.LVL74:
+ 368:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 494              		.loc 1 368 5 view .LVU122
+ 495 0050 FFF7FEFF 		bl	BMI088_GYRO_NS_L
+ 496              	.LVL75:
+ 368:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 497              		.loc 1 368 5 view .LVU123
+ 498 0054 0DF10701 		add	r1, sp, #7
+ 499 0058 2046     		mov	r0, r4
+ 500 005a FFF7FEFF 		bl	BMI088_Read_Single_Reg
+ 501              	.LVL76:
+ 368:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 502              		.loc 1 368 5 view .LVU124
+ 503 005e FFF7FEFF 		bl	BMI088_GYRO_NS_H
+ 504              	.LVL77:
+ 368:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 505              		.loc 1 368 58 view .LVU125
+ 369:Components/Device/Src/bmi088.c ****     BMI088_Gyro_Read_Single_Reg(BMI088_GYRO_CHIP_ID, res);
+ 506              		.loc 1 369 5 view .LVU126
+ 507 0062 9620     		movs	r0, #150
+ 508 0064 FFF7FEFF 		bl	Delay_us
+ 509              	.LVL78:
+ 370:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 510              		.loc 1 370 5 view .LVU127
+ 511 0068 FFF7FEFF 		bl	BMI088_GYRO_NS_L
+ 512              	.LVL79:
+ 370:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 21
+
+
+ 513              		.loc 1 370 5 view .LVU128
+ 514 006c 0DF10701 		add	r1, sp, #7
+ 515 0070 2046     		mov	r0, r4
+ 516 0072 FFF7FEFF 		bl	BMI088_Read_Single_Reg
+ 517              	.LVL80:
+ 370:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 518              		.loc 1 370 5 view .LVU129
+ 519 0076 FFF7FEFF 		bl	BMI088_GYRO_NS_H
+ 520              	.LVL81:
+ 370:Components/Device/Src/bmi088.c ****     Delay_us(BMI088_COM_WAIT_SENSOR_TIME);
+ 521              		.loc 1 370 58 view .LVU130
+ 371:Components/Device/Src/bmi088.c **** 
+ 522              		.loc 1 371 5 view .LVU131
+ 523 007a 9620     		movs	r0, #150
+ 524 007c FFF7FEFF 		bl	Delay_us
+ 525              	.LVL82:
+ 374:Components/Device/Src/bmi088.c ****     {
+ 526              		.loc 1 374 5 view .LVU132
+ 374:Components/Device/Src/bmi088.c ****     {
+ 527              		.loc 1 374 13 is_stmt 0 view .LVU133
+ 528 0080 9DF80730 		ldrb	r3, [sp, #7]	@ zero_extendqisi2
+ 374:Components/Device/Src/bmi088.c ****     {
+ 529              		.loc 1 374 8 view .LVU134
+ 530 0084 0F2B     		cmp	r3, #15
+ 531 0086 2ED1     		bne	.L26
+ 532              	.L23:
+ 533              	.LVL83:
+ 534              	.LBB3:
+ 380:Components/Device/Src/bmi088.c ****     {
+ 535              		.loc 1 380 37 is_stmt 1 discriminator 1 view .LVU135
+ 380:Components/Device/Src/bmi088.c ****     {
+ 536              		.loc 1 380 5 is_stmt 0 discriminator 1 view .LVU136
+ 537 0088 052C     		cmp	r4, #5
+ 538 008a 29D8     		bhi	.L28
+ 396:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 539              		.loc 1 396 9 is_stmt 1 view .LVU137
+ 540 008c FFF7FEFF 		bl	BMI088_GYRO_NS_L
+ 541              	.LVL84:
+ 396:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 542              		.loc 1 396 9 view .LVU138
+ 543 0090 164A     		ldr	r2, .L30
+ 544 0092 04EB4403 		add	r3, r4, r4, lsl #1
+ 545 0096 D118     		adds	r1, r2, r3
+ 546 0098 4D78     		ldrb	r5, [r1, #1]	@ zero_extendqisi2
+ 547 009a D65C     		ldrb	r6, [r2, r3]	@ zero_extendqisi2
+ 548 009c 2946     		mov	r1, r5
+ 549 009e 3046     		mov	r0, r6
+ 550 00a0 FFF7FEFF 		bl	BMI088_Write_Single_Reg
+ 551              	.LVL85:
+ 396:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 552              		.loc 1 396 9 view .LVU139
+ 553 00a4 FFF7FEFF 		bl	BMI088_GYRO_NS_H
+ 554              	.LVL86:
+ 396:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 555              		.loc 1 396 163 view .LVU140
+ 398:Components/Device/Src/bmi088.c **** 
+ 556              		.loc 1 398 9 view .LVU141
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 22
+
+
+ 557 00a8 9620     		movs	r0, #150
+ 558 00aa FFF7FEFF 		bl	Delay_us
+ 559              	.LVL87:
+ 401:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 560              		.loc 1 401 9 view .LVU142
+ 561 00ae FFF7FEFF 		bl	BMI088_GYRO_NS_L
+ 562              	.LVL88:
+ 401:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 563              		.loc 1 401 9 view .LVU143
+ 564 00b2 0DF10701 		add	r1, sp, #7
+ 565 00b6 3046     		mov	r0, r6
+ 566 00b8 FFF7FEFF 		bl	BMI088_Read_Single_Reg
+ 567              	.LVL89:
+ 401:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 568              		.loc 1 401 9 view .LVU144
+ 569 00bc FFF7FEFF 		bl	BMI088_GYRO_NS_H
+ 570              	.LVL90:
+ 401:Components/Device/Src/bmi088.c ****         /* waiting 150us */
+ 571              		.loc 1 401 104 view .LVU145
+ 403:Components/Device/Src/bmi088.c **** 
+ 572              		.loc 1 403 9 view .LVU146
+ 573 00c0 9620     		movs	r0, #150
+ 574 00c2 FFF7FEFF 		bl	Delay_us
+ 575              	.LVL91:
+ 406:Components/Device/Src/bmi088.c ****         {
+ 576              		.loc 1 406 9 view .LVU147
+ 406:Components/Device/Src/bmi088.c ****         {
+ 577              		.loc 1 406 17 is_stmt 0 view .LVU148
+ 578 00c6 9DF80730 		ldrb	r3, [sp, #7]	@ zero_extendqisi2
+ 406:Components/Device/Src/bmi088.c ****         {
+ 579              		.loc 1 406 12 view .LVU149
+ 580 00ca 9D42     		cmp	r5, r3
+ 581 00cc 02D1     		bne	.L29
+ 380:Components/Device/Src/bmi088.c ****     {
+ 582              		.loc 1 380 80 is_stmt 1 discriminator 2 view .LVU150
+ 380:Components/Device/Src/bmi088.c ****     {
+ 583              		.loc 1 380 93 is_stmt 0 discriminator 2 view .LVU151
+ 584 00ce 0134     		adds	r4, r4, #1
+ 585              	.LVL92:
+ 380:Components/Device/Src/bmi088.c ****     {
+ 586              		.loc 1 380 93 discriminator 2 view .LVU152
+ 587 00d0 E4B2     		uxtb	r4, r4
+ 588              	.LVL93:
+ 380:Components/Device/Src/bmi088.c ****     {
+ 589              		.loc 1 380 93 discriminator 2 view .LVU153
+ 590 00d2 D9E7     		b	.L23
+ 591              	.L29:
+ 408:Components/Device/Src/bmi088.c ****         }
+ 592              		.loc 1 408 13 is_stmt 1 view .LVU154
+ 408:Components/Device/Src/bmi088.c ****         }
+ 593              		.loc 1 408 20 is_stmt 0 view .LVU155
+ 594 00d4 04EB4407 		add	r7, r4, r4, lsl #1
+ 595 00d8 044B     		ldr	r3, .L30
+ 596 00da 1F44     		add	r7, r7, r3
+ 597 00dc B878     		ldrb	r0, [r7, #2]	@ zero_extendqisi2
+ 598 00de 00E0     		b	.L22
+ 599              	.L28:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 23
+
+
+ 600              	.LBE3:
+ 413:Components/Device/Src/bmi088.c **** }
+ 601              		.loc 1 413 12 view .LVU156
+ 602 00e0 0020     		movs	r0, #0
+ 603              	.LVL94:
+ 604              	.L22:
+ 414:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 605              		.loc 1 414 1 view .LVU157
+ 606 00e2 03B0     		add	sp, sp, #12
+ 607              	.LCFI6:
+ 608              		.cfi_remember_state
+ 609              		.cfi_def_cfa_offset 20
+ 610              		@ sp needed
+ 611 00e4 F0BD     		pop	{r4, r5, r6, r7, pc}
+ 612              	.L26:
+ 613              	.LCFI7:
+ 614              		.cfi_restore_state
+ 376:Components/Device/Src/bmi088.c ****     }
+ 615              		.loc 1 376 16 view .LVU158
+ 616 00e6 FF20     		movs	r0, #255
+ 617 00e8 FBE7     		b	.L22
+ 618              	.L31:
+ 619 00ea 00BF     		.align	2
+ 620              	.L30:
+ 621 00ec 00000000 		.word	.LANCHOR1
+ 622              		.cfi_endproc
+ 623              	.LFE2:
+ 625              		.section	.text.BMI088_Init,"ax",%progbits
+ 626              		.align	1
+ 627              		.global	BMI088_Init
+ 628              		.syntax unified
+ 629              		.thumb
+ 630              		.thumb_func
+ 632              	BMI088_Init:
+ 633              	.LFB3:
+ 425:Components/Device/Src/bmi088.c ****   BMI088_Status_e status = BMI088_NO_ERROR;
+ 634              		.loc 1 425 1 is_stmt 1 view -0
+ 635              		.cfi_startproc
+ 636              		@ args = 0, pretend = 0, frame = 0
+ 637              		@ frame_needed = 0, uses_anonymous_args = 0
+ 638 0000 10B5     		push	{r4, lr}
+ 639              	.LCFI8:
+ 640              		.cfi_def_cfa_offset 8
+ 641              		.cfi_offset 4, -8
+ 642              		.cfi_offset 14, -4
+ 426:Components/Device/Src/bmi088.c **** 
+ 643              		.loc 1 426 3 view .LVU160
+ 644              	.LVL95:
+ 426:Components/Device/Src/bmi088.c **** 
+ 645              		.loc 1 426 19 is_stmt 0 view .LVU161
+ 646 0002 0024     		movs	r4, #0
+ 647              	.LVL96:
+ 648              	.L33:
+ 429:Components/Device/Src/bmi088.c ****   {
+ 649              		.loc 1 429 3 is_stmt 1 discriminator 1 view .LVU162
+ 432:Components/Device/Src/bmi088.c ****     /* Judge the gyro configuration */
+ 650              		.loc 1 432 5 discriminator 1 view .LVU163
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 24
+
+
+ 432:Components/Device/Src/bmi088.c ****     /* Judge the gyro configuration */
+ 651              		.loc 1 432 15 is_stmt 0 discriminator 1 view .LVU164
+ 652 0004 FFF7FEFF 		bl	BMI088_Accel_Init
+ 653              	.LVL97:
+ 432:Components/Device/Src/bmi088.c ****     /* Judge the gyro configuration */
+ 654              		.loc 1 432 12 discriminator 1 view .LVU165
+ 655 0008 0443     		orrs	r4, r4, r0
+ 656              	.LVL98:
+ 432:Components/Device/Src/bmi088.c ****     /* Judge the gyro configuration */
+ 657              		.loc 1 432 12 discriminator 1 view .LVU166
+ 658 000a E4B2     		uxtb	r4, r4
+ 659              	.LVL99:
+ 434:Components/Device/Src/bmi088.c ****     /* waiting 2ms */
+ 660              		.loc 1 434 5 is_stmt 1 discriminator 1 view .LVU167
+ 434:Components/Device/Src/bmi088.c ****     /* waiting 2ms */
+ 661              		.loc 1 434 15 is_stmt 0 discriminator 1 view .LVU168
+ 662 000c FFF7FEFF 		bl	BMI088_Gyro_Init
+ 663              	.LVL100:
+ 434:Components/Device/Src/bmi088.c ****     /* waiting 2ms */
+ 664              		.loc 1 434 12 discriminator 1 view .LVU169
+ 665 0010 0443     		orrs	r4, r4, r0
+ 666              	.LVL101:
+ 434:Components/Device/Src/bmi088.c ****     /* waiting 2ms */
+ 667              		.loc 1 434 12 discriminator 1 view .LVU170
+ 668 0012 E4B2     		uxtb	r4, r4
+ 669              	.LVL102:
+ 436:Components/Device/Src/bmi088.c ****   }while(status);
+ 670              		.loc 1 436 5 is_stmt 1 discriminator 1 view .LVU171
+ 671 0014 0220     		movs	r0, #2
+ 672 0016 FFF7FEFF 		bl	Delay_ms
+ 673              	.LVL103:
+ 437:Components/Device/Src/bmi088.c **** 
+ 674              		.loc 1 437 9 discriminator 1 view .LVU172
+ 437:Components/Device/Src/bmi088.c **** 
+ 675              		.loc 1 437 3 is_stmt 0 discriminator 1 view .LVU173
+ 676 001a 002C     		cmp	r4, #0
+ 677 001c F2D1     		bne	.L33
+ 440:Components/Device/Src/bmi088.c **** }
+ 678              		.loc 1 440 3 is_stmt 1 view .LVU174
+ 679 001e 0248     		ldr	r0, .L35
+ 680 0020 FFF7FEFF 		bl	BMI088_Offset_Update
+ 681              	.LVL104:
+ 441:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 682              		.loc 1 441 1 is_stmt 0 view .LVU175
+ 683 0024 10BD     		pop	{r4, pc}
+ 684              	.LVL105:
+ 685              	.L36:
+ 441:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 686              		.loc 1 441 1 view .LVU176
+ 687 0026 00BF     		.align	2
+ 688              	.L35:
+ 689 0028 00000000 		.word	.LANCHOR2
+ 690              		.cfi_endproc
+ 691              	.LFE3:
+ 693              		.section	.text.BMI088_Info_Update,"ax",%progbits
+ 694              		.align	1
+ 695              		.global	BMI088_Info_Update
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 25
+
+
+ 696              		.syntax unified
+ 697              		.thumb
+ 698              		.thumb_func
+ 700              	BMI088_Info_Update:
+ 701              	.LVL106:
+ 702              	.LFB4:
+ 452:Components/Device/Src/bmi088.c ****     uint8_t buf[8] = {0, 0, 0, 0, 0, 0};
+ 703              		.loc 1 452 1 is_stmt 1 view -0
+ 704              		.cfi_startproc
+ 705              		@ args = 0, pretend = 0, frame = 8
+ 706              		@ frame_needed = 0, uses_anonymous_args = 0
+ 452:Components/Device/Src/bmi088.c ****     uint8_t buf[8] = {0, 0, 0, 0, 0, 0};
+ 707              		.loc 1 452 1 is_stmt 0 view .LVU178
+ 708 0000 10B5     		push	{r4, lr}
+ 709              	.LCFI9:
+ 710              		.cfi_def_cfa_offset 8
+ 711              		.cfi_offset 4, -8
+ 712              		.cfi_offset 14, -4
+ 713 0002 82B0     		sub	sp, sp, #8
+ 714              	.LCFI10:
+ 715              		.cfi_def_cfa_offset 16
+ 716 0004 0446     		mov	r4, r0
+ 453:Components/Device/Src/bmi088.c **** 
+ 717              		.loc 1 453 5 is_stmt 1 view .LVU179
+ 453:Components/Device/Src/bmi088.c **** 
+ 718              		.loc 1 453 13 is_stmt 0 view .LVU180
+ 719 0006 624B     		ldr	r3, .L42
+ 720 0008 93E80300 		ldm	r3, {r0, r1}
+ 721              	.LVL107:
+ 453:Components/Device/Src/bmi088.c **** 
+ 722              		.loc 1 453 13 view .LVU181
+ 723 000c 0090     		str	r0, [sp]
+ 724 000e ADF80410 		strh	r1, [sp, #4]	@ movhi
+ 725 0012 090C     		lsrs	r1, r1, #16
+ 726 0014 8DF80610 		strb	r1, [sp, #6]
+ 727 0018 0023     		movs	r3, #0
+ 728 001a 8DF80730 		strb	r3, [sp, #7]
+ 456:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_X = (int16_t)((buf[1] << 8) | buf[0]);
+ 729              		.loc 1 456 3 is_stmt 1 view .LVU182
+ 730 001e FFF7FEFF 		bl	BMI088_ACCEL_NS_L
+ 731              	.LVL108:
+ 456:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_X = (int16_t)((buf[1] << 8) | buf[0]);
+ 732              		.loc 1 456 3 view .LVU183
+ 733 0022 9220     		movs	r0, #146
+ 734 0024 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 735              	.LVL109:
+ 456:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_X = (int16_t)((buf[1] << 8) | buf[0]);
+ 736              		.loc 1 456 3 view .LVU184
+ 737 0028 0622     		movs	r2, #6
+ 738 002a 6946     		mov	r1, sp
+ 739 002c 1220     		movs	r0, #18
+ 740 002e FFF7FEFF 		bl	BMI088_Read_Multi_Reg
+ 741              	.LVL110:
+ 456:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_X = (int16_t)((buf[1] << 8) | buf[0]);
+ 742              		.loc 1 456 3 view .LVU185
+ 743 0032 FFF7FEFF 		bl	BMI088_ACCEL_NS_H
+ 744              	.LVL111:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 26
+
+
+ 456:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_X = (int16_t)((buf[1] << 8) | buf[0]);
+ 745              		.loc 1 456 59 view .LVU186
+ 457:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Y = (int16_t)((buf[3] << 8) | buf[2]);
+ 746              		.loc 1 457 5 view .LVU187
+ 457:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Y = (int16_t)((buf[3] << 8) | buf[2]);
+ 747              		.loc 1 457 51 is_stmt 0 view .LVU188
+ 748 0036 9DF80130 		ldrb	r3, [sp, #1]	@ zero_extendqisi2
+ 457:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Y = (int16_t)((buf[3] << 8) | buf[2]);
+ 749              		.loc 1 457 66 view .LVU189
+ 750 003a 9DF80010 		ldrb	r1, [sp]	@ zero_extendqisi2
+ 457:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Y = (int16_t)((buf[3] << 8) | buf[2]);
+ 751              		.loc 1 457 37 view .LVU190
+ 752 003e 41EA0321 		orr	r1, r1, r3, lsl #8
+ 753 0042 09B2     		sxth	r1, r1
+ 457:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Y = (int16_t)((buf[3] << 8) | buf[2]);
+ 754              		.loc 1 457 35 view .LVU191
+ 755 0044 2184     		strh	r1, [r4, #32]	@ movhi
+ 458:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Z = (int16_t)((buf[5] << 8) | buf[4]);
+ 756              		.loc 1 458 5 is_stmt 1 view .LVU192
+ 458:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Z = (int16_t)((buf[5] << 8) | buf[4]);
+ 757              		.loc 1 458 51 is_stmt 0 view .LVU193
+ 758 0046 9DF80330 		ldrb	r3, [sp, #3]	@ zero_extendqisi2
+ 458:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Z = (int16_t)((buf[5] << 8) | buf[4]);
+ 759              		.loc 1 458 66 view .LVU194
+ 760 004a 9DF80220 		ldrb	r2, [sp, #2]	@ zero_extendqisi2
+ 458:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Z = (int16_t)((buf[5] << 8) | buf[4]);
+ 761              		.loc 1 458 37 view .LVU195
+ 762 004e 42EA0322 		orr	r2, r2, r3, lsl #8
+ 763 0052 12B2     		sxth	r2, r2
+ 458:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Accel_Z = (int16_t)((buf[5] << 8) | buf[4]);
+ 764              		.loc 1 458 35 view .LVU196
+ 765 0054 6284     		strh	r2, [r4, #34]	@ movhi
+ 459:Components/Device/Src/bmi088.c **** 
+ 766              		.loc 1 459 5 is_stmt 1 view .LVU197
+ 459:Components/Device/Src/bmi088.c **** 
+ 767              		.loc 1 459 51 is_stmt 0 view .LVU198
+ 768 0056 9DF80500 		ldrb	r0, [sp, #5]	@ zero_extendqisi2
+ 459:Components/Device/Src/bmi088.c **** 
+ 769              		.loc 1 459 66 view .LVU199
+ 770 005a 9DF80430 		ldrb	r3, [sp, #4]	@ zero_extendqisi2
+ 459:Components/Device/Src/bmi088.c **** 
+ 771              		.loc 1 459 37 view .LVU200
+ 772 005e 43EA0023 		orr	r3, r3, r0, lsl #8
+ 773 0062 1BB2     		sxth	r3, r3
+ 459:Components/Device/Src/bmi088.c **** 
+ 774              		.loc 1 459 35 view .LVU201
+ 775 0064 A384     		strh	r3, [r4, #36]	@ movhi
+ 462:Components/Device/Src/bmi088.c **** 		BMI088_Info->Accel[1] = BMI088_ACCEL_SEN * BMI088_Info->MPU_Info.Accel_Y;
+ 776              		.loc 1 462 5 is_stmt 1 view .LVU202
+ 462:Components/Device/Src/bmi088.c **** 		BMI088_Info->Accel[1] = BMI088_ACCEL_SEN * BMI088_Info->MPU_Info.Accel_Y;
+ 777              		.loc 1 462 46 is_stmt 0 view .LVU203
+ 778 0066 07EE901A 		vmov	s15, r1	@ int
+ 779 006a B8EEE77A 		vcvt.f32.s32	s14, s15
+ 780 006e DFED496A 		vldr.32	s13, .L42+4
+ 781 0072 27EE267A 		vmul.f32	s14, s14, s13
+ 462:Components/Device/Src/bmi088.c **** 		BMI088_Info->Accel[1] = BMI088_ACCEL_SEN * BMI088_Info->MPU_Info.Accel_Y;
+ 782              		.loc 1 462 27 view .LVU204
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 27
+
+
+ 783 0076 84ED017A 		vstr.32	s14, [r4, #4]
+ 463:Components/Device/Src/bmi088.c **** 		BMI088_Info->Accel[2] = BMI088_ACCEL_SEN * BMI088_Info->MPU_Info.Accel_Z;
+ 784              		.loc 1 463 3 is_stmt 1 view .LVU205
+ 463:Components/Device/Src/bmi088.c **** 		BMI088_Info->Accel[2] = BMI088_ACCEL_SEN * BMI088_Info->MPU_Info.Accel_Z;
+ 785              		.loc 1 463 44 is_stmt 0 view .LVU206
+ 786 007a 07EE902A 		vmov	s15, r2	@ int
+ 787 007e B8EEE77A 		vcvt.f32.s32	s14, s15
+ 788 0082 27EE267A 		vmul.f32	s14, s14, s13
+ 463:Components/Device/Src/bmi088.c **** 		BMI088_Info->Accel[2] = BMI088_ACCEL_SEN * BMI088_Info->MPU_Info.Accel_Z;
+ 789              		.loc 1 463 25 view .LVU207
+ 790 0086 84ED027A 		vstr.32	s14, [r4, #8]
+ 464:Components/Device/Src/bmi088.c **** 
+ 791              		.loc 1 464 3 is_stmt 1 view .LVU208
+ 464:Components/Device/Src/bmi088.c **** 
+ 792              		.loc 1 464 44 is_stmt 0 view .LVU209
+ 793 008a 07EE903A 		vmov	s15, r3	@ int
+ 794 008e F8EEE77A 		vcvt.f32.s32	s15, s15
+ 795 0092 67EEA67A 		vmul.f32	s15, s15, s13
+ 464:Components/Device/Src/bmi088.c **** 
+ 796              		.loc 1 464 25 view .LVU210
+ 797 0096 C4ED037A 		vstr.32	s15, [r4, #12]
+ 467:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Temperature = (int16_t)((buf[0] << 3) | (buf[1] >> 5));
+ 798              		.loc 1 467 5 is_stmt 1 view .LVU211
+ 799 009a FFF7FEFF 		bl	BMI088_ACCEL_NS_L
+ 800              	.LVL112:
+ 467:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Temperature = (int16_t)((buf[0] << 3) | (buf[1] >> 5));
+ 801              		.loc 1 467 5 view .LVU212
+ 802 009e A220     		movs	r0, #162
+ 803 00a0 FFF7FEFF 		bl	BMI088_Read_Write_Byte
+ 804              	.LVL113:
+ 467:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Temperature = (int16_t)((buf[0] << 3) | (buf[1] >> 5));
+ 805              		.loc 1 467 5 view .LVU213
+ 806 00a4 0222     		movs	r2, #2
+ 807 00a6 6946     		mov	r1, sp
+ 808 00a8 2220     		movs	r0, #34
+ 809 00aa FFF7FEFF 		bl	BMI088_Read_Multi_Reg
+ 810              	.LVL114:
+ 467:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Temperature = (int16_t)((buf[0] << 3) | (buf[1] >> 5));
+ 811              		.loc 1 467 5 view .LVU214
+ 812 00ae FFF7FEFF 		bl	BMI088_ACCEL_NS_H
+ 813              	.LVL115:
+ 467:Components/Device/Src/bmi088.c ****     BMI088_Info->MPU_Info.Temperature = (int16_t)((buf[0] << 3) | (buf[1] >> 5));
+ 814              		.loc 1 467 55 view .LVU215
+ 468:Components/Device/Src/bmi088.c ****     if (BMI088_Info->MPU_Info.Temperature > 1023) BMI088_Info->MPU_Info.Temperature -= 2048;
+ 815              		.loc 1 468 5 view .LVU216
+ 468:Components/Device/Src/bmi088.c ****     if (BMI088_Info->MPU_Info.Temperature > 1023) BMI088_Info->MPU_Info.Temperature -= 2048;
+ 816              		.loc 1 468 55 is_stmt 0 view .LVU217
+ 817 00b2 9DF80020 		ldrb	r2, [sp]	@ zero_extendqisi2
+ 468:Components/Device/Src/bmi088.c ****     if (BMI088_Info->MPU_Info.Temperature > 1023) BMI088_Info->MPU_Info.Temperature -= 2048;
+ 818              		.loc 1 468 71 view .LVU218
+ 819 00b6 9DF80130 		ldrb	r3, [sp, #1]	@ zero_extendqisi2
+ 468:Components/Device/Src/bmi088.c ****     if (BMI088_Info->MPU_Info.Temperature > 1023) BMI088_Info->MPU_Info.Temperature -= 2048;
+ 820              		.loc 1 468 41 view .LVU219
+ 821 00ba 5B09     		lsrs	r3, r3, #5
+ 822 00bc 43EAC203 		orr	r3, r3, r2, lsl #3
+ 468:Components/Device/Src/bmi088.c ****     if (BMI088_Info->MPU_Info.Temperature > 1023) BMI088_Info->MPU_Info.Temperature -= 2048;
+ 823              		.loc 1 468 39 view .LVU220
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 28
+
+
+ 824 00c0 A385     		strh	r3, [r4, #44]	@ movhi
+ 469:Components/Device/Src/bmi088.c **** 
+ 825              		.loc 1 469 5 is_stmt 1 view .LVU221
+ 469:Components/Device/Src/bmi088.c **** 
+ 826              		.loc 1 469 8 is_stmt 0 view .LVU222
+ 827 00c2 B3F5806F 		cmp	r3, #1024
+ 828 00c6 02DB     		blt	.L38
+ 469:Components/Device/Src/bmi088.c **** 
+ 829              		.loc 1 469 51 is_stmt 1 discriminator 1 view .LVU223
+ 469:Components/Device/Src/bmi088.c **** 
+ 830              		.loc 1 469 85 is_stmt 0 discriminator 1 view .LVU224
+ 831 00c8 A3F50063 		sub	r3, r3, #2048
+ 832 00cc A385     		strh	r3, [r4, #44]	@ movhi
+ 833              	.L38:
+ 472:Components/Device/Src/bmi088.c **** 
+ 834              		.loc 1 472 5 is_stmt 1 view .LVU225
+ 472:Components/Device/Src/bmi088.c **** 
+ 835              		.loc 1 472 53 is_stmt 0 view .LVU226
+ 836 00ce B4F92C30 		ldrsh	r3, [r4, #44]
+ 837 00d2 07EE903A 		vmov	s15, r3	@ int
+ 472:Components/Device/Src/bmi088.c **** 
+ 838              		.loc 1 472 66 view .LVU227
+ 839 00d6 F8EEE77A 		vcvt.f32.s32	s15, s15
+ 840 00da B4EE007A 		vmov.f32	s14, #1.25e-1
+ 841 00de 67EE877A 		vmul.f32	s15, s15, s14
+ 472:Components/Device/Src/bmi088.c **** 
+ 842              		.loc 1 472 87 view .LVU228
+ 843 00e2 B3EE077A 		vmov.f32	s14, #2.3e+1
+ 844 00e6 77EE877A 		vadd.f32	s15, s15, s14
+ 472:Components/Device/Src/bmi088.c **** 
+ 845              		.loc 1 472 30 view .LVU229
+ 846 00ea C4ED077A 		vstr.32	s15, [r4, #28]
+ 475:Components/Device/Src/bmi088.c ****     /* check the ID */
+ 847              		.loc 1 475 3 is_stmt 1 view .LVU230
+ 848 00ee FFF7FEFF 		bl	BMI088_GYRO_NS_L
+ 849              	.LVL116:
+ 475:Components/Device/Src/bmi088.c ****     /* check the ID */
+ 850              		.loc 1 475 3 view .LVU231
+ 851 00f2 0822     		movs	r2, #8
+ 852 00f4 6946     		mov	r1, sp
+ 853 00f6 0020     		movs	r0, #0
+ 854 00f8 FFF7FEFF 		bl	BMI088_Read_Multi_Reg
+ 855              	.LVL117:
+ 475:Components/Device/Src/bmi088.c ****     /* check the ID */
+ 856              		.loc 1 475 3 view .LVU232
+ 857 00fc FFF7FEFF 		bl	BMI088_GYRO_NS_H
+ 858              	.LVL118:
+ 475:Components/Device/Src/bmi088.c ****     /* check the ID */
+ 859              		.loc 1 475 58 view .LVU233
+ 477:Components/Device/Src/bmi088.c ****     {
+ 860              		.loc 1 477 5 view .LVU234
+ 477:Components/Device/Src/bmi088.c ****     {
+ 861              		.loc 1 477 11 is_stmt 0 view .LVU235
+ 862 0100 9DF80030 		ldrb	r3, [sp]	@ zero_extendqisi2
+ 477:Components/Device/Src/bmi088.c ****     {
+ 863              		.loc 1 477 7 view .LVU236
+ 864 0104 0F2B     		cmp	r3, #15
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 29
+
+
+ 865 0106 2DD0     		beq	.L41
+ 866              	.L39:
+ 485:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[1] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Y - BMI088_Info->Offsets_Gyr
+ 867              		.loc 1 485 3 is_stmt 1 view .LVU237
+ 485:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[1] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Y - BMI088_Info->Offsets_Gyr
+ 868              		.loc 1 485 65 is_stmt 0 view .LVU238
+ 869 0108 B4F92630 		ldrsh	r3, [r4, #38]
+ 870 010c 07EE103A 		vmov	s14, r3	@ int
+ 485:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[1] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Y - BMI088_Info->Offsets_Gyr
+ 871              		.loc 1 485 42 view .LVU239
+ 872 0110 B8EEC77A 		vcvt.f32.s32	s14, s14
+ 873 0114 DFED206A 		vldr.32	s13, .L42+8
+ 874 0118 27EE267A 		vmul.f32	s14, s14, s13
+ 485:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[1] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Y - BMI088_Info->Offsets_Gyr
+ 875              		.loc 1 485 86 view .LVU240
+ 876 011c D4ED0C7A 		vldr.32	s15, [r4, #48]
+ 485:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[1] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Y - BMI088_Info->Offsets_Gyr
+ 877              		.loc 1 485 73 view .LVU241
+ 878 0120 37EE677A 		vsub.f32	s14, s14, s15
+ 485:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[1] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Y - BMI088_Info->Offsets_Gyr
+ 879              		.loc 1 485 24 view .LVU242
+ 880 0124 84ED047A 		vstr.32	s14, [r4, #16]
+ 486:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[2] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Z - BMI088_Info->Offsets_Gyr
+ 881              		.loc 1 486 4 is_stmt 1 view .LVU243
+ 486:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[2] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Z - BMI088_Info->Offsets_Gyr
+ 882              		.loc 1 486 66 is_stmt 0 view .LVU244
+ 883 0128 B4F92830 		ldrsh	r3, [r4, #40]
+ 884 012c 07EE103A 		vmov	s14, r3	@ int
+ 486:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[2] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Z - BMI088_Info->Offsets_Gyr
+ 885              		.loc 1 486 43 view .LVU245
+ 886 0130 B8EEC77A 		vcvt.f32.s32	s14, s14
+ 887 0134 27EE267A 		vmul.f32	s14, s14, s13
+ 486:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[2] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Z - BMI088_Info->Offsets_Gyr
+ 888              		.loc 1 486 87 view .LVU246
+ 889 0138 D4ED0D7A 		vldr.32	s15, [r4, #52]
+ 486:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[2] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Z - BMI088_Info->Offsets_Gyr
+ 890              		.loc 1 486 74 view .LVU247
+ 891 013c 37EE677A 		vsub.f32	s14, s14, s15
+ 486:Components/Device/Src/bmi088.c **** 	  BMI088_Info->Gyro[2] = BMI088_GYRO_SEN * BMI088_Info->MPU_Info.Gyro_Z - BMI088_Info->Offsets_Gyr
+ 892              		.loc 1 486 25 view .LVU248
+ 893 0140 84ED057A 		vstr.32	s14, [r4, #20]
+ 487:Components/Device/Src/bmi088.c **** }
+ 894              		.loc 1 487 4 is_stmt 1 view .LVU249
+ 487:Components/Device/Src/bmi088.c **** }
+ 895              		.loc 1 487 66 is_stmt 0 view .LVU250
+ 896 0144 B4F92A30 		ldrsh	r3, [r4, #42]
+ 897 0148 07EE903A 		vmov	s15, r3	@ int
+ 487:Components/Device/Src/bmi088.c **** }
+ 898              		.loc 1 487 43 view .LVU251
+ 899 014c F8EEE77A 		vcvt.f32.s32	s15, s15
+ 900 0150 67EEA67A 		vmul.f32	s15, s15, s13
+ 487:Components/Device/Src/bmi088.c **** }
+ 901              		.loc 1 487 87 view .LVU252
+ 902 0154 94ED0E7A 		vldr.32	s14, [r4, #56]
+ 487:Components/Device/Src/bmi088.c **** }
+ 903              		.loc 1 487 74 view .LVU253
+ 904 0158 77EEC77A 		vsub.f32	s15, s15, s14
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 30
+
+
+ 487:Components/Device/Src/bmi088.c **** }
+ 905              		.loc 1 487 25 view .LVU254
+ 906 015c C4ED067A 		vstr.32	s15, [r4, #24]
+ 488:Components/Device/Src/bmi088.c **** //------------------------------------------------------------------------------
+ 907              		.loc 1 488 1 view .LVU255
+ 908 0160 02B0     		add	sp, sp, #8
+ 909              	.LCFI11:
+ 910              		.cfi_remember_state
+ 911              		.cfi_def_cfa_offset 8
+ 912              		@ sp needed
+ 913 0162 10BD     		pop	{r4, pc}
+ 914              	.LVL119:
+ 915              	.L41:
+ 916              	.LCFI12:
+ 917              		.cfi_restore_state
+ 479:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Y = (int16_t)((buf[5] << 8) | buf[4]);
+ 918              		.loc 1 479 7 is_stmt 1 view .LVU256
+ 479:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Y = (int16_t)((buf[5] << 8) | buf[4]);
+ 919              		.loc 1 479 52 is_stmt 0 view .LVU257
+ 920 0164 9DF80320 		ldrb	r2, [sp, #3]	@ zero_extendqisi2
+ 479:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Y = (int16_t)((buf[5] << 8) | buf[4]);
+ 921              		.loc 1 479 67 view .LVU258
+ 922 0168 9DF80230 		ldrb	r3, [sp, #2]	@ zero_extendqisi2
+ 479:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Y = (int16_t)((buf[5] << 8) | buf[4]);
+ 923              		.loc 1 479 38 view .LVU259
+ 924 016c 43EA0223 		orr	r3, r3, r2, lsl #8
+ 479:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Y = (int16_t)((buf[5] << 8) | buf[4]);
+ 925              		.loc 1 479 36 view .LVU260
+ 926 0170 E384     		strh	r3, [r4, #38]	@ movhi
+ 480:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Z = (int16_t)((buf[7] << 8) | buf[6]);
+ 927              		.loc 1 480 7 is_stmt 1 view .LVU261
+ 480:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Z = (int16_t)((buf[7] << 8) | buf[6]);
+ 928              		.loc 1 480 52 is_stmt 0 view .LVU262
+ 929 0172 9DF80520 		ldrb	r2, [sp, #5]	@ zero_extendqisi2
+ 480:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Z = (int16_t)((buf[7] << 8) | buf[6]);
+ 930              		.loc 1 480 67 view .LVU263
+ 931 0176 9DF80430 		ldrb	r3, [sp, #4]	@ zero_extendqisi2
+ 480:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Z = (int16_t)((buf[7] << 8) | buf[6]);
+ 932              		.loc 1 480 38 view .LVU264
+ 933 017a 43EA0223 		orr	r3, r3, r2, lsl #8
+ 480:Components/Device/Src/bmi088.c ****       BMI088_Info->MPU_Info.Gyro_Z = (int16_t)((buf[7] << 8) | buf[6]);
+ 934              		.loc 1 480 36 view .LVU265
+ 935 017e 2385     		strh	r3, [r4, #40]	@ movhi
+ 481:Components/Device/Src/bmi088.c ****     }
+ 936              		.loc 1 481 7 is_stmt 1 view .LVU266
+ 481:Components/Device/Src/bmi088.c ****     }
+ 937              		.loc 1 481 52 is_stmt 0 view .LVU267
+ 938 0180 9DF80720 		ldrb	r2, [sp, #7]	@ zero_extendqisi2
+ 481:Components/Device/Src/bmi088.c ****     }
+ 939              		.loc 1 481 67 view .LVU268
+ 940 0184 9DF80630 		ldrb	r3, [sp, #6]	@ zero_extendqisi2
+ 481:Components/Device/Src/bmi088.c ****     }
+ 941              		.loc 1 481 38 view .LVU269
+ 942 0188 43EA0223 		orr	r3, r3, r2, lsl #8
+ 481:Components/Device/Src/bmi088.c ****     }
+ 943              		.loc 1 481 36 view .LVU270
+ 944 018c 6385     		strh	r3, [r4, #42]	@ movhi
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 31
+
+
+ 945 018e BBE7     		b	.L39
+ 946              	.L43:
+ 947              		.align	2
+ 948              	.L42:
+ 949 0190 00000000 		.word	.LANCHOR3
+ 950 0194 3333EB3A 		.word	988492595
+ 951 0198 58A08B3A 		.word	982229080
+ 952              		.cfi_endproc
+ 953              	.LFE4:
+ 955              		.global	BMI088_Info
+ 956              		.section	.rodata
+ 957              		.align	2
+ 958              		.set	.LANCHOR3,. + 0
+ 959              	.LC0:
+ 960 0000 00000000 		.ascii	"\000\000\000\000\000\000\000"
+ 960      000000
+ 961 0007 00       		.space	1
+ 962              		.section	.bss.BMI088_Info,"aw",%nobits
+ 963              		.align	2
+ 964              		.set	.LANCHOR2,. + 0
+ 967              	BMI088_Info:
+ 968 0000 00000000 		.space	60
+ 968      00000000 
+ 968      00000000 
+ 968      00000000 
+ 968      00000000 
+ 969              		.section	.rodata.Accel_Register_ConfigurationData_ErrorStatus,"a"
+ 970              		.align	2
+ 971              		.set	.LANCHOR0,. + 0
+ 974              	Accel_Register_ConfigurationData_ErrorStatus:
+ 975 0000 7D0401   		.ascii	"}\004\001"
+ 976 0003 7C0002   		.ascii	"|\000\002"
+ 977 0006 40AB03   		.ascii	"@\253\003"
+ 978 0009 410105   		.ascii	"A\001\005"
+ 979 000c 530806   		.ascii	"S\010\006"
+ 980 000f 580407   		.ascii	"X\004\007"
+ 981              		.section	.rodata.Gyro_Register_ConfigurationData_ErrorStatus,"a"
+ 982              		.align	2
+ 983              		.set	.LANCHOR1,. + 0
+ 986              	Gyro_Register_ConfigurationData_ErrorStatus:
+ 987 0000 0F0008   		.ascii	"\017\000\010"
+ 988 0003 108109   		.ascii	"\020\201\011"
+ 989 0006 11000A   		.ascii	"\021\000\012"
+ 990 0009 15800B   		.ascii	"\025\200\013"
+ 991 000c 16000C   		.ascii	"\026\000\014"
+ 992 000f 18010D   		.ascii	"\030\001\015"
+ 993              		.text
+ 994              	.Letext0:
+ 995              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 996              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 997              		.file 4 "Components/Device/Inc/bmi088.h"
+ 998              		.file 5 "Bsp/Inc/bsp_spi.h"
+ 999              		.file 6 "Bsp/Inc/bsp_gpio.h"
+ 1000              		.file 7 "Bsp/Inc/bsp_tick.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s 			page 32
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 bmi088.c
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:20     .text.BMI088_Offset_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:25     .text.BMI088_Offset_Update:00000000 BMI088_Offset_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:54     .text.BMI088_Write_Single_Reg:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:59     .text.BMI088_Write_Single_Reg:00000000 BMI088_Write_Single_Reg
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:86     .text.BMI088_Read_Single_Reg:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:91     .text.BMI088_Read_Single_Reg:00000000 BMI088_Read_Single_Reg
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:125    .text.BMI088_Read_Multi_Reg:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:130    .text.BMI088_Read_Multi_Reg:00000000 BMI088_Read_Multi_Reg
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:185    .text.BMI088_Accel_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:190    .text.BMI088_Accel_Init:00000000 BMI088_Accel_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:415    .text.BMI088_Accel_Init:00000108 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:420    .text.BMI088_Gyro_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:425    .text.BMI088_Gyro_Init:00000000 BMI088_Gyro_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:621    .text.BMI088_Gyro_Init:000000ec $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:626    .text.BMI088_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:632    .text.BMI088_Init:00000000 BMI088_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:689    .text.BMI088_Init:00000028 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:694    .text.BMI088_Info_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:700    .text.BMI088_Info_Update:00000000 BMI088_Info_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:949    .text.BMI088_Info_Update:00000190 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:967    .bss.BMI088_Info:00000000 BMI088_Info
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:957    .rodata:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:963    .bss.BMI088_Info:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:970    .rodata.Accel_Register_ConfigurationData_ErrorStatus:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:974    .rodata.Accel_Register_ConfigurationData_ErrorStatus:00000000 Accel_Register_ConfigurationData_ErrorStatus
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:982    .rodata.Gyro_Register_ConfigurationData_ErrorStatus:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cctE7yLI.s:986    .rodata.Gyro_Register_ConfigurationData_ErrorStatus:00000000 Gyro_Register_ConfigurationData_ErrorStatus
+
+UNDEFINED SYMBOLS
+BMI088_Read_Write_Byte
+BMI088_ACCEL_NS_L
+BMI088_ACCEL_NS_H
+Delay_us
+Delay_ms
+BMI088_GYRO_NS_L
+BMI088_GYRO_NS_H

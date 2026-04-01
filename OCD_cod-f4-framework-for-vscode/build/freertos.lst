@@ -1,0 +1,665 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"freertos.c"
+  16              		.section	.rodata.str1.4,"aMS",%progbits,1
+  17              		.align	2
+  18              	.LC0:
+  19 0000 53746172 		.ascii	"StartINSTask\000"
+  19      74494E53 
+  19      5461736B 
+  19      00
+  20 000d 000000   		.align	2
+  21              	.LC2:
+  22 0010 53746172 		.ascii	"StartDetectTask\000"
+  22      74446574 
+  22      65637454 
+  22      61736B00 
+  23              		.align	2
+  24              	.LC4:
+  25 0020 53746172 		.ascii	"StartTestTask\000"
+  25      74546573 
+  25      74546173 
+  25      6B00
+  26              		.text
+  27              	.Ltext0:
+  28              		.cfi_sections	.debug_frame
+  29              		.section	.text.INS_Task,"ax",%progbits
+  30              		.align	1
+  31              		.weak	INS_Task
+  32              		.syntax unified
+  33              		.thumb
+  34              		.thumb_func
+  36              	INS_Task:
+  37              	.LVL0:
+  38              	.LFB137:
+  39              		.file 1 "Core/Src/freertos.c"
+   1:Core/Src/freertos.c **** /* USER CODE BEGIN Header */
+   2:Core/Src/freertos.c **** /**
+   3:Core/Src/freertos.c ****   ******************************************************************************
+   4:Core/Src/freertos.c ****   * File Name          : freertos.c
+   5:Core/Src/freertos.c ****   * Description        : Code for freertos applications
+   6:Core/Src/freertos.c ****   ******************************************************************************
+   7:Core/Src/freertos.c ****   * @attention
+   8:Core/Src/freertos.c ****   *
+   9:Core/Src/freertos.c ****   * Copyright (c) 2023 STMicroelectronics.
+  10:Core/Src/freertos.c ****   * All rights reserved.
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 2
+
+
+  11:Core/Src/freertos.c ****   *
+  12:Core/Src/freertos.c ****   * This software is licensed under terms that can be found in the LICENSE file
+  13:Core/Src/freertos.c ****   * in the root directory of this software component.
+  14:Core/Src/freertos.c ****   * If no LICENSE file comes with this software, it is provided AS-IS.
+  15:Core/Src/freertos.c ****   *
+  16:Core/Src/freertos.c ****   ******************************************************************************
+  17:Core/Src/freertos.c ****   */
+  18:Core/Src/freertos.c **** /* USER CODE END Header */
+  19:Core/Src/freertos.c **** 
+  20:Core/Src/freertos.c **** /* Includes ------------------------------------------------------------------*/
+  21:Core/Src/freertos.c **** #include "FreeRTOS.h"
+  22:Core/Src/freertos.c **** #include "task.h"
+  23:Core/Src/freertos.c **** #include "main.h"
+  24:Core/Src/freertos.c **** #include "cmsis_os.h"
+  25:Core/Src/freertos.c **** 
+  26:Core/Src/freertos.c **** /* Private includes ----------------------------------------------------------*/
+  27:Core/Src/freertos.c **** /* USER CODE BEGIN Includes */
+  28:Core/Src/freertos.c **** 
+  29:Core/Src/freertos.c **** /* USER CODE END Includes */
+  30:Core/Src/freertos.c **** 
+  31:Core/Src/freertos.c **** /* Private typedef -----------------------------------------------------------*/
+  32:Core/Src/freertos.c **** /* USER CODE BEGIN PTD */
+  33:Core/Src/freertos.c **** 
+  34:Core/Src/freertos.c **** /* USER CODE END PTD */
+  35:Core/Src/freertos.c **** 
+  36:Core/Src/freertos.c **** /* Private define ------------------------------------------------------------*/
+  37:Core/Src/freertos.c **** /* USER CODE BEGIN PD */
+  38:Core/Src/freertos.c **** 
+  39:Core/Src/freertos.c **** /* USER CODE END PD */
+  40:Core/Src/freertos.c **** 
+  41:Core/Src/freertos.c **** /* Private macro -------------------------------------------------------------*/
+  42:Core/Src/freertos.c **** /* USER CODE BEGIN PM */
+  43:Core/Src/freertos.c **** 
+  44:Core/Src/freertos.c **** /* USER CODE END PM */
+  45:Core/Src/freertos.c **** 
+  46:Core/Src/freertos.c **** /* Private variables ---------------------------------------------------------*/
+  47:Core/Src/freertos.c **** /* USER CODE BEGIN Variables */
+  48:Core/Src/freertos.c **** 
+  49:Core/Src/freertos.c **** /* USER CODE END Variables */
+  50:Core/Src/freertos.c **** osThreadId StartINSTaskHandle;
+  51:Core/Src/freertos.c **** uint32_t StartINSTaskBuffer[ 256 ];
+  52:Core/Src/freertos.c **** osStaticThreadDef_t StartINSTaskControlBlock;
+  53:Core/Src/freertos.c **** osThreadId StartDetectTaskHandle;
+  54:Core/Src/freertos.c **** uint32_t StartDetectTaskBuffer[ 256 ];
+  55:Core/Src/freertos.c **** osStaticThreadDef_t StartDetectTaskControlBlock;
+  56:Core/Src/freertos.c **** osThreadId StartTestTaskHandle;
+  57:Core/Src/freertos.c **** uint32_t StartTestTaskBuffer[ 256 ];
+  58:Core/Src/freertos.c **** osStaticThreadDef_t StartTestTaskControlBlock;
+  59:Core/Src/freertos.c **** 
+  60:Core/Src/freertos.c **** /* Private function prototypes -----------------------------------------------*/
+  61:Core/Src/freertos.c **** /* USER CODE BEGIN FunctionPrototypes */
+  62:Core/Src/freertos.c **** 
+  63:Core/Src/freertos.c **** /* USER CODE END FunctionPrototypes */
+  64:Core/Src/freertos.c **** 
+  65:Core/Src/freertos.c **** void INS_Task(void const * argument);
+  66:Core/Src/freertos.c **** void Detect_Task(void const * argument);
+  67:Core/Src/freertos.c **** void Test_Task(void const * argument);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 3
+
+
+  68:Core/Src/freertos.c **** 
+  69:Core/Src/freertos.c **** extern void MX_USB_DEVICE_Init(void);
+  70:Core/Src/freertos.c **** void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
+  71:Core/Src/freertos.c **** 
+  72:Core/Src/freertos.c **** /* GetIdleTaskMemory prototype (linked to static allocation support) */
+  73:Core/Src/freertos.c **** void vApplicationGetIdleTaskMemory( StaticTask_t **ppxIdleTaskTCBBuffer, StackType_t **ppxIdleTaskS
+  74:Core/Src/freertos.c **** 
+  75:Core/Src/freertos.c **** /* USER CODE BEGIN GET_IDLE_TASK_MEMORY */
+  76:Core/Src/freertos.c **** static StaticTask_t xIdleTaskTCBBuffer;
+  77:Core/Src/freertos.c **** static StackType_t xIdleStack[configMINIMAL_STACK_SIZE];
+  78:Core/Src/freertos.c **** 
+  79:Core/Src/freertos.c **** void vApplicationGetIdleTaskMemory( StaticTask_t **ppxIdleTaskTCBBuffer, StackType_t **ppxIdleTaskS
+  80:Core/Src/freertos.c **** {
+  81:Core/Src/freertos.c ****   *ppxIdleTaskTCBBuffer = &xIdleTaskTCBBuffer;
+  82:Core/Src/freertos.c ****   *ppxIdleTaskStackBuffer = &xIdleStack[0];
+  83:Core/Src/freertos.c ****   *pulIdleTaskStackSize = configMINIMAL_STACK_SIZE;
+  84:Core/Src/freertos.c ****   /* place for user code */
+  85:Core/Src/freertos.c **** }
+  86:Core/Src/freertos.c **** /* USER CODE END GET_IDLE_TASK_MEMORY */
+  87:Core/Src/freertos.c **** 
+  88:Core/Src/freertos.c **** /**
+  89:Core/Src/freertos.c ****   * @brief  FreeRTOS initialization
+  90:Core/Src/freertos.c ****   * @param  None
+  91:Core/Src/freertos.c ****   * @retval None
+  92:Core/Src/freertos.c ****   */
+  93:Core/Src/freertos.c **** void MX_FREERTOS_Init(void) {
+  94:Core/Src/freertos.c ****   /* USER CODE BEGIN Init */
+  95:Core/Src/freertos.c **** 
+  96:Core/Src/freertos.c ****   /* USER CODE END Init */
+  97:Core/Src/freertos.c **** 
+  98:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_MUTEX */
+  99:Core/Src/freertos.c ****   /* add mutexes, ... */
+ 100:Core/Src/freertos.c ****   /* USER CODE END RTOS_MUTEX */
+ 101:Core/Src/freertos.c **** 
+ 102:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_SEMAPHORES */
+ 103:Core/Src/freertos.c ****   /* add semaphores, ... */
+ 104:Core/Src/freertos.c ****   /* USER CODE END RTOS_SEMAPHORES */
+ 105:Core/Src/freertos.c **** 
+ 106:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_TIMERS */
+ 107:Core/Src/freertos.c ****   /* start timers, add new ones, ... */
+ 108:Core/Src/freertos.c ****   /* USER CODE END RTOS_TIMERS */
+ 109:Core/Src/freertos.c **** 
+ 110:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_QUEUES */
+ 111:Core/Src/freertos.c ****   /* add queues, ... */
+ 112:Core/Src/freertos.c ****   /* USER CODE END RTOS_QUEUES */
+ 113:Core/Src/freertos.c **** 
+ 114:Core/Src/freertos.c ****   /* Create the thread(s) */
+ 115:Core/Src/freertos.c ****   /* definition and creation of StartINSTask */
+ 116:Core/Src/freertos.c ****   osThreadStaticDef(StartINSTask, INS_Task, osPriorityHigh, 0, 256, StartINSTaskBuffer, &StartINSTa
+ 117:Core/Src/freertos.c ****   StartINSTaskHandle = osThreadCreate(osThread(StartINSTask), NULL);
+ 118:Core/Src/freertos.c **** 
+ 119:Core/Src/freertos.c ****   /* definition and creation of StartDetectTask */
+ 120:Core/Src/freertos.c ****   osThreadStaticDef(StartDetectTask, Detect_Task, osPriorityBelowNormal, 0, 256, StartDetectTaskBuf
+ 121:Core/Src/freertos.c ****   StartDetectTaskHandle = osThreadCreate(osThread(StartDetectTask), NULL);
+ 122:Core/Src/freertos.c **** 
+ 123:Core/Src/freertos.c ****   /* definition and creation of StartTestTask */
+ 124:Core/Src/freertos.c ****   osThreadStaticDef(StartTestTask, Test_Task, osPriorityAboveNormal, 0, 256, StartTestTaskBuffer, &
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 4
+
+
+ 125:Core/Src/freertos.c ****   StartTestTaskHandle = osThreadCreate(osThread(StartTestTask), NULL);
+ 126:Core/Src/freertos.c **** 
+ 127:Core/Src/freertos.c ****   /* USER CODE BEGIN RTOS_THREADS */
+ 128:Core/Src/freertos.c ****   /* add threads, ... */
+ 129:Core/Src/freertos.c ****   /* USER CODE END RTOS_THREADS */
+ 130:Core/Src/freertos.c **** 
+ 131:Core/Src/freertos.c **** }
+ 132:Core/Src/freertos.c **** 
+ 133:Core/Src/freertos.c **** /* USER CODE BEGIN Header_INS_Task */
+ 134:Core/Src/freertos.c **** /**
+ 135:Core/Src/freertos.c ****   * @brief  Function implementing the StartINSTask thread.
+ 136:Core/Src/freertos.c ****   * @param  argument: Not used
+ 137:Core/Src/freertos.c ****   * @retval None
+ 138:Core/Src/freertos.c ****   */
+ 139:Core/Src/freertos.c **** /* USER CODE END Header_INS_Task */
+ 140:Core/Src/freertos.c **** __weak void INS_Task(void const * argument)
+ 141:Core/Src/freertos.c **** {
+  40              		.loc 1 141 1 view -0
+  41              		.cfi_startproc
+  42              		@ args = 0, pretend = 0, frame = 0
+  43              		@ frame_needed = 0, uses_anonymous_args = 0
+  44              		.loc 1 141 1 is_stmt 0 view .LVU1
+  45 0000 08B5     		push	{r3, lr}
+  46              	.LCFI0:
+  47              		.cfi_def_cfa_offset 8
+  48              		.cfi_offset 3, -8
+  49              		.cfi_offset 14, -4
+ 142:Core/Src/freertos.c ****   /* init code for USB_DEVICE */
+ 143:Core/Src/freertos.c ****   MX_USB_DEVICE_Init();
+  50              		.loc 1 143 3 is_stmt 1 view .LVU2
+  51 0002 FFF7FEFF 		bl	MX_USB_DEVICE_Init
+  52              	.LVL1:
+  53              	.L2:
+ 144:Core/Src/freertos.c ****   /* USER CODE BEGIN INS_Task */
+ 145:Core/Src/freertos.c ****   /* Infinite loop */
+ 146:Core/Src/freertos.c ****   for(;;)
+  54              		.loc 1 146 3 discriminator 1 view .LVU3
+ 147:Core/Src/freertos.c ****   {
+ 148:Core/Src/freertos.c ****     osDelay(1);
+  55              		.loc 1 148 5 discriminator 1 view .LVU4
+  56 0006 0120     		movs	r0, #1
+  57 0008 FFF7FEFF 		bl	osDelay
+  58              	.LVL2:
+ 146:Core/Src/freertos.c ****   {
+  59              		.loc 1 146 8 discriminator 1 view .LVU5
+  60 000c FBE7     		b	.L2
+  61              		.cfi_endproc
+  62              	.LFE137:
+  64              		.section	.text.Detect_Task,"ax",%progbits
+  65              		.align	1
+  66              		.weak	Detect_Task
+  67              		.syntax unified
+  68              		.thumb
+  69              		.thumb_func
+  71              	Detect_Task:
+  72              	.LFB138:
+ 149:Core/Src/freertos.c ****   }
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 5
+
+
+ 150:Core/Src/freertos.c ****   /* USER CODE END INS_Task */
+ 151:Core/Src/freertos.c **** }
+ 152:Core/Src/freertos.c **** 
+ 153:Core/Src/freertos.c **** /* USER CODE BEGIN Header_Detect_Task */
+ 154:Core/Src/freertos.c **** /**
+ 155:Core/Src/freertos.c **** * @brief Function implementing the StartDetectTask thread.
+ 156:Core/Src/freertos.c **** * @param argument: Not used
+ 157:Core/Src/freertos.c **** * @retval None
+ 158:Core/Src/freertos.c **** */
+ 159:Core/Src/freertos.c **** /* USER CODE END Header_Detect_Task */
+ 160:Core/Src/freertos.c **** __weak void Detect_Task(void const * argument)
+ 161:Core/Src/freertos.c **** {
+  73              		.loc 1 161 1 view -0
+  74              		.cfi_startproc
+  75              		@ args = 0, pretend = 0, frame = 0
+  76              		@ frame_needed = 0, uses_anonymous_args = 0
+  77              	.LVL3:
+  78              		.loc 1 161 1 is_stmt 0 view .LVU7
+  79 0000 08B5     		push	{r3, lr}
+  80              	.LCFI1:
+  81              		.cfi_def_cfa_offset 8
+  82              		.cfi_offset 3, -8
+  83              		.cfi_offset 14, -4
+  84              	.LVL4:
+  85              	.L5:
+ 162:Core/Src/freertos.c ****   /* USER CODE BEGIN Detect_Task */
+ 163:Core/Src/freertos.c ****   /* Infinite loop */
+ 164:Core/Src/freertos.c ****   for(;;)
+  86              		.loc 1 164 3 is_stmt 1 discriminator 1 view .LVU8
+ 165:Core/Src/freertos.c ****   {
+ 166:Core/Src/freertos.c ****     osDelay(1);
+  87              		.loc 1 166 5 discriminator 1 view .LVU9
+  88 0002 0120     		movs	r0, #1
+  89 0004 FFF7FEFF 		bl	osDelay
+  90              	.LVL5:
+ 164:Core/Src/freertos.c ****   {
+  91              		.loc 1 164 8 discriminator 1 view .LVU10
+  92 0008 FBE7     		b	.L5
+  93              		.cfi_endproc
+  94              	.LFE138:
+  96              		.section	.text.Test_Task,"ax",%progbits
+  97              		.align	1
+  98              		.weak	Test_Task
+  99              		.syntax unified
+ 100              		.thumb
+ 101              		.thumb_func
+ 103              	Test_Task:
+ 104              	.LFB139:
+ 167:Core/Src/freertos.c ****   }
+ 168:Core/Src/freertos.c ****   /* USER CODE END Detect_Task */
+ 169:Core/Src/freertos.c **** }
+ 170:Core/Src/freertos.c **** 
+ 171:Core/Src/freertos.c **** /* USER CODE BEGIN Header_Test_Task */
+ 172:Core/Src/freertos.c **** /**
+ 173:Core/Src/freertos.c **** * @brief Function implementing the StartTestTask thread.
+ 174:Core/Src/freertos.c **** * @param argument: Not used
+ 175:Core/Src/freertos.c **** * @retval None
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 6
+
+
+ 176:Core/Src/freertos.c **** */
+ 177:Core/Src/freertos.c **** /* USER CODE END Header_Test_Task */
+ 178:Core/Src/freertos.c **** __weak void Test_Task(void const * argument)
+ 179:Core/Src/freertos.c **** {
+ 105              		.loc 1 179 1 view -0
+ 106              		.cfi_startproc
+ 107              		@ args = 0, pretend = 0, frame = 0
+ 108              		@ frame_needed = 0, uses_anonymous_args = 0
+ 109              	.LVL6:
+ 110              		.loc 1 179 1 is_stmt 0 view .LVU12
+ 111 0000 08B5     		push	{r3, lr}
+ 112              	.LCFI2:
+ 113              		.cfi_def_cfa_offset 8
+ 114              		.cfi_offset 3, -8
+ 115              		.cfi_offset 14, -4
+ 116              	.LVL7:
+ 117              	.L8:
+ 180:Core/Src/freertos.c ****   /* USER CODE BEGIN Test_Task */
+ 181:Core/Src/freertos.c ****   /* Infinite loop */
+ 182:Core/Src/freertos.c ****   for(;;)
+ 118              		.loc 1 182 3 is_stmt 1 discriminator 1 view .LVU13
+ 183:Core/Src/freertos.c ****   {
+ 184:Core/Src/freertos.c ****     osDelay(1);
+ 119              		.loc 1 184 5 discriminator 1 view .LVU14
+ 120 0002 0120     		movs	r0, #1
+ 121 0004 FFF7FEFF 		bl	osDelay
+ 122              	.LVL8:
+ 182:Core/Src/freertos.c ****   {
+ 123              		.loc 1 182 8 discriminator 1 view .LVU15
+ 124 0008 FBE7     		b	.L8
+ 125              		.cfi_endproc
+ 126              	.LFE139:
+ 128              		.section	.text.vApplicationGetIdleTaskMemory,"ax",%progbits
+ 129              		.align	1
+ 130              		.global	vApplicationGetIdleTaskMemory
+ 131              		.syntax unified
+ 132              		.thumb
+ 133              		.thumb_func
+ 135              	vApplicationGetIdleTaskMemory:
+ 136              	.LVL9:
+ 137              	.LFB135:
+  80:Core/Src/freertos.c ****   *ppxIdleTaskTCBBuffer = &xIdleTaskTCBBuffer;
+ 138              		.loc 1 80 1 view -0
+ 139              		.cfi_startproc
+ 140              		@ args = 0, pretend = 0, frame = 0
+ 141              		@ frame_needed = 0, uses_anonymous_args = 0
+ 142              		@ link register save eliminated.
+  81:Core/Src/freertos.c ****   *ppxIdleTaskStackBuffer = &xIdleStack[0];
+ 143              		.loc 1 81 3 view .LVU17
+  81:Core/Src/freertos.c ****   *ppxIdleTaskStackBuffer = &xIdleStack[0];
+ 144              		.loc 1 81 25 is_stmt 0 view .LVU18
+ 145 0000 034B     		ldr	r3, .L11
+ 146 0002 0360     		str	r3, [r0]
+  82:Core/Src/freertos.c ****   *pulIdleTaskStackSize = configMINIMAL_STACK_SIZE;
+ 147              		.loc 1 82 3 is_stmt 1 view .LVU19
+  82:Core/Src/freertos.c ****   *pulIdleTaskStackSize = configMINIMAL_STACK_SIZE;
+ 148              		.loc 1 82 27 is_stmt 0 view .LVU20
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 7
+
+
+ 149 0004 034B     		ldr	r3, .L11+4
+ 150 0006 0B60     		str	r3, [r1]
+  83:Core/Src/freertos.c ****   /* place for user code */
+ 151              		.loc 1 83 3 is_stmt 1 view .LVU21
+  83:Core/Src/freertos.c ****   /* place for user code */
+ 152              		.loc 1 83 25 is_stmt 0 view .LVU22
+ 153 0008 4FF48073 		mov	r3, #256
+ 154 000c 1360     		str	r3, [r2]
+  85:Core/Src/freertos.c **** /* USER CODE END GET_IDLE_TASK_MEMORY */
+ 155              		.loc 1 85 1 view .LVU23
+ 156 000e 7047     		bx	lr
+ 157              	.L12:
+ 158              		.align	2
+ 159              	.L11:
+ 160 0010 00000000 		.word	.LANCHOR0
+ 161 0014 00000000 		.word	.LANCHOR1
+ 162              		.cfi_endproc
+ 163              	.LFE135:
+ 165              		.section	.text.MX_FREERTOS_Init,"ax",%progbits
+ 166              		.align	1
+ 167              		.global	MX_FREERTOS_Init
+ 168              		.syntax unified
+ 169              		.thumb
+ 170              		.thumb_func
+ 172              	MX_FREERTOS_Init:
+ 173              	.LFB136:
+  93:Core/Src/freertos.c ****   /* USER CODE BEGIN Init */
+ 174              		.loc 1 93 29 is_stmt 1 view -0
+ 175              		.cfi_startproc
+ 176              		@ args = 0, pretend = 0, frame = 88
+ 177              		@ frame_needed = 0, uses_anonymous_args = 0
+ 178 0000 10B5     		push	{r4, lr}
+ 179              	.LCFI3:
+ 180              		.cfi_def_cfa_offset 8
+ 181              		.cfi_offset 4, -8
+ 182              		.cfi_offset 14, -4
+ 183 0002 96B0     		sub	sp, sp, #88
+ 184              	.LCFI4:
+ 185              		.cfi_def_cfa_offset 96
+ 116:Core/Src/freertos.c ****   StartINSTaskHandle = osThreadCreate(osThread(StartINSTask), NULL);
+ 186              		.loc 1 116 3 view .LVU25
+ 187 0004 1B4C     		ldr	r4, .L15
+ 188 0006 0DF13C0C 		add	ip, sp, #60
+ 189 000a A646     		mov	lr, r4
+ 190 000c BEE80F00 		ldmia	lr!, {r0, r1, r2, r3}
+ 191 0010 ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+ 192 0014 9EE80700 		ldm	lr, {r0, r1, r2}
+ 193 0018 8CE80700 		stm	ip, {r0, r1, r2}
+ 117:Core/Src/freertos.c **** 
+ 194              		.loc 1 117 3 view .LVU26
+ 117:Core/Src/freertos.c **** 
+ 195              		.loc 1 117 24 is_stmt 0 view .LVU27
+ 196 001c 0021     		movs	r1, #0
+ 197 001e 0FA8     		add	r0, sp, #60
+ 198 0020 FFF7FEFF 		bl	osThreadCreate
+ 199              	.LVL10:
+ 117:Core/Src/freertos.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 8
+
+
+ 200              		.loc 1 117 22 view .LVU28
+ 201 0024 144B     		ldr	r3, .L15+4
+ 202 0026 1860     		str	r0, [r3]
+ 120:Core/Src/freertos.c ****   StartDetectTaskHandle = osThreadCreate(osThread(StartDetectTask), NULL);
+ 203              		.loc 1 120 3 is_stmt 1 view .LVU29
+ 204 0028 0DF1200C 		add	ip, sp, #32
+ 205 002c 04F11C0E 		add	lr, r4, #28
+ 206 0030 BEE80F00 		ldmia	lr!, {r0, r1, r2, r3}
+ 207 0034 ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+ 208 0038 9EE80700 		ldm	lr, {r0, r1, r2}
+ 209 003c 8CE80700 		stm	ip, {r0, r1, r2}
+ 121:Core/Src/freertos.c **** 
+ 210              		.loc 1 121 3 view .LVU30
+ 121:Core/Src/freertos.c **** 
+ 211              		.loc 1 121 27 is_stmt 0 view .LVU31
+ 212 0040 0021     		movs	r1, #0
+ 213 0042 08A8     		add	r0, sp, #32
+ 214 0044 FFF7FEFF 		bl	osThreadCreate
+ 215              	.LVL11:
+ 121:Core/Src/freertos.c **** 
+ 216              		.loc 1 121 25 view .LVU32
+ 217 0048 0C4B     		ldr	r3, .L15+8
+ 218 004a 1860     		str	r0, [r3]
+ 124:Core/Src/freertos.c ****   StartTestTaskHandle = osThreadCreate(osThread(StartTestTask), NULL);
+ 219              		.loc 1 124 3 is_stmt 1 view .LVU33
+ 220 004c 0DF1040E 		add	lr, sp, #4
+ 221 0050 04F1380C 		add	ip, r4, #56
+ 222 0054 BCE80F00 		ldmia	ip!, {r0, r1, r2, r3}
+ 223 0058 AEE80F00 		stmia	lr!, {r0, r1, r2, r3}
+ 224 005c 9CE80700 		ldm	ip, {r0, r1, r2}
+ 225 0060 8EE80700 		stm	lr, {r0, r1, r2}
+ 125:Core/Src/freertos.c **** 
+ 226              		.loc 1 125 3 view .LVU34
+ 125:Core/Src/freertos.c **** 
+ 227              		.loc 1 125 25 is_stmt 0 view .LVU35
+ 228 0064 0021     		movs	r1, #0
+ 229 0066 01A8     		add	r0, sp, #4
+ 230 0068 FFF7FEFF 		bl	osThreadCreate
+ 231              	.LVL12:
+ 125:Core/Src/freertos.c **** 
+ 232              		.loc 1 125 23 view .LVU36
+ 233 006c 044B     		ldr	r3, .L15+12
+ 234 006e 1860     		str	r0, [r3]
+ 131:Core/Src/freertos.c **** 
+ 235              		.loc 1 131 1 view .LVU37
+ 236 0070 16B0     		add	sp, sp, #88
+ 237              	.LCFI5:
+ 238              		.cfi_def_cfa_offset 8
+ 239              		@ sp needed
+ 240 0072 10BD     		pop	{r4, pc}
+ 241              	.L16:
+ 242              		.align	2
+ 243              	.L15:
+ 244 0074 00000000 		.word	.LANCHOR2
+ 245 0078 00000000 		.word	.LANCHOR3
+ 246 007c 00000000 		.word	.LANCHOR4
+ 247 0080 00000000 		.word	.LANCHOR5
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 9
+
+
+ 248              		.cfi_endproc
+ 249              	.LFE136:
+ 251              		.global	StartTestTaskControlBlock
+ 252              		.global	StartTestTaskBuffer
+ 253              		.global	StartTestTaskHandle
+ 254              		.global	StartDetectTaskControlBlock
+ 255              		.global	StartDetectTaskBuffer
+ 256              		.global	StartDetectTaskHandle
+ 257              		.global	StartINSTaskControlBlock
+ 258              		.global	StartINSTaskBuffer
+ 259              		.global	StartINSTaskHandle
+ 260              		.section	.rodata
+ 261              		.align	2
+ 262              		.set	.LANCHOR2,. + 0
+ 263              	.LC6:
+ 264 0000 00000000 		.word	.LC0
+ 265 0004 00000000 		.word	INS_Task
+ 266 0008 0200     		.short	2
+ 267 000a 0000     		.space	2
+ 268 000c 00000000 		.word	0
+ 269 0010 00010000 		.word	256
+ 270 0014 00000000 		.word	StartINSTaskBuffer
+ 271 0018 00000000 		.word	StartINSTaskControlBlock
+ 272              	.LC7:
+ 273 001c 10000000 		.word	.LC2
+ 274 0020 00000000 		.word	Detect_Task
+ 275 0024 FFFF     		.short	-1
+ 276 0026 0000     		.space	2
+ 277 0028 00000000 		.word	0
+ 278 002c 00010000 		.word	256
+ 279 0030 00000000 		.word	StartDetectTaskBuffer
+ 280 0034 00000000 		.word	StartDetectTaskControlBlock
+ 281              	.LC8:
+ 282 0038 20000000 		.word	.LC4
+ 283 003c 00000000 		.word	Test_Task
+ 284 0040 0100     		.short	1
+ 285 0042 0000     		.space	2
+ 286 0044 00000000 		.word	0
+ 287 0048 00010000 		.word	256
+ 288 004c 00000000 		.word	StartTestTaskBuffer
+ 289 0050 00000000 		.word	StartTestTaskControlBlock
+ 290              		.section	.bss.StartDetectTaskBuffer,"aw",%nobits
+ 291              		.align	2
+ 294              	StartDetectTaskBuffer:
+ 295 0000 00000000 		.space	1024
+ 295      00000000 
+ 295      00000000 
+ 295      00000000 
+ 295      00000000 
+ 296              		.section	.bss.StartDetectTaskControlBlock,"aw",%nobits
+ 297              		.align	2
+ 300              	StartDetectTaskControlBlock:
+ 301 0000 00000000 		.space	100
+ 301      00000000 
+ 301      00000000 
+ 301      00000000 
+ 301      00000000 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 10
+
+
+ 302              		.section	.bss.StartDetectTaskHandle,"aw",%nobits
+ 303              		.align	2
+ 304              		.set	.LANCHOR4,. + 0
+ 307              	StartDetectTaskHandle:
+ 308 0000 00000000 		.space	4
+ 309              		.section	.bss.StartINSTaskBuffer,"aw",%nobits
+ 310              		.align	2
+ 313              	StartINSTaskBuffer:
+ 314 0000 00000000 		.space	1024
+ 314      00000000 
+ 314      00000000 
+ 314      00000000 
+ 314      00000000 
+ 315              		.section	.bss.StartINSTaskControlBlock,"aw",%nobits
+ 316              		.align	2
+ 319              	StartINSTaskControlBlock:
+ 320 0000 00000000 		.space	100
+ 320      00000000 
+ 320      00000000 
+ 320      00000000 
+ 320      00000000 
+ 321              		.section	.bss.StartINSTaskHandle,"aw",%nobits
+ 322              		.align	2
+ 323              		.set	.LANCHOR3,. + 0
+ 326              	StartINSTaskHandle:
+ 327 0000 00000000 		.space	4
+ 328              		.section	.bss.StartTestTaskBuffer,"aw",%nobits
+ 329              		.align	2
+ 332              	StartTestTaskBuffer:
+ 333 0000 00000000 		.space	1024
+ 333      00000000 
+ 333      00000000 
+ 333      00000000 
+ 333      00000000 
+ 334              		.section	.bss.StartTestTaskControlBlock,"aw",%nobits
+ 335              		.align	2
+ 338              	StartTestTaskControlBlock:
+ 339 0000 00000000 		.space	100
+ 339      00000000 
+ 339      00000000 
+ 339      00000000 
+ 339      00000000 
+ 340              		.section	.bss.StartTestTaskHandle,"aw",%nobits
+ 341              		.align	2
+ 342              		.set	.LANCHOR5,. + 0
+ 345              	StartTestTaskHandle:
+ 346 0000 00000000 		.space	4
+ 347              		.section	.bss.xIdleStack,"aw",%nobits
+ 348              		.align	2
+ 349              		.set	.LANCHOR1,. + 0
+ 352              	xIdleStack:
+ 353 0000 00000000 		.space	1024
+ 353      00000000 
+ 353      00000000 
+ 353      00000000 
+ 353      00000000 
+ 354              		.section	.bss.xIdleTaskTCBBuffer,"aw",%nobits
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 11
+
+
+ 355              		.align	2
+ 356              		.set	.LANCHOR0,. + 0
+ 359              	xIdleTaskTCBBuffer:
+ 360 0000 00000000 		.space	100
+ 360      00000000 
+ 360      00000000 
+ 360      00000000 
+ 360      00000000 
+ 361              		.text
+ 362              	.Letext0:
+ 363              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 364              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 365              		.file 4 "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F/portmacro.h"
+ 366              		.file 5 "Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h"
+ 367              		.file 6 "Middlewares/Third_Party/FreeRTOS/Source/include/task.h"
+ 368              		.file 7 "Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS/cmsis_os.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s 			page 12
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 freertos.c
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:17     .rodata.str1.4:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:30     .text.INS_Task:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:36     .text.INS_Task:00000000 INS_Task
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:65     .text.Detect_Task:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:71     .text.Detect_Task:00000000 Detect_Task
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:97     .text.Test_Task:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:103    .text.Test_Task:00000000 Test_Task
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:129    .text.vApplicationGetIdleTaskMemory:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:135    .text.vApplicationGetIdleTaskMemory:00000000 vApplicationGetIdleTaskMemory
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:160    .text.vApplicationGetIdleTaskMemory:00000010 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:166    .text.MX_FREERTOS_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:172    .text.MX_FREERTOS_Init:00000000 MX_FREERTOS_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:244    .text.MX_FREERTOS_Init:00000074 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:338    .bss.StartTestTaskControlBlock:00000000 StartTestTaskControlBlock
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:332    .bss.StartTestTaskBuffer:00000000 StartTestTaskBuffer
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:345    .bss.StartTestTaskHandle:00000000 StartTestTaskHandle
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:300    .bss.StartDetectTaskControlBlock:00000000 StartDetectTaskControlBlock
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:294    .bss.StartDetectTaskBuffer:00000000 StartDetectTaskBuffer
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:307    .bss.StartDetectTaskHandle:00000000 StartDetectTaskHandle
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:319    .bss.StartINSTaskControlBlock:00000000 StartINSTaskControlBlock
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:313    .bss.StartINSTaskBuffer:00000000 StartINSTaskBuffer
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:326    .bss.StartINSTaskHandle:00000000 StartINSTaskHandle
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:261    .rodata:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:291    .bss.StartDetectTaskBuffer:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:297    .bss.StartDetectTaskControlBlock:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:303    .bss.StartDetectTaskHandle:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:310    .bss.StartINSTaskBuffer:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:316    .bss.StartINSTaskControlBlock:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:322    .bss.StartINSTaskHandle:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:329    .bss.StartTestTaskBuffer:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:335    .bss.StartTestTaskControlBlock:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:341    .bss.StartTestTaskHandle:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:348    .bss.xIdleStack:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:352    .bss.xIdleStack:00000000 xIdleStack
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:355    .bss.xIdleTaskTCBBuffer:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc0cK0R8.s:359    .bss.xIdleTaskTCBBuffer:00000000 xIdleTaskTCBBuffer
+
+UNDEFINED SYMBOLS
+MX_USB_DEVICE_Init
+osDelay
+osThreadCreate
