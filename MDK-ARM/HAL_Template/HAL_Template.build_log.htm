@@ -1,0 +1,58 @@
+<html>
+<body>
+<pre>
+<h1>µVision Build Log</h1>
+<h2>Tool Versions:</h2>
+IDE-Version: ¦ÌVision V5.38.0.0
+Copyright (C) 2022 ARM Ltd and ARM Germany GmbH. All rights reserved.
+License Information: Zhang BeiHai, COD, LIC=RC93N-YGDZU-DY3V3-A6LTN-2PW1Z-GCZWM
+ 
+Tool Versions:
+Toolchain:       MDK-ARM Plus  Version: 5.38.0.0
+Toolchain Path:  D:\MCU\Keil ARM\Core\ARM\ARMCC\Bin
+C Compiler:      Armcc.exe V5.06 update 7 (build 960)
+Assembler:       Armasm.exe V5.06 update 7 (build 960)
+Linker/Locator:  ArmLink.exe V5.06 update 7 (build 960)
+Library Manager: ArmAr.exe V5.06 update 7 (build 960)
+Hex Converter:   FromElf.exe V5.06 update 7 (build 960)
+CPU DLL:         SARMCM3.DLL V5.38.0.0
+Dialog DLL:      DCM.DLL V1.17.5.0
+Target DLL:      CMSIS_AGDI.dll V1.33.15.0
+Dialog DLL:      TCM.DLL V1.56.4.0
+ 
+<h2>Project:</h2>
+d:\MCU\RoboMaster\H3R0_2025\Chassis\MDK-ARM\HAL_Template.uvprojx
+Project File Date:  05/16/2025
+
+<h2>Output:</h2>
+*** Using Compiler 'V5.06 update 7 (build 960)', folder: 'D:\MCU\Keil ARM\Core\ARM\ARMCC\Bin'
+Build target 'HAL_Template'
+compiling Motion_Task.c...
+..\Application\Tasks\Src\Motion_Task.c(394): warning:  #177-D: function "openThrust"  was declared but never referenced
+  void openThrust(void)
+..\Application\Tasks\Src\Motion_Task.c(400): warning:  #177-D: function "closeThrust"  was declared but never referenced
+  void closeThrust(void)
+..\Application\Tasks\Src\Motion_Task.c(406): warning:  #177-D: function "getThrustFlag"  was declared but never referenced
+  bool getThrustFlag(void)
+..\Application\Tasks\Src\Motion_Task.c: 3 warnings, 0 errors
+compiling COMM_Task.c...
+linking...
+Program Size: Code=72108 RO-data=4604 RW-data=1552 ZI-data=55128  
+FromELF: creating hex file...
+".\HAL_Template\HAL_Template.axf" - 0 Error(s), 3 Warning(s).
+
+<h2>Software Packages used:</h2>
+
+Package Vendor: Keil
+                https://www.keil.com/pack/Keil.STM32F4xx_DFP.2.17.1.pack
+                Keil.STM32F4xx_DFP.2.17.1
+                STMicroelectronics STM32F4 Series Device Support, Drivers and Examples
+
+<h2>Collection of Component include folders:</h2>
+  D:/MCU/Keil ARM/Pack/Keil/STM32F4xx_DFP/2.17.1/Drivers/CMSIS/Device/ST/STM32F4xx/Include
+
+<h2>Collection of Component Files used:</h2>
+Build Time Elapsed:  00:00:07
+</pre>
+</body>
+</html>
