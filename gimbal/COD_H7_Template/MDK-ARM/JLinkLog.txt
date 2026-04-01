@@ -1,0 +1,101 @@
+T530C 000:004.075   SEGGER J-Link V8.10b Log File
+T530C 000:004.635   DLL Compiled: Oct  9 2024 15:05:12
+T530C 000:004.639   Logging started @ 2024-10-21 05:46
+T530C 000:004.643   Process: D:\STM32Pro\MDK5\Core\UV4\UV4.exe
+T530C 000:004.651 - 4.646ms
+T530C 000:004.659 JLINK_SetWarnOutHandler(...)
+T530C 000:004.663 - 0.005ms
+T530C 000:004.667 JLINK_OpenEx(...)
+T530C 000:006.079   Firmware: J-Link Pro V4 V12 PLUS Aug compiled 22 2024 12:34:52 
+T530C 000:011.967   Firmware: J-Link Pro V4 V12 PLUS Aug compiled 22 2024 12:34:52 
+T530C 000:012.412   Decompressing FW timestamp took 247 us
+T530C 000:015.113   Hardware: V12.00
+T530C 000:015.123   S/N: 601022439
+T530C 000:015.128   OEM: SEGGER
+T530C 000:015.133   Feature(s): FlashBP, GDB, JFlash, FlashDL, RDI
+T530C 000:016.067   Bootloader: (FW returned invalid version)
+T530C 000:016.409   USB speed mode: High speed (480 MBit/s)
+T530C 000:016.752   TELNET listener socket opened on port 19021
+T530C 000:016.836   WEBSRV WEBSRV_Init(): Starting webserver thread(s)
+T530C 000:016.911   WEBSRV Webserver running on local port 19080
+T530C 000:017.016   Looking for J-Link GUI Server exe at: D:\STM32Pro\MDK5\Core\ARM\Segger\JLinkGUIServer.exe
+T530C 000:017.062   Looking for J-Link GUI Server exe at: D:\Jlink\JLink_V810b\JLinkGUIServer.exe
+T530C 000:017.088   Forking J-Link GUI Server: D:\Jlink\JLink_V810b\JLinkGUIServer.exe
+T530C 000:294.140   J-Link GUI Server info: "J-Link GUI server V8.10b "
+T530C 000:299.438 - 294.561ms returns "O.K."
+T530C 000:299.457 JLINK_GetEmuCaps()
+T530C 000:299.464 - 0.004ms returns 0xB9FF7BBF
+T530C 000:299.473 JLINK_TIF_GetAvailable(...)
+T530C 000:299.590 - 0.116ms
+T530C 000:299.596 JLINK_SetErrorOutHandler(...)
+T530C 000:299.600 - 0.004ms
+T530C 000:299.774 JLINK_ExecCommand("ProjectFile = "E:\COD\COD-2025RoboMaster-Balcanced_Infantry\Chassis\COD_H7_Template\MDK-ARM\JLinkSettings.ini"", ...). 
+T530C 000:331.893   Ref file found at: D:\STM32Pro\MDK5\Core\ARM\Segger\JLinkDevices.ref
+T530C 000:332.021   REF file references invalid XML file: D:\Jlink\JLink_V810b\JLinkDevices.xml
+T530C 000:336.965   Device "ARM7" selected.
+T530C 000:337.154 - 37.382ms returns 0x00
+T530C 000:339.781 JLINK_ExecCommand("Device = STM32H723VGTx", ...). 
+T530C 000:340.579   Flash bank @ 0x08000000: SFL: Parsing sectorization info from ELF file
+T530C 000:340.591     FlashDevice.SectorInfo[0]: .SectorSize = 0x00020000, .SectorStartAddr = 0x00000000
+T530C 000:340.598   FlashBank @0x08000000: Sectorization info from SFL ELF file ignored because sectorization override from DLL / XML file is active.
+T530C 000:341.318   Flash bank @ 0x90000000: SFL: Parsing sectorization info from ELF file
+T530C 000:341.331     FlashDevice.SectorInfo[0]: .SectorSize = 0x00010000, .SectorStartAddr = 0x00000000
+T530C 000:347.265   Device "STM32H723VG" selected.
+T530C 000:347.498 - 7.704ms returns 0x00
+T530C 000:347.507 JLINK_ExecCommand("DisableConnectionTimeout", ...). 
+T530C 000:347.631   ERROR: Unknown command
+T530C 000:347.639 - 0.126ms returns 0x01
+T530C 000:347.646 JLINK_GetHardwareVersion()
+T530C 000:347.654 - 0.004ms returns 120000
+T530C 000:347.659 JLINK_GetDLLVersion()
+T530C 000:347.662 - 0.003ms returns 81002
+T530C 000:347.667 JLINK_GetOEMString(...)
+T530C 000:347.672 JLINK_GetFirmwareString(...)
+T530C 000:347.676 - 0.003ms
+T530C 000:354.672 JLINK_GetDLLVersion()
+T530C 000:354.684 - 0.011ms returns 81002
+T530C 000:354.689 JLINK_GetCompileDateTime()
+T530C 000:354.693 - 0.003ms
+T530C 000:356.750 JLINK_GetFirmwareString(...)
+T530C 000:356.760 - 0.010ms
+T530C 000:358.664 JLINK_GetHardwareVersion()
+T530C 000:358.674 - 0.010ms returns 120000
+T530C 000:360.686 JLINK_GetSN()
+T530C 000:360.698 - 0.011ms returns 601022439
+T530C 000:363.586 JLINK_GetOEMString(...)
+T530C 000:367.754 JLINK_TIF_Select(JLINKARM_TIF_SWD)
+T530C 000:370.462 - 2.708ms returns 0x00
+T530C 000:370.473 JLINK_HasError()
+T530C 000:370.494 JLINK_SetSpeed(5000)
+T530C 000:370.622 - 0.130ms
+T530C 000:370.628 JLINK_GetId()
+T530C 000:373.050   ConfigTargetSettings() start
+T530C 000:373.071    J-Link Script File: Executing ConfigTargetSettings()
+T530C 000:374.906   ConfigTargetSettings() end - Took 66us
+T530C 000:376.753   InitTarget() start
+T530C 000:376.765    J-Link Script File: Executing InitTarget()
+T530C 000:381.350   SWD selected. Executing JTAG -> SWD switching sequence.
+T530C 000:485.892   Error: Failed to initialized DAP.
+T530C 000:487.867   Can not attach to CPU. Trying connect under reset.
+T530C 000:540.893   SWD selected. Executing JTAG -> SWD switching sequence.
+T530C 000:645.095   Error: Failed to initialized DAP.
+T530C 000:647.238   Connecting to CPU via connect under reset failed.
+T530C 000:700.431   InitTarget() end - Took 321ms
+T530C 000:702.548   Connect failed. Resetting via Reset pin and trying again.
+T530C 000:767.322   ConfigTargetSettings() start
+T530C 000:767.345    J-Link Script File: Executing ConfigTargetSettings()
+T530C 000:769.696   ConfigTargetSettings() end - Took 13us
+T530C 000:771.824   InitTarget() start
+T530C 000:771.843    J-Link Script File: Executing InitTarget()
+T530C 000:774.096   SWD selected. Executing JTAG -> SWD switching sequence.
+T530C 000:878.274   Error: Failed to initialized DAP.
+T530C 000:881.323   Can not attach to CPU. Trying connect under reset.
+T530C 000:935.769   SWD selected. Executing JTAG -> SWD switching sequence.
+T530C 001:040.358   Error: Failed to initialized DAP.
+T530C 001:043.573   Connecting to CPU via connect under reset failed.
+T530C 001:097.272   InitTarget() end - Took 322ms
+T530C 001:097.293 - 726.664ms returns 0x00000000
+T530C 002:552.518 JLINK_Close()
+T530C 002:565.355 - 12.836ms
+T530C 002:565.366   
+T530C 002:565.370   Closed
