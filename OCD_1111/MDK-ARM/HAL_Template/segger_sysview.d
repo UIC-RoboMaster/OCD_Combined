@@ -1,0 +1,13 @@
+.\hal_template\segger_sysview.o: ..\SystemView_FreeRTOSv10\SEGGER\SEGGER_SYSVIEW.c
+.\hal_template\segger_sysview.o: D:\keil5+\Core\ARM\ARMCC\Bin\..\include\string.h
+.\hal_template\segger_sysview.o: D:\keil5+\Core\ARM\ARMCC\Bin\..\include\stdlib.h
+.\hal_template\segger_sysview.o: D:\keil5+\Core\ARM\ARMCC\Bin\..\include\stdarg.h
+.\hal_template\segger_sysview.o: ..\SystemView_FreeRTOSv10\SEGGER\SEGGER_SYSVIEW_Int.h
+.\hal_template\segger_sysview.o: ..\SystemView_FreeRTOSv10\SEGGER\SEGGER_SYSVIEW.h
+.\hal_template\segger_sysview.o: ..\SystemView_FreeRTOSv10\SEGGER\SEGGER.h
+.\hal_template\segger_sysview.o: ../SystemView_FreeRTOSv10/Config/Global.h
+.\hal_template\segger_sysview.o: ..\SystemView_FreeRTOSv10\SEGGER\SEGGER_SYSVIEW_ConfDefaults.h
+.\hal_template\segger_sysview.o: ../SystemView_FreeRTOSv10/Config/SEGGER_SYSVIEW_Conf.h
+.\hal_template\segger_sysview.o: ../SystemView_FreeRTOSv10/Config/SEGGER_RTT_Conf.h
+.\hal_template\segger_sysview.o: ..\SystemView_FreeRTOSv10\SEGGER\SEGGER_RTT.h
+.\hal_template\segger_sysview.o: D:\keil5+\Core\ARM\ARMCC\Bin\..\include\stdint.h
