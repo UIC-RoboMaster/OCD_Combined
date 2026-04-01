@@ -1,0 +1,9 @@
+.\hal_template\pid.o: ..\Components\Controller\Src\pid.c
+.\hal_template\pid.o: ../Components/Controller/Inc/PID.h
+.\hal_template\pid.o: ../Application/Tasks/Inc/config.h
+.\hal_template\pid.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\stdint.h
+.\hal_template\pid.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\stdbool.h
+.\hal_template\pid.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\stdlib.h
+.\hal_template\pid.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\string.h
+.\hal_template\pid.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\math.h
+.\hal_template\pid.o: ../Components/Algorithm/Inc/lpf.h

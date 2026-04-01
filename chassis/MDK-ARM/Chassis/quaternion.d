@@ -1,0 +1,16 @@
+.\chassis\quaternion.o: ..\Components\Algorithm\Src\Quaternion.c
+.\chassis\quaternion.o: ../Components/Algorithm/Inc/Quaternion.h
+.\chassis\quaternion.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\stdint.h
+.\chassis\quaternion.o: ../Components/Algorithm/Inc/kalman.h
+.\chassis\quaternion.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
+.\chassis\quaternion.o: ../Drivers/CMSIS/Include/cmsis_compiler.h
+.\chassis\quaternion.o: ../Drivers/CMSIS/Include/cmsis_armcc.h
+.\chassis\quaternion.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\string.h
+.\chassis\quaternion.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\math.h
+.\chassis\quaternion.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\float.h
+.\chassis\quaternion.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\limits.h
+.\chassis\quaternion.o: ../Application/Tasks/Inc/config.h
+.\chassis\quaternion.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\stdbool.h
+.\chassis\quaternion.o: E:\CODSoftware\Keil\Core\ARM\ARMCC\Bin\..\include\stdlib.h
+.\chassis\quaternion.o: ../Components/Controller/Inc/pid.h
+.\chassis\quaternion.o: ../Components/Algorithm/Inc/lpf.h

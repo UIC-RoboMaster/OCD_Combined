@@ -1,0 +1,8 @@
+repos:
+  - repo: local
+    hooks:
+      - id: fix-include-casing
+        name: Fix Include Casing
+        entry: scripts/fix_include_casing.py
+        language: python
+        types_or: [c, c++]
