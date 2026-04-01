@@ -1,0 +1,864 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"INS_Task.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.INSTask_Init,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	INSTask_Init:
+  26              	.LFB141:
+  27              		.file 1 "Application/Tasks/Src/INS_Task.c"
+   1:Application/Tasks/Src/INS_Task.c **** /* USER CODE BEGIN Header */
+   2:Application/Tasks/Src/INS_Task.c **** /**
+   3:Application/Tasks/Src/INS_Task.c ****  ******************************************************************************
+   4:Application/Tasks/Src/INS_Task.c ****  * @file           : INS_Task.c
+   5:Application/Tasks/Src/INS_Task.c ****  * @brief          : INS task
+   6:Application/Tasks/Src/INS_Task.c ****  * @author         : GrassFan Wang
+   7:Application/Tasks/Src/INS_Task.c ****  * @date           : 205/01/22
+   8:Application/Tasks/Src/INS_Task.c ****  * @version        : v1.1
+   9:Application/Tasks/Src/INS_Task.c ****  ******************************************************************************
+  10:Application/Tasks/Src/INS_Task.c ****  * @attention      : None
+  11:Application/Tasks/Src/INS_Task.c ****  ******************************************************************************
+  12:Application/Tasks/Src/INS_Task.c ****  */
+  13:Application/Tasks/Src/INS_Task.c **** /* USER CODE END Header */
+  14:Application/Tasks/Src/INS_Task.c **** 
+  15:Application/Tasks/Src/INS_Task.c **** /* Includes ------------------------------------------------------------------*/
+  16:Application/Tasks/Src/INS_Task.c **** #include "cmsis_os.h"
+  17:Application/Tasks/Src/INS_Task.c **** #include "INS_Task.h"
+  18:Application/Tasks/Src/INS_Task.c **** #include "bsp_tim.h"
+  19:Application/Tasks/Src/INS_Task.c **** #include "bmi088.h"
+  20:Application/Tasks/Src/INS_Task.c **** #include "quaternion.h"
+  21:Application/Tasks/Src/INS_Task.c **** #include "lpf.h"
+  22:Application/Tasks/Src/INS_Task.c **** #include "pid.h"
+  23:Application/Tasks/Src/INS_Task.c **** 
+  24:Application/Tasks/Src/INS_Task.c **** /**
+  25:Application/Tasks/Src/INS_Task.c ****  * @brief the structure that contains the information for the INS.
+  26:Application/Tasks/Src/INS_Task.c ****  */
+  27:Application/Tasks/Src/INS_Task.c **** INS_Info_Typedef INS_Info;
+  28:Application/Tasks/Src/INS_Task.c **** 
+  29:Application/Tasks/Src/INS_Task.c **** /* Private variables ---------------------------------------------------------*/
+  30:Application/Tasks/Src/INS_Task.c **** /**
+  31:Application/Tasks/Src/INS_Task.c ****  * @brief the array that contains the data of LPF2p coefficients.
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 2
+
+
+  32:Application/Tasks/Src/INS_Task.c ****  */
+  33:Application/Tasks/Src/INS_Task.c **** static float INS_LPF2p_Alpha[3] = {1.929454039488895f, -0.93178349823448126f, 0.002329458745586203f
+  34:Application/Tasks/Src/INS_Task.c **** /**
+  35:Application/Tasks/Src/INS_Task.c ****  * @brief the structure that contains the Information of accel LPF2p.
+  36:Application/Tasks/Src/INS_Task.c ****  */
+  37:Application/Tasks/Src/INS_Task.c **** LowPassFilter2p_Info_TypeDef INS_AcceLPF2p[3];
+  38:Application/Tasks/Src/INS_Task.c **** 
+  39:Application/Tasks/Src/INS_Task.c **** /**
+  40:Application/Tasks/Src/INS_Task.c ****  * @brief the Initialize data of state transition matrix.
+  41:Application/Tasks/Src/INS_Task.c ****  */
+  42:Application/Tasks/Src/INS_Task.c **** static float QuaternionEKF_A_Data[36] = {1, 0, 0, 0, 0, 0,
+  43:Application/Tasks/Src/INS_Task.c ****                                          0, 1, 0, 0, 0, 0,
+  44:Application/Tasks/Src/INS_Task.c ****                                          0, 0, 1, 0, 0, 0,
+  45:Application/Tasks/Src/INS_Task.c ****                                          0, 0, 0, 1, 0, 0,
+  46:Application/Tasks/Src/INS_Task.c ****                                          0, 0, 0, 0, 1, 0,
+  47:Application/Tasks/Src/INS_Task.c ****                                          0, 0, 0, 0, 0, 1};
+  48:Application/Tasks/Src/INS_Task.c **** /**
+  49:Application/Tasks/Src/INS_Task.c ****  * @brief the Initialize data of posteriori covariance matrix.
+  50:Application/Tasks/Src/INS_Task.c ****  */
+  51:Application/Tasks/Src/INS_Task.c **** static float QuaternionEKF_P_Data[36] = {100000, 0.1, 0.1, 0.1, 0.1, 0.1,
+  52:Application/Tasks/Src/INS_Task.c ****                                          0.1, 100000, 0.1, 0.1, 0.1, 0.1,
+  53:Application/Tasks/Src/INS_Task.c ****                                          0.1, 0.1, 100000, 0.1, 0.1, 0.1,
+  54:Application/Tasks/Src/INS_Task.c ****                                          0.1, 0.1, 0.1, 100000, 0.1, 0.1,
+  55:Application/Tasks/Src/INS_Task.c ****                                          0.1, 0.1, 0.1, 0.1, 100, 0.1,
+  56:Application/Tasks/Src/INS_Task.c ****                                          0.1, 0.1, 0.1, 0.1, 0.1, 100};
+  57:Application/Tasks/Src/INS_Task.c **** /**
+  58:Application/Tasks/Src/INS_Task.c ****  * @brief the Initialize data of Temperature Control PID.
+  59:Application/Tasks/Src/INS_Task.c ****  */
+  60:Application/Tasks/Src/INS_Task.c **** static float TemCtrl_PID_Param[PID_PARAMETER_NUM] = {1600, 20, 0, 0, 0, 2000};
+  61:Application/Tasks/Src/INS_Task.c **** /**
+  62:Application/Tasks/Src/INS_Task.c ****  * @brief the structure that contains the Information of Temperature Control PID.
+  63:Application/Tasks/Src/INS_Task.c ****  */
+  64:Application/Tasks/Src/INS_Task.c **** PID_Info_TypeDef TempCtrl_PID;
+  65:Application/Tasks/Src/INS_Task.c **** /**
+  66:Application/Tasks/Src/INS_Task.c ****  * @brief the structure that contains the Information of Quaternion.
+  67:Application/Tasks/Src/INS_Task.c ****  */
+  68:Application/Tasks/Src/INS_Task.c **** Quaternion_Info_Typedef Quaternion_Info;
+  69:Application/Tasks/Src/INS_Task.c **** 
+  70:Application/Tasks/Src/INS_Task.c **** /* Private function prototypes -----------------------------------------------*/
+  71:Application/Tasks/Src/INS_Task.c **** /**
+  72:Application/Tasks/Src/INS_Task.c ****  * @brief Initializes the INS_Task.
+  73:Application/Tasks/Src/INS_Task.c ****  */
+  74:Application/Tasks/Src/INS_Task.c **** static void INSTask_Init(void);
+  75:Application/Tasks/Src/INS_Task.c **** /**
+  76:Application/Tasks/Src/INS_Task.c ****  * @brief  Control the BMI088 temperature
+  77:Application/Tasks/Src/INS_Task.c ****  */
+  78:Application/Tasks/Src/INS_Task.c **** static void BMI088_Temp_Control(float temp);
+  79:Application/Tasks/Src/INS_Task.c **** 
+  80:Application/Tasks/Src/INS_Task.c **** /* USER CODE BEGIN Header_INS_Task */
+  81:Application/Tasks/Src/INS_Task.c **** /**
+  82:Application/Tasks/Src/INS_Task.c ****  * @brief  Function implementing the StartINSTask thread.
+  83:Application/Tasks/Src/INS_Task.c ****  * @param  argument: Not used
+  84:Application/Tasks/Src/INS_Task.c ****  * @retval None
+  85:Application/Tasks/Src/INS_Task.c ****  */
+  86:Application/Tasks/Src/INS_Task.c **** /* USER CODE END Header_INS_Task */
+  87:Application/Tasks/Src/INS_Task.c **** void INS_Task(void const *argument)
+  88:Application/Tasks/Src/INS_Task.c **** {
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 3
+
+
+  89:Application/Tasks/Src/INS_Task.c ****     /* USER CODE BEGIN INS_Task */
+  90:Application/Tasks/Src/INS_Task.c ****     TickType_t INS_Task_SysTick = 0;
+  91:Application/Tasks/Src/INS_Task.c **** 
+  92:Application/Tasks/Src/INS_Task.c ****     /* Initializes the INS_Task. */
+  93:Application/Tasks/Src/INS_Task.c ****     INSTask_Init();
+  94:Application/Tasks/Src/INS_Task.c **** 
+  95:Application/Tasks/Src/INS_Task.c ****     /* Infinite loop */
+  96:Application/Tasks/Src/INS_Task.c ****     for (;;)
+  97:Application/Tasks/Src/INS_Task.c ****     {
+  98:Application/Tasks/Src/INS_Task.c ****         INS_Task_SysTick = osKernelSysTick();
+  99:Application/Tasks/Src/INS_Task.c **** 
+ 100:Application/Tasks/Src/INS_Task.c ****         /* Update the BMI088 measurement */
+ 101:Application/Tasks/Src/INS_Task.c ****         BMI088_Info_Update(&BMI088_Info);
+ 102:Application/Tasks/Src/INS_Task.c **** 
+ 103:Application/Tasks/Src/INS_Task.c ****         /* accel measurement LPF2p */
+ 104:Application/Tasks/Src/INS_Task.c ****         INS_Info.Accel[IMU_ACCEL_INDEX_PITCH] = LowPassFilter2p_Update(&INS_AcceLPF2p[0], BMI088_In
+ 105:Application/Tasks/Src/INS_Task.c ****         INS_Info.Accel[IMU_ACCEL_INDEX_YAW] = LowPassFilter2p_Update(&INS_AcceLPF2p[2], BMI088_Info
+ 106:Application/Tasks/Src/INS_Task.c ****         INS_Info.Accel[IMU_ACCEL_INDEX_ROLL] = LowPassFilter2p_Update(&INS_AcceLPF2p[1], BMI088_Inf
+ 107:Application/Tasks/Src/INS_Task.c **** 
+ 108:Application/Tasks/Src/INS_Task.c ****         /* Update the INS gyro in radians */
+ 109:Application/Tasks/Src/INS_Task.c ****         memcpy(INS_Info.Gyro, BMI088_Info.Gyro, sizeof(INS_Info.Gyro));
+ 110:Application/Tasks/Src/INS_Task.c **** 
+ 111:Application/Tasks/Src/INS_Task.c ****         /* Update the QuaternionEKF */
+ 112:Application/Tasks/Src/INS_Task.c ****         QuaternionEKF_Update(&Quaternion_Info, INS_Info.Gyro, INS_Info.Accel, 0.001f);
+ 113:Application/Tasks/Src/INS_Task.c **** 
+ 114:Application/Tasks/Src/INS_Task.c ****         memcpy(INS_Info.Angle, Quaternion_Info.EulerAngle, sizeof(INS_Info.Angle));
+ 115:Application/Tasks/Src/INS_Task.c **** 
+ 116:Application/Tasks/Src/INS_Task.c ****         /* Update the Euler angle in degrees. */
+ 117:Application/Tasks/Src/INS_Task.c ****         INS_Info.Pitch_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_PITCH] * RadiansToDegrees
+ 118:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_YAW] * RadiansToDegrees;
+ 119:Application/Tasks/Src/INS_Task.c ****         INS_Info.Roll_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_ROLL] * RadiansToDegrees;
+ 120:Application/Tasks/Src/INS_Task.c **** 
+ 121:Application/Tasks/Src/INS_Task.c ****         /* Update the yaw total angle */
+ 122:Application/Tasks/Src/INS_Task.c ****         if (INS_Info.Yaw_Angle - INS_Info.Last_Yaw_Angle < -180.f)
+ 123:Application/Tasks/Src/INS_Task.c ****         {
+ 124:Application/Tasks/Src/INS_Task.c ****             INS_Info.YawRoundCount++;
+ 125:Application/Tasks/Src/INS_Task.c ****         }
+ 126:Application/Tasks/Src/INS_Task.c ****         else if (INS_Info.Yaw_Angle - INS_Info.Last_Yaw_Angle > 180.f)
+ 127:Application/Tasks/Src/INS_Task.c ****         {
+ 128:Application/Tasks/Src/INS_Task.c ****             INS_Info.YawRoundCount--;
+ 129:Application/Tasks/Src/INS_Task.c ****         }
+ 130:Application/Tasks/Src/INS_Task.c ****         INS_Info.Last_Yaw_Angle = INS_Info.Yaw_Angle;
+ 131:Application/Tasks/Src/INS_Task.c **** 
+ 132:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_TolAngle = INS_Info.Yaw_Angle + INS_Info.YawRoundCount * 360.f;
+ 133:Application/Tasks/Src/INS_Task.c **** 
+ 134:Application/Tasks/Src/INS_Task.c ****         /* Update the INS gyro in degrees */
+ 135:Application/Tasks/Src/INS_Task.c ****         INS_Info.Pitch_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_PITCH] * RadiansToDegrees;
+ 136:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_YAW] * RadiansToDegrees;
+ 137:Application/Tasks/Src/INS_Task.c ****         INS_Info.Roll_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_ROLL] * RadiansToDegrees;
+ 138:Application/Tasks/Src/INS_Task.c **** 
+ 139:Application/Tasks/Src/INS_Task.c ****         if (INS_Task_SysTick % 5 == 0)
+ 140:Application/Tasks/Src/INS_Task.c ****         {
+ 141:Application/Tasks/Src/INS_Task.c ****             BMI088_Temp_Control(BMI088_Info.Temperature);
+ 142:Application/Tasks/Src/INS_Task.c ****         }
+ 143:Application/Tasks/Src/INS_Task.c **** 
+ 144:Application/Tasks/Src/INS_Task.c ****         osDelayUntil(&INS_Task_SysTick, 1);
+ 145:Application/Tasks/Src/INS_Task.c ****     }
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 4
+
+
+ 146:Application/Tasks/Src/INS_Task.c ****     /* USER CODE END INS_Task */
+ 147:Application/Tasks/Src/INS_Task.c **** }
+ 148:Application/Tasks/Src/INS_Task.c **** //------------------------------------------------------------------------------
+ 149:Application/Tasks/Src/INS_Task.c **** /**
+ 150:Application/Tasks/Src/INS_Task.c ****  * @brief Initializes the INS_Task.
+ 151:Application/Tasks/Src/INS_Task.c ****  */
+ 152:Application/Tasks/Src/INS_Task.c **** static void INSTask_Init(void)
+ 153:Application/Tasks/Src/INS_Task.c **** {
+  28              		.loc 1 153 1 view -0
+  29              		.cfi_startproc
+  30              		@ args = 0, pretend = 0, frame = 0
+  31              		@ frame_needed = 0, uses_anonymous_args = 0
+  32 0000 38B5     		push	{r3, r4, r5, lr}
+  33              	.LCFI0:
+  34              		.cfi_def_cfa_offset 16
+  35              		.cfi_offset 3, -16
+  36              		.cfi_offset 4, -12
+  37              		.cfi_offset 5, -8
+  38              		.cfi_offset 14, -4
+ 154:Application/Tasks/Src/INS_Task.c ****     /* Initializes the Second order lowpass filter  */
+ 155:Application/Tasks/Src/INS_Task.c ****     LowPassFilter2p_Init(&INS_AcceLPF2p[0], INS_LPF2p_Alpha);
+  39              		.loc 1 155 5 view .LVU1
+  40 0002 114D     		ldr	r5, .L3
+  41 0004 114C     		ldr	r4, .L3+4
+  42 0006 2946     		mov	r1, r5
+  43 0008 2046     		mov	r0, r4
+  44 000a FFF7FEFF 		bl	LowPassFilter2p_Init
+  45              	.LVL0:
+ 156:Application/Tasks/Src/INS_Task.c ****     LowPassFilter2p_Init(&INS_AcceLPF2p[1], INS_LPF2p_Alpha);
+  46              		.loc 1 156 5 view .LVU2
+  47 000e 2946     		mov	r1, r5
+  48 0010 04F12000 		add	r0, r4, #32
+  49 0014 FFF7FEFF 		bl	LowPassFilter2p_Init
+  50              	.LVL1:
+ 157:Application/Tasks/Src/INS_Task.c ****     LowPassFilter2p_Init(&INS_AcceLPF2p[2], INS_LPF2p_Alpha);
+  51              		.loc 1 157 5 view .LVU3
+  52 0018 2946     		mov	r1, r5
+  53 001a 04F14000 		add	r0, r4, #64
+  54 001e FFF7FEFF 		bl	LowPassFilter2p_Init
+  55              	.LVL2:
+ 158:Application/Tasks/Src/INS_Task.c **** 
+ 159:Application/Tasks/Src/INS_Task.c ****     /* Initializes the Temperature Control PID  */
+ 160:Application/Tasks/Src/INS_Task.c ****     PID_Init(&TempCtrl_PID, PID_VELOCITY, TemCtrl_PID_Param, IMPROVE_NONE);
+  56              		.loc 1 160 5 view .LVU4
+  57 0022 0023     		movs	r3, #0
+  58 0024 0A4A     		ldr	r2, .L3+8
+  59 0026 0221     		movs	r1, #2
+  60 0028 0A48     		ldr	r0, .L3+12
+  61 002a FFF7FEFF 		bl	PID_Init
+  62              	.LVL3:
+ 161:Application/Tasks/Src/INS_Task.c **** 
+ 162:Application/Tasks/Src/INS_Task.c ****     /* Initializes the Quaternion EKF */
+ 163:Application/Tasks/Src/INS_Task.c ****     QuaternionEKF_Init(&Quaternion_Info, 10.f, 0.001f, 1000000.f, QuaternionEKF_A_Data, QuaternionE
+  63              		.loc 1 163 5 view .LVU5
+  64 002e 0A4A     		ldr	r2, .L3+16
+  65 0030 0A49     		ldr	r1, .L3+20
+  66 0032 9FED0B1A 		vldr.32	s2, .L3+24
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 5
+
+
+  67 0036 DFED0B0A 		vldr.32	s1, .L3+28
+  68 003a B2EE040A 		vmov.f32	s0, #1.0e+1
+  69 003e 0A48     		ldr	r0, .L3+32
+  70 0040 FFF7FEFF 		bl	QuaternionEKF_Init
+  71              	.LVL4:
+ 164:Application/Tasks/Src/INS_Task.c **** }
+  72              		.loc 1 164 1 is_stmt 0 view .LVU6
+  73 0044 38BD     		pop	{r3, r4, r5, pc}
+  74              	.L4:
+  75 0046 00BF     		.align	2
+  76              	.L3:
+  77 0048 00000000 		.word	.LANCHOR0
+  78 004c 00000000 		.word	.LANCHOR1
+  79 0050 00000000 		.word	.LANCHOR2
+  80 0054 00000000 		.word	.LANCHOR3
+  81 0058 00000000 		.word	.LANCHOR4
+  82 005c 00000000 		.word	.LANCHOR5
+  83 0060 00247449 		.word	1232348160
+  84 0064 6F12833A 		.word	981668463
+  85 0068 00000000 		.word	.LANCHOR6
+  86              		.cfi_endproc
+  87              	.LFE141:
+  89              		.section	.text.BMI088_Temp_Control,"ax",%progbits
+  90              		.align	1
+  91              		.syntax unified
+  92              		.thumb
+  93              		.thumb_func
+  95              	BMI088_Temp_Control:
+  96              	.LVL5:
+  97              	.LFB142:
+ 165:Application/Tasks/Src/INS_Task.c **** //------------------------------------------------------------------------------
+ 166:Application/Tasks/Src/INS_Task.c **** /**
+ 167:Application/Tasks/Src/INS_Task.c ****  * @brief  Control the BMI088 temperature
+ 168:Application/Tasks/Src/INS_Task.c ****  * @param  temp  measure of the BMI088 temperature
+ 169:Application/Tasks/Src/INS_Task.c ****  * @retval none
+ 170:Application/Tasks/Src/INS_Task.c ****  */
+ 171:Application/Tasks/Src/INS_Task.c **** static void BMI088_Temp_Control(float temp)
+ 172:Application/Tasks/Src/INS_Task.c **** {
+  98              		.loc 1 172 1 is_stmt 1 view -0
+  99              		.cfi_startproc
+ 100              		@ args = 0, pretend = 0, frame = 0
+ 101              		@ frame_needed = 0, uses_anonymous_args = 0
+ 102              		.loc 1 172 1 is_stmt 0 view .LVU8
+ 103 0000 10B5     		push	{r4, lr}
+ 104              	.LCFI1:
+ 105              		.cfi_def_cfa_offset 8
+ 106              		.cfi_offset 4, -8
+ 107              		.cfi_offset 14, -4
+ 108 0002 F0EE400A 		vmov.f32	s1, s0
+ 173:Application/Tasks/Src/INS_Task.c ****     f_PID_Calculate(&TempCtrl_PID, 40.f, temp);
+ 109              		.loc 1 173 5 is_stmt 1 view .LVU9
+ 110 0006 134C     		ldr	r4, .L14
+ 111 0008 9FED130A 		vldr.32	s0, .L14+4
+ 112              	.LVL6:
+ 113              		.loc 1 173 5 is_stmt 0 view .LVU10
+ 114 000c 2046     		mov	r0, r4
+ 115 000e FFF7FEFF 		bl	f_PID_Calculate
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 6
+
+
+ 116              	.LVL7:
+ 174:Application/Tasks/Src/INS_Task.c **** 
+ 175:Application/Tasks/Src/INS_Task.c ****     VAL_LIMIT(TempCtrl_PID.Output, -2000, 2000);
+ 117              		.loc 1 175 5 is_stmt 1 view .LVU11
+ 118              		.loc 1 175 5 view .LVU12
+ 119 0012 D4ED0D7A 		vldr.32	s15, [r4, #52]
+ 120 0016 9FED117A 		vldr.32	s14, .L14+8
+ 121 001a F4EEC77A 		vcmpe.f32	s15, s14
+ 122 001e F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 123 0022 0CDD     		ble	.L12
+ 124              		.loc 1 175 5 discriminator 1 view .LVU13
+ 125 0024 84ED0D7A 		vstr.32	s14, [r4, #52]
+ 126              	.L8:
+ 127              		.loc 1 175 5 discriminator 6 view .LVU14
+ 176:Application/Tasks/Src/INS_Task.c **** 
+ 177:Application/Tasks/Src/INS_Task.c ****     Heat_Power_Control((uint16_t)TempCtrl_PID.Output);
+ 128              		.loc 1 177 5 discriminator 6 view .LVU15
+ 129              		.loc 1 177 46 is_stmt 0 discriminator 6 view .LVU16
+ 130 0028 0A4B     		ldr	r3, .L14
+ 131 002a D3ED0D7A 		vldr.32	s15, [r3, #52]
+ 132              		.loc 1 177 5 discriminator 6 view .LVU17
+ 133 002e FCEEE77A 		vcvt.u32.f32	s15, s15
+ 134 0032 17EE903A 		vmov	r3, s15	@ int
+ 135 0036 98B2     		uxth	r0, r3
+ 136 0038 FFF7FEFF 		bl	Heat_Power_Control
+ 137              	.LVL8:
+ 178:Application/Tasks/Src/INS_Task.c **** }
+ 138              		.loc 1 178 1 discriminator 6 view .LVU18
+ 139 003c 10BD     		pop	{r4, pc}
+ 140              	.L12:
+ 175:Application/Tasks/Src/INS_Task.c **** 
+ 141              		.loc 1 175 5 is_stmt 1 discriminator 2 view .LVU19
+ 142 003e 9FED087A 		vldr.32	s14, .L14+12
+ 143 0042 F4EEC77A 		vcmpe.f32	s15, s14
+ 144 0046 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 145 004a EDD5     		bpl	.L8
+ 175:Application/Tasks/Src/INS_Task.c **** 
+ 146              		.loc 1 175 5 discriminator 4 view .LVU20
+ 147 004c 014B     		ldr	r3, .L14
+ 148 004e 83ED0D7A 		vstr.32	s14, [r3, #52]
+ 149 0052 E9E7     		b	.L8
+ 150              	.L15:
+ 151              		.align	2
+ 152              	.L14:
+ 153 0054 00000000 		.word	.LANCHOR3
+ 154 0058 00002042 		.word	1109393408
+ 155 005c 0000FA44 		.word	1157234688
+ 156 0060 0000FAC4 		.word	-990248960
+ 157              		.cfi_endproc
+ 158              	.LFE142:
+ 160              		.section	.text.INS_Task,"ax",%progbits
+ 161              		.align	1
+ 162              		.global	INS_Task
+ 163              		.syntax unified
+ 164              		.thumb
+ 165              		.thumb_func
+ 167              	INS_Task:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 7
+
+
+ 168              	.LVL9:
+ 169              	.LFB140:
+  88:Application/Tasks/Src/INS_Task.c ****     /* USER CODE BEGIN INS_Task */
+ 170              		.loc 1 88 1 view -0
+ 171              		.cfi_startproc
+ 172              		@ Volatile: function does not return.
+ 173              		@ args = 0, pretend = 0, frame = 8
+ 174              		@ frame_needed = 0, uses_anonymous_args = 0
+  88:Application/Tasks/Src/INS_Task.c ****     /* USER CODE BEGIN INS_Task */
+ 175              		.loc 1 88 1 is_stmt 0 view .LVU22
+ 176 0000 00B5     		push	{lr}
+ 177              	.LCFI2:
+ 178              		.cfi_def_cfa_offset 4
+ 179              		.cfi_offset 14, -4
+ 180 0002 83B0     		sub	sp, sp, #12
+ 181              	.LCFI3:
+ 182              		.cfi_def_cfa_offset 16
+  90:Application/Tasks/Src/INS_Task.c **** 
+ 183              		.loc 1 90 5 is_stmt 1 view .LVU23
+  90:Application/Tasks/Src/INS_Task.c **** 
+ 184              		.loc 1 90 16 is_stmt 0 view .LVU24
+ 185 0004 0023     		movs	r3, #0
+ 186 0006 0193     		str	r3, [sp, #4]
+  93:Application/Tasks/Src/INS_Task.c **** 
+ 187              		.loc 1 93 5 is_stmt 1 view .LVU25
+ 188 0008 FFF7FEFF 		bl	INSTask_Init
+ 189              	.LVL10:
+  93:Application/Tasks/Src/INS_Task.c **** 
+ 190              		.loc 1 93 5 is_stmt 0 view .LVU26
+ 191 000c 44E0     		b	.L22
+ 192              	.L25:
+ 126:Application/Tasks/Src/INS_Task.c ****         {
+ 193              		.loc 1 126 14 is_stmt 1 view .LVU27
+ 126:Application/Tasks/Src/INS_Task.c ****         {
+ 194              		.loc 1 126 17 is_stmt 0 view .LVU28
+ 195 000e DFED516A 		vldr.32	s13, .L27
+ 196 0012 B4EEE67A 		vcmpe.f32	s14, s13
+ 197 0016 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 198 001a 05DD     		ble	.L19
+ 128:Application/Tasks/Src/INS_Task.c ****         }
+ 199              		.loc 1 128 13 is_stmt 1 view .LVU29
+ 128:Application/Tasks/Src/INS_Task.c ****         }
+ 200              		.loc 1 128 21 is_stmt 0 view .LVU30
+ 201 001c 4E4A     		ldr	r2, .L27+4
+ 202 001e B2F94430 		ldrsh	r3, [r2, #68]
+ 128:Application/Tasks/Src/INS_Task.c ****         }
+ 203              		.loc 1 128 35 view .LVU31
+ 204 0022 013B     		subs	r3, r3, #1
+ 205 0024 A2F84430 		strh	r3, [r2, #68]	@ movhi
+ 206              	.L19:
+ 130:Application/Tasks/Src/INS_Task.c **** 
+ 207              		.loc 1 130 9 is_stmt 1 view .LVU32
+ 130:Application/Tasks/Src/INS_Task.c **** 
+ 208              		.loc 1 130 33 is_stmt 0 view .LVU33
+ 209 0028 4B4B     		ldr	r3, .L27+4
+ 210 002a C3ED107A 		vstr.32	s15, [r3, #64]
+ 132:Application/Tasks/Src/INS_Task.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 8
+
+
+ 211              		.loc 1 132 9 is_stmt 1 view .LVU34
+ 132:Application/Tasks/Src/INS_Task.c **** 
+ 212              		.loc 1 132 62 is_stmt 0 view .LVU35
+ 213 002e B3F94420 		ldrsh	r2, [r3, #68]
+ 214 0032 07EE102A 		vmov	s14, r2	@ int
+ 132:Application/Tasks/Src/INS_Task.c **** 
+ 215              		.loc 1 132 77 view .LVU36
+ 216 0036 B8EEC77A 		vcvt.f32.s32	s14, s14
+ 217 003a DFED486A 		vldr.32	s13, .L27+8
+ 218 003e 27EE267A 		vmul.f32	s14, s14, s13
+ 132:Application/Tasks/Src/INS_Task.c **** 
+ 219              		.loc 1 132 52 view .LVU37
+ 220 0042 77EE877A 		vadd.f32	s15, s15, s14
+ 132:Application/Tasks/Src/INS_Task.c **** 
+ 221              		.loc 1 132 31 view .LVU38
+ 222 0046 C3ED027A 		vstr.32	s15, [r3, #8]
+ 135:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_YAW] * RadiansToDegrees;
+ 223              		.loc 1 135 9 is_stmt 1 view .LVU39
+ 135:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_YAW] * RadiansToDegrees;
+ 224              		.loc 1 135 44 is_stmt 0 view .LVU40
+ 225 004a D3ED0A7A 		vldr.32	s15, [r3, #40]
+ 135:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_YAW] * RadiansToDegrees;
+ 226              		.loc 1 135 67 view .LVU41
+ 227 004e 9FED447A 		vldr.32	s14, .L27+12
+ 228 0052 67EE877A 		vmul.f32	s15, s15, s14
+ 135:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_YAW] * RadiansToDegrees;
+ 229              		.loc 1 135 29 view .LVU42
+ 230 0056 C3ED047A 		vstr.32	s15, [r3, #16]
+ 136:Application/Tasks/Src/INS_Task.c ****         INS_Info.Roll_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_ROLL] * RadiansToDegrees;
+ 231              		.loc 1 136 9 is_stmt 1 view .LVU43
+ 136:Application/Tasks/Src/INS_Task.c ****         INS_Info.Roll_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_ROLL] * RadiansToDegrees;
+ 232              		.loc 1 136 42 is_stmt 0 view .LVU44
+ 233 005a D3ED0C7A 		vldr.32	s15, [r3, #48]
+ 136:Application/Tasks/Src/INS_Task.c ****         INS_Info.Roll_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_ROLL] * RadiansToDegrees;
+ 234              		.loc 1 136 63 view .LVU45
+ 235 005e 67EE877A 		vmul.f32	s15, s15, s14
+ 136:Application/Tasks/Src/INS_Task.c ****         INS_Info.Roll_Gyro = INS_Info.Gyro[IMU_GYRO_INDEX_ROLL] * RadiansToDegrees;
+ 236              		.loc 1 136 27 view .LVU46
+ 237 0062 C3ED057A 		vstr.32	s15, [r3, #20]
+ 137:Application/Tasks/Src/INS_Task.c **** 
+ 238              		.loc 1 137 9 is_stmt 1 view .LVU47
+ 137:Application/Tasks/Src/INS_Task.c **** 
+ 239              		.loc 1 137 43 is_stmt 0 view .LVU48
+ 240 0066 D3ED0B7A 		vldr.32	s15, [r3, #44]
+ 137:Application/Tasks/Src/INS_Task.c **** 
+ 241              		.loc 1 137 65 view .LVU49
+ 242 006a 67EE877A 		vmul.f32	s15, s15, s14
+ 137:Application/Tasks/Src/INS_Task.c **** 
+ 243              		.loc 1 137 28 view .LVU50
+ 244 006e C3ED067A 		vstr.32	s15, [r3, #24]
+ 139:Application/Tasks/Src/INS_Task.c ****         {
+ 245              		.loc 1 139 9 is_stmt 1 view .LVU51
+ 139:Application/Tasks/Src/INS_Task.c ****         {
+ 246              		.loc 1 139 30 is_stmt 0 view .LVU52
+ 247 0072 0199     		ldr	r1, [sp, #4]
+ 248 0074 3B4B     		ldr	r3, .L27+16
+ 249 0076 A3FB0123 		umull	r2, r3, r3, r1
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 9
+
+
+ 250 007a 23F00302 		bic	r2, r3, #3
+ 251 007e 02EB9303 		add	r3, r2, r3, lsr #2
+ 139:Application/Tasks/Src/INS_Task.c ****         {
+ 252              		.loc 1 139 12 view .LVU53
+ 253 0082 9942     		cmp	r1, r3
+ 254 0084 04D1     		bne	.L21
+ 141:Application/Tasks/Src/INS_Task.c ****         }
+ 255              		.loc 1 141 13 is_stmt 1 view .LVU54
+ 256 0086 384B     		ldr	r3, .L27+20
+ 257 0088 93ED070A 		vldr.32	s0, [r3, #28]
+ 258 008c FFF7FEFF 		bl	BMI088_Temp_Control
+ 259              	.LVL11:
+ 260              	.L21:
+ 144:Application/Tasks/Src/INS_Task.c ****     }
+ 261              		.loc 1 144 9 view .LVU55
+ 262 0090 0121     		movs	r1, #1
+ 263 0092 01A8     		add	r0, sp, #4
+ 264 0094 FFF7FEFF 		bl	osDelayUntil
+ 265              	.LVL12:
+  96:Application/Tasks/Src/INS_Task.c ****     {
+ 266              		.loc 1 96 11 view .LVU56
+ 267              	.L22:
+  96:Application/Tasks/Src/INS_Task.c ****     {
+ 268              		.loc 1 96 5 view .LVU57
+  98:Application/Tasks/Src/INS_Task.c **** 
+ 269              		.loc 1 98 9 view .LVU58
+  98:Application/Tasks/Src/INS_Task.c **** 
+ 270              		.loc 1 98 28 is_stmt 0 view .LVU59
+ 271 0098 FFF7FEFF 		bl	osKernelSysTick
+ 272              	.LVL13:
+  98:Application/Tasks/Src/INS_Task.c **** 
+ 273              		.loc 1 98 26 view .LVU60
+ 274 009c 0190     		str	r0, [sp, #4]
+ 101:Application/Tasks/Src/INS_Task.c **** 
+ 275              		.loc 1 101 9 is_stmt 1 view .LVU61
+ 276 009e 324D     		ldr	r5, .L27+20
+ 277 00a0 2846     		mov	r0, r5
+ 278 00a2 FFF7FEFF 		bl	BMI088_Info_Update
+ 279              	.LVL14:
+ 104:Application/Tasks/Src/INS_Task.c ****         INS_Info.Accel[IMU_ACCEL_INDEX_YAW] = LowPassFilter2p_Update(&INS_AcceLPF2p[2], BMI088_Info
+ 280              		.loc 1 104 9 view .LVU62
+ 104:Application/Tasks/Src/INS_Task.c ****         INS_Info.Accel[IMU_ACCEL_INDEX_YAW] = LowPassFilter2p_Update(&INS_AcceLPF2p[2], BMI088_Info
+ 281              		.loc 1 104 49 is_stmt 0 view .LVU63
+ 282 00a6 314E     		ldr	r6, .L27+24
+ 283 00a8 95ED010A 		vldr.32	s0, [r5, #4]
+ 284 00ac 3046     		mov	r0, r6
+ 285 00ae FFF7FEFF 		bl	LowPassFilter2p_Update
+ 286              	.LVL15:
+ 104:Application/Tasks/Src/INS_Task.c ****         INS_Info.Accel[IMU_ACCEL_INDEX_YAW] = LowPassFilter2p_Update(&INS_AcceLPF2p[2], BMI088_Info
+ 287              		.loc 1 104 47 view .LVU64
+ 288 00b2 294C     		ldr	r4, .L27+4
+ 289 00b4 84ED0D0A 		vstr.32	s0, [r4, #52]
+ 105:Application/Tasks/Src/INS_Task.c ****         INS_Info.Accel[IMU_ACCEL_INDEX_ROLL] = LowPassFilter2p_Update(&INS_AcceLPF2p[1], BMI088_Inf
+ 290              		.loc 1 105 9 is_stmt 1 view .LVU65
+ 105:Application/Tasks/Src/INS_Task.c ****         INS_Info.Accel[IMU_ACCEL_INDEX_ROLL] = LowPassFilter2p_Update(&INS_AcceLPF2p[1], BMI088_Inf
+ 291              		.loc 1 105 47 is_stmt 0 view .LVU66
+ 292 00b8 95ED030A 		vldr.32	s0, [r5, #12]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 10
+
+
+ 293 00bc 06F14000 		add	r0, r6, #64
+ 294 00c0 FFF7FEFF 		bl	LowPassFilter2p_Update
+ 295              	.LVL16:
+ 105:Application/Tasks/Src/INS_Task.c ****         INS_Info.Accel[IMU_ACCEL_INDEX_ROLL] = LowPassFilter2p_Update(&INS_AcceLPF2p[1], BMI088_Inf
+ 296              		.loc 1 105 45 view .LVU67
+ 297 00c4 84ED0F0A 		vstr.32	s0, [r4, #60]
+ 106:Application/Tasks/Src/INS_Task.c **** 
+ 298              		.loc 1 106 9 is_stmt 1 view .LVU68
+ 106:Application/Tasks/Src/INS_Task.c **** 
+ 299              		.loc 1 106 48 is_stmt 0 view .LVU69
+ 300 00c8 95ED020A 		vldr.32	s0, [r5, #8]
+ 301 00cc 06F12000 		add	r0, r6, #32
+ 302 00d0 FFF7FEFF 		bl	LowPassFilter2p_Update
+ 303              	.LVL17:
+ 106:Application/Tasks/Src/INS_Task.c **** 
+ 304              		.loc 1 106 46 view .LVU70
+ 305 00d4 84ED0E0A 		vstr.32	s0, [r4, #56]
+ 109:Application/Tasks/Src/INS_Task.c **** 
+ 306              		.loc 1 109 9 is_stmt 1 view .LVU71
+ 307 00d8 04F12803 		add	r3, r4, #40
+ 308 00dc 1035     		adds	r5, r5, #16
+ 309 00de 95E80700 		ldm	r5, {r0, r1, r2}
+ 310 00e2 83E80700 		stm	r3, {r0, r1, r2}
+ 112:Application/Tasks/Src/INS_Task.c **** 
+ 311              		.loc 1 112 9 view .LVU72
+ 312 00e6 224D     		ldr	r5, .L27+28
+ 313 00e8 9FED220A 		vldr.32	s0, .L27+32
+ 314 00ec 04F13402 		add	r2, r4, #52
+ 315 00f0 1946     		mov	r1, r3
+ 316 00f2 2846     		mov	r0, r5
+ 317 00f4 FFF7FEFF 		bl	QuaternionEKF_Update
+ 318              	.LVL18:
+ 114:Application/Tasks/Src/INS_Task.c **** 
+ 319              		.loc 1 114 9 view .LVU73
+ 320 00f8 04F11C03 		add	r3, r4, #28
+ 321 00fc 05F5CC72 		add	r2, r5, #408
+ 322 0100 07CA     		ldm	r2, {r0, r1, r2}
+ 323 0102 83E80700 		stm	r3, {r0, r1, r2}
+ 117:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_YAW] * RadiansToDegrees;
+ 324              		.loc 1 117 9 view .LVU74
+ 117:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_YAW] * RadiansToDegrees;
+ 325              		.loc 1 117 58 is_stmt 0 view .LVU75
+ 326 0106 D5ED687A 		vldr.32	s15, [r5, #416]
+ 117:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_YAW] * RadiansToDegrees;
+ 327              		.loc 1 117 82 view .LVU76
+ 328 010a DFED156A 		vldr.32	s13, .L27+12
+ 329 010e 67EEA67A 		vmul.f32	s15, s15, s13
+ 117:Application/Tasks/Src/INS_Task.c ****         INS_Info.Yaw_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_YAW] * RadiansToDegrees;
+ 330              		.loc 1 117 30 view .LVU77
+ 331 0112 C4ED007A 		vstr.32	s15, [r4]
+ 118:Application/Tasks/Src/INS_Task.c ****         INS_Info.Roll_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_ROLL] * RadiansToDegrees;
+ 332              		.loc 1 118 9 is_stmt 1 view .LVU78
+ 118:Application/Tasks/Src/INS_Task.c ****         INS_Info.Roll_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_ROLL] * RadiansToDegrees;
+ 333              		.loc 1 118 56 is_stmt 0 view .LVU79
+ 334 0116 D5ED667A 		vldr.32	s15, [r5, #408]
+ 118:Application/Tasks/Src/INS_Task.c ****         INS_Info.Roll_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_ROLL] * RadiansToDegrees;
+ 335              		.loc 1 118 78 view .LVU80
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 11
+
+
+ 336 011a 67EEA67A 		vmul.f32	s15, s15, s13
+ 118:Application/Tasks/Src/INS_Task.c ****         INS_Info.Roll_Angle = Quaternion_Info.EulerAngle[IMU_ANGLE_INDEX_ROLL] * RadiansToDegrees;
+ 337              		.loc 1 118 28 view .LVU81
+ 338 011e C4ED017A 		vstr.32	s15, [r4, #4]
+ 119:Application/Tasks/Src/INS_Task.c **** 
+ 339              		.loc 1 119 9 is_stmt 1 view .LVU82
+ 119:Application/Tasks/Src/INS_Task.c **** 
+ 340              		.loc 1 119 57 is_stmt 0 view .LVU83
+ 341 0122 95ED677A 		vldr.32	s14, [r5, #412]
+ 119:Application/Tasks/Src/INS_Task.c **** 
+ 342              		.loc 1 119 80 view .LVU84
+ 343 0126 27EE267A 		vmul.f32	s14, s14, s13
+ 119:Application/Tasks/Src/INS_Task.c **** 
+ 344              		.loc 1 119 29 view .LVU85
+ 345 012a 84ED037A 		vstr.32	s14, [r4, #12]
+ 122:Application/Tasks/Src/INS_Task.c ****         {
+ 346              		.loc 1 122 9 is_stmt 1 view .LVU86
+ 122:Application/Tasks/Src/INS_Task.c ****         {
+ 347              		.loc 1 122 42 is_stmt 0 view .LVU87
+ 348 012e 94ED107A 		vldr.32	s14, [r4, #64]
+ 122:Application/Tasks/Src/INS_Task.c ****         {
+ 349              		.loc 1 122 32 view .LVU88
+ 350 0132 37EEC77A 		vsub.f32	s14, s15, s14
+ 122:Application/Tasks/Src/INS_Task.c ****         {
+ 351              		.loc 1 122 12 view .LVU89
+ 352 0136 DFED106A 		vldr.32	s13, .L27+36
+ 353 013a B4EEE67A 		vcmpe.f32	s14, s13
+ 354 013e F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 355 0142 7FF564AF 		bpl	.L25
+ 124:Application/Tasks/Src/INS_Task.c ****         }
+ 356              		.loc 1 124 13 is_stmt 1 view .LVU90
+ 124:Application/Tasks/Src/INS_Task.c ****         }
+ 357              		.loc 1 124 21 is_stmt 0 view .LVU91
+ 358 0146 B4F94430 		ldrsh	r3, [r4, #68]
+ 124:Application/Tasks/Src/INS_Task.c ****         }
+ 359              		.loc 1 124 35 view .LVU92
+ 360 014a 0133     		adds	r3, r3, #1
+ 361 014c A4F84430 		strh	r3, [r4, #68]	@ movhi
+ 362 0150 6AE7     		b	.L19
+ 363              	.L28:
+ 364 0152 00BF     		.align	2
+ 365              	.L27:
+ 366 0154 00003443 		.word	1127481344
+ 367 0158 00000000 		.word	.LANCHOR7
+ 368 015c 0000B443 		.word	1135869952
+ 369 0160 E12E6542 		.word	1113927393
+ 370 0164 CDCCCCCC 		.word	-858993459
+ 371 0168 00000000 		.word	BMI088_Info
+ 372 016c 00000000 		.word	.LANCHOR1
+ 373 0170 00000000 		.word	.LANCHOR6
+ 374 0174 6F12833A 		.word	981668463
+ 375 0178 000034C3 		.word	-1020002304
+ 376              		.cfi_endproc
+ 377              	.LFE140:
+ 379              		.global	Quaternion_Info
+ 380              		.global	TempCtrl_PID
+ 381              		.global	INS_AcceLPF2p
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 12
+
+
+ 382              		.global	INS_Info
+ 383              		.section	.bss.INS_AcceLPF2p,"aw",%nobits
+ 384              		.align	2
+ 385              		.set	.LANCHOR1,. + 0
+ 388              	INS_AcceLPF2p:
+ 389 0000 00000000 		.space	96
+ 389      00000000 
+ 389      00000000 
+ 389      00000000 
+ 389      00000000 
+ 390              		.section	.bss.INS_Info,"aw",%nobits
+ 391              		.align	2
+ 392              		.set	.LANCHOR7,. + 0
+ 395              	INS_Info:
+ 396 0000 00000000 		.space	72
+ 396      00000000 
+ 396      00000000 
+ 396      00000000 
+ 396      00000000 
+ 397              		.section	.bss.Quaternion_Info,"aw",%nobits
+ 398              		.align	2
+ 399              		.set	.LANCHOR6,. + 0
+ 402              	Quaternion_Info:
+ 403 0000 00000000 		.space	420
+ 403      00000000 
+ 403      00000000 
+ 403      00000000 
+ 403      00000000 
+ 404              		.section	.bss.TempCtrl_PID,"aw",%nobits
+ 405              		.align	2
+ 406              		.set	.LANCHOR3,. + 0
+ 409              	TempCtrl_PID:
+ 410 0000 00000000 		.space	124
+ 410      00000000 
+ 410      00000000 
+ 410      00000000 
+ 410      00000000 
+ 411              		.section	.data.INS_LPF2p_Alpha,"aw"
+ 412              		.align	2
+ 413              		.set	.LANCHOR0,. + 0
+ 416              	INS_LPF2p_Alpha:
+ 417 0000 5AF8F63F 		.word	1073150042
+ 418 0004 5D896EBF 		.word	-1083274915
+ 419 0008 D5A9183B 		.word	991472085
+ 420              		.section	.data.QuaternionEKF_A_Data,"aw"
+ 421              		.align	2
+ 422              		.set	.LANCHOR5,. + 0
+ 425              	QuaternionEKF_A_Data:
+ 426 0000 0000803F 		.word	1065353216
+ 427 0004 00000000 		.word	0
+ 428 0008 00000000 		.word	0
+ 429 000c 00000000 		.word	0
+ 430 0010 00000000 		.word	0
+ 431 0014 00000000 		.word	0
+ 432 0018 00000000 		.word	0
+ 433 001c 0000803F 		.word	1065353216
+ 434 0020 00000000 		.word	0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 13
+
+
+ 435 0024 00000000 		.word	0
+ 436 0028 00000000 		.word	0
+ 437 002c 00000000 		.word	0
+ 438 0030 00000000 		.word	0
+ 439 0034 00000000 		.word	0
+ 440 0038 0000803F 		.word	1065353216
+ 441 003c 00000000 		.word	0
+ 442 0040 00000000 		.word	0
+ 443 0044 00000000 		.word	0
+ 444 0048 00000000 		.word	0
+ 445 004c 00000000 		.word	0
+ 446 0050 00000000 		.word	0
+ 447 0054 0000803F 		.word	1065353216
+ 448 0058 00000000 		.word	0
+ 449 005c 00000000 		.word	0
+ 450 0060 00000000 		.word	0
+ 451 0064 00000000 		.word	0
+ 452 0068 00000000 		.word	0
+ 453 006c 00000000 		.word	0
+ 454 0070 0000803F 		.word	1065353216
+ 455 0074 00000000 		.word	0
+ 456 0078 00000000 		.word	0
+ 457 007c 00000000 		.word	0
+ 458 0080 00000000 		.word	0
+ 459 0084 00000000 		.word	0
+ 460 0088 00000000 		.word	0
+ 461 008c 0000803F 		.word	1065353216
+ 462              		.section	.data.QuaternionEKF_P_Data,"aw"
+ 463              		.align	2
+ 464              		.set	.LANCHOR4,. + 0
+ 467              	QuaternionEKF_P_Data:
+ 468 0000 0050C347 		.word	1203982336
+ 469 0004 CDCCCC3D 		.word	1036831949
+ 470 0008 CDCCCC3D 		.word	1036831949
+ 471 000c CDCCCC3D 		.word	1036831949
+ 472 0010 CDCCCC3D 		.word	1036831949
+ 473 0014 CDCCCC3D 		.word	1036831949
+ 474 0018 CDCCCC3D 		.word	1036831949
+ 475 001c 0050C347 		.word	1203982336
+ 476 0020 CDCCCC3D 		.word	1036831949
+ 477 0024 CDCCCC3D 		.word	1036831949
+ 478 0028 CDCCCC3D 		.word	1036831949
+ 479 002c CDCCCC3D 		.word	1036831949
+ 480 0030 CDCCCC3D 		.word	1036831949
+ 481 0034 CDCCCC3D 		.word	1036831949
+ 482 0038 0050C347 		.word	1203982336
+ 483 003c CDCCCC3D 		.word	1036831949
+ 484 0040 CDCCCC3D 		.word	1036831949
+ 485 0044 CDCCCC3D 		.word	1036831949
+ 486 0048 CDCCCC3D 		.word	1036831949
+ 487 004c CDCCCC3D 		.word	1036831949
+ 488 0050 CDCCCC3D 		.word	1036831949
+ 489 0054 0050C347 		.word	1203982336
+ 490 0058 CDCCCC3D 		.word	1036831949
+ 491 005c CDCCCC3D 		.word	1036831949
+ 492 0060 CDCCCC3D 		.word	1036831949
+ 493 0064 CDCCCC3D 		.word	1036831949
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 14
+
+
+ 494 0068 CDCCCC3D 		.word	1036831949
+ 495 006c CDCCCC3D 		.word	1036831949
+ 496 0070 0000C842 		.word	1120403456
+ 497 0074 CDCCCC3D 		.word	1036831949
+ 498 0078 CDCCCC3D 		.word	1036831949
+ 499 007c CDCCCC3D 		.word	1036831949
+ 500 0080 CDCCCC3D 		.word	1036831949
+ 501 0084 CDCCCC3D 		.word	1036831949
+ 502 0088 CDCCCC3D 		.word	1036831949
+ 503 008c 0000C842 		.word	1120403456
+ 504              		.section	.data.TemCtrl_PID_Param,"aw"
+ 505              		.align	2
+ 506              		.set	.LANCHOR2,. + 0
+ 509              	TemCtrl_PID_Param:
+ 510 0000 0000C844 		.word	1153957888
+ 511 0004 0000A041 		.word	1101004800
+ 512 0008 00000000 		.word	0
+ 513 000c 00000000 		.word	0
+ 514 0010 00000000 		.word	0
+ 515 0014 0000FA44 		.word	1157234688
+ 516 0018 00000000 		.space	16
+ 516      00000000 
+ 516      00000000 
+ 516      00000000 
+ 517              		.text
+ 518              	.Letext0:
+ 519              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 520              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 521              		.file 4 "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM4F/portmacro.h"
+ 522              		.file 5 "Middlewares/ST/ARM/DSP/Inc/arm_math.h"
+ 523              		.file 6 "Components/Algorithm/Inc/kalman.h"
+ 524              		.file 7 "Components/Algorithm/Inc/quaternion.h"
+ 525              		.file 8 "Application/Tasks/Inc/INS_Task.h"
+ 526              		.file 9 "Components/Device/Inc/bmi088.h"
+ 527              		.file 10 "Components/Algorithm/Inc/lpf.h"
+ 528              		.file 11 "Components/Controller/Inc/pid.h"
+ 529              		.file 12 "Bsp/Inc/bsp_tim.h"
+ 530              		.file 13 "Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS/cmsis_os.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s 			page 15
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 INS_Task.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:20     .text.INSTask_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:25     .text.INSTask_Init:00000000 INSTask_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:77     .text.INSTask_Init:00000048 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:90     .text.BMI088_Temp_Control:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:95     .text.BMI088_Temp_Control:00000000 BMI088_Temp_Control
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:153    .text.BMI088_Temp_Control:00000054 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:161    .text.INS_Task:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:167    .text.INS_Task:00000000 INS_Task
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:366    .text.INS_Task:00000154 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:402    .bss.Quaternion_Info:00000000 Quaternion_Info
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:409    .bss.TempCtrl_PID:00000000 TempCtrl_PID
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:388    .bss.INS_AcceLPF2p:00000000 INS_AcceLPF2p
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:395    .bss.INS_Info:00000000 INS_Info
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:384    .bss.INS_AcceLPF2p:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:391    .bss.INS_Info:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:398    .bss.Quaternion_Info:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:405    .bss.TempCtrl_PID:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:412    .data.INS_LPF2p_Alpha:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:416    .data.INS_LPF2p_Alpha:00000000 INS_LPF2p_Alpha
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:421    .data.QuaternionEKF_A_Data:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:425    .data.QuaternionEKF_A_Data:00000000 QuaternionEKF_A_Data
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:463    .data.QuaternionEKF_P_Data:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:467    .data.QuaternionEKF_P_Data:00000000 QuaternionEKF_P_Data
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:505    .data.TemCtrl_PID_Param:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccTHQYtf.s:509    .data.TemCtrl_PID_Param:00000000 TemCtrl_PID_Param
+
+UNDEFINED SYMBOLS
+LowPassFilter2p_Init
+PID_Init
+QuaternionEKF_Init
+f_PID_Calculate
+Heat_Power_Control
+osDelayUntil
+osKernelSysTick
+BMI088_Info_Update
+LowPassFilter2p_Update
+QuaternionEKF_Update
+BMI088_Info

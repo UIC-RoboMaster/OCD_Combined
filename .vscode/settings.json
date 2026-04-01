@@ -1,0 +1,45 @@
+{
+	"VsCodeTaskButtons.tasks": [
+		{
+			"label": "$(notebook-open-as-text) Build", //任务按钮的图标和名称
+			"task": "build task", //任务的标签
+			"tooltip": "Build target files" //鼠标悬停时的提示
+		},
+		{
+			"label": "$(search-refresh) ReBuild",
+			"task": "rebuild task",
+			"tooltip": "ReBuild target files"
+		},
+		{
+			"label": "$(notebook-move-down) Download",
+			"task": "download dap",
+			"tooltip": "Download code to flash memory"
+		}
+	],
+	"commentTranslate.hover.enabled": true,
+	"files.associations": {
+		"motor.h": "c",
+		"gimbal_task.h": "c",
+		"ramp.h": "c",
+		"comm_task.h": "c",
+		"main.h": "c",
+		"stm32f4xx_it.h": "c",
+		"referee_info.h": "c",
+		"pid.h": "c",
+		"kalman.h": "c",
+		"string.h": "c",
+		"config.h": "c",
+		"bsp_can.h": "c",
+		"referee_system.h": "c",
+		"power_ctrl.h": "c",
+		"power_ctrll.h": "c",
+		"stdbool.h": "c",
+		"super_cup.h": "c",
+		"bsp_buzzer.h": "c",
+		"remote_control.h": "c",
+		"ins_task.h": "c",
+		"minipc.h": "c",
+		"heartbeat_task.h": "c"
+	},
+	"commentTranslate.source": "Copilot" //启用悬停翻译
+}

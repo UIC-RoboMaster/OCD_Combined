@@ -1,0 +1,303 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"minipc.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.MiniPC_SendFrameInfo,"ax",%progbits
+  20              		.align	1
+  21              		.global	MiniPC_SendFrameInfo
+  22              		.syntax unified
+  23              		.thumb
+  24              		.thumb_func
+  26              	MiniPC_SendFrameInfo:
+  27              	.LVL0:
+  28              	.LFB167:
+  29              		.file 1 "Components/Device/Src/minipc.c"
+   1:Components/Device/Src/minipc.c **** /* USER CODE BEGIN Header */
+   2:Components/Device/Src/minipc.c **** /**
+   3:Components/Device/Src/minipc.c ****  ******************************************************************************
+   4:Components/Device/Src/minipc.c ****  * @file           : minipc.c
+   5:Components/Device/Src/minipc.c ****  * @brief          : minipc interfaces functions
+   6:Components/Device/Src/minipc.c ****  * @author         : Yan Yuanbin
+   7:Components/Device/Src/minipc.c ****  * @date           : 2023/04/27
+   8:Components/Device/Src/minipc.c ****  * @version        : v1.0
+   9:Components/Device/Src/minipc.c ****  ******************************************************************************
+  10:Components/Device/Src/minipc.c ****  * @attention      : to be tested
+  11:Components/Device/Src/minipc.c ****  ******************************************************************************
+  12:Components/Device/Src/minipc.c ****  */
+  13:Components/Device/Src/minipc.c **** /* USER CODE END Header */
+  14:Components/Device/Src/minipc.c **** 
+  15:Components/Device/Src/minipc.c **** /* Includes ------------------------------------------------------------------*/
+  16:Components/Device/Src/minipc.c **** #include "minipc.h"
+  17:Components/Device/Src/minipc.c **** #include "usbd_cdc_if.h"
+  18:Components/Device/Src/minipc.c **** #include "crc.h"
+  19:Components/Device/Src/minipc.c **** #include "INS_Task.h"
+  20:Components/Device/Src/minipc.c **** 
+  21:Components/Device/Src/minipc.c **** /* Private variables ---------------------------------------------------------*/
+  22:Components/Device/Src/minipc.c **** /**
+  23:Components/Device/Src/minipc.c ****  * @brief Buffer of MiniPC data to be sent
+  24:Components/Device/Src/minipc.c ****  */
+  25:Components/Device/Src/minipc.c **** uint8_t MiniPC_SendBuf[MINIPC_SENDLENGTH];
+  26:Components/Device/Src/minipc.c **** 
+  27:Components/Device/Src/minipc.c **** /**
+  28:Components/Device/Src/minipc.c ****  * @brief structure that contains the information for the MiniPC Receive Data.
+  29:Components/Device/Src/minipc.c ****  */
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s 			page 2
+
+
+  30:Components/Device/Src/minipc.c **** MiniPC_ReceivePacket_Typedef MiniPC_ReceivePacket = {
+  31:Components/Device/Src/minipc.c ****     .header = 0xff,
+  32:Components/Device/Src/minipc.c ****     .ender = 0x0d,
+  33:Components/Device/Src/minipc.c **** };
+  34:Components/Device/Src/minipc.c **** /**
+  35:Components/Device/Src/minipc.c ****  * @brief structure that contains the information for the MiniPC Transmit Data.
+  36:Components/Device/Src/minipc.c ****  */
+  37:Components/Device/Src/minipc.c **** MiniPC_SendPacket_Typedef MiniPC_SendPacket = {
+  38:Components/Device/Src/minipc.c ****     .header = 0xff,
+  39:Components/Device/Src/minipc.c ****     .ender = 0x0d,
+  40:Components/Device/Src/minipc.c ****     .reserved = 0,
+  41:Components/Device/Src/minipc.c ****     .mode = 0,
+  42:Components/Device/Src/minipc.c **** };
+  43:Components/Device/Src/minipc.c **** 
+  44:Components/Device/Src/minipc.c **** // uint8_t *minipc_yaw;
+  45:Components/Device/Src/minipc.c **** // uint8_t *minipc_roll;
+  46:Components/Device/Src/minipc.c **** // uint8_t *minipc_pitch;
+  47:Components/Device/Src/minipc.c **** 
+  48:Components/Device/Src/minipc.c **** MiniPC_SendPacket_Typedef MiniPC_SendPacket;
+  49:Components/Device/Src/minipc.c **** 
+  50:Components/Device/Src/minipc.c **** /**
+  51:Components/Device/Src/minipc.c ****  * @brief  Send the MiniPC frame Information according the USB CDC
+  52:Components/Device/Src/minipc.c ****  * @param  SendPacket: pointer to MiniPC_SendPacket_Typedef structure that
+  53:Components/Device/Src/minipc.c ****  *         contains the information for the MiniPC Transmit Data.
+  54:Components/Device/Src/minipc.c ****  * @retval none
+  55:Components/Device/Src/minipc.c ****  */
+  56:Components/Device/Src/minipc.c **** void MiniPC_SendFrameInfo(MiniPC_SendPacket_Typedef *SendPacket)
+  57:Components/Device/Src/minipc.c **** {
+  30              		.loc 1 57 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		.loc 1 57 1 is_stmt 0 view .LVU1
+  35 0000 10B5     		push	{r4, lr}
+  36              	.LCFI0:
+  37              		.cfi_def_cfa_offset 8
+  38              		.cfi_offset 4, -8
+  39              		.cfi_offset 14, -4
+  40 0002 0346     		mov	r3, r0
+  58:Components/Device/Src/minipc.c ****     /* calculate the crc16 */
+  59:Components/Device/Src/minipc.c ****     // SendPacket->checksum = get_CRC16_check_sum((uint8_t *)SendPacket,MINIPC_SENDLENGTH-2,0xffff)
+  60:Components/Device/Src/minipc.c **** 
+  61:Components/Device/Src/minipc.c ****     /* store the MiniPC data to be sent */
+  62:Components/Device/Src/minipc.c ****     memcpy(MiniPC_SendBuf, (uint8_t *)SendPacket, MINIPC_SENDLENGTH);
+  41              		.loc 1 62 5 is_stmt 1 view .LVU2
+  42 0004 064C     		ldr	r4, .L3
+  43 0006 A446     		mov	ip, r4
+  44 0008 0068     		ldr	r0, [r0]	@ unaligned
+  45              	.LVL1:
+  46              		.loc 1 62 5 is_stmt 0 view .LVU3
+  47 000a 5968     		ldr	r1, [r3, #4]	@ unaligned
+  48 000c 9A68     		ldr	r2, [r3, #8]	@ unaligned
+  49 000e DB68     		ldr	r3, [r3, #12]	@ unaligned
+  50              	.LVL2:
+  51              		.loc 1 62 5 view .LVU4
+  52 0010 ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+  63:Components/Device/Src/minipc.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s 			page 3
+
+
+  64:Components/Device/Src/minipc.c ****     // minipc_yaw = (uint8_t *)&INS_Info.Yaw_Angle;
+  65:Components/Device/Src/minipc.c ****     // minipc_roll = (uint8_t *)&INS_Info.Roll_Angle;
+  66:Components/Device/Src/minipc.c ****     // minipc_pitch = (uint8_t *)&INS_Info.Pitch_Angle;
+  67:Components/Device/Src/minipc.c **** 
+  68:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[0] = 0xff;
+  69:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[1] = 0;
+  70:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[2] = *minipc_pitch;
+  71:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[3] = *(minipc_pitch + 1);
+  72:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[4] = *(minipc_pitch + 2);
+  73:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[5] = *(minipc_pitch + 3);
+  74:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[6] = *minipc_roll;
+  75:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[7] = *(minipc_roll + 1);
+  76:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[8] = *(minipc_roll + 2);
+  77:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[9] = *(minipc_roll + 3);
+  78:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[10] = *minipc_yaw;
+  79:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[11] = *(minipc_yaw + 1);
+  80:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[12] = *(minipc_yaw + 2);
+  81:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[13] = *(minipc_yaw + 3);
+  82:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[14] = 0x00;
+  83:Components/Device/Src/minipc.c ****     // MiniPC_SendBuf[15] = 0x0d;
+  84:Components/Device/Src/minipc.c **** 
+  85:Components/Device/Src/minipc.c ****     /* USB Send data */
+  86:Components/Device/Src/minipc.c ****     CDC_Transmit_FS(MiniPC_SendBuf, MINIPC_SENDLENGTH);
+  53              		.loc 1 86 5 is_stmt 1 view .LVU5
+  54 0014 1021     		movs	r1, #16
+  55 0016 2046     		mov	r0, r4
+  56 0018 FFF7FEFF 		bl	CDC_Transmit_FS
+  57              	.LVL3:
+  87:Components/Device/Src/minipc.c **** }
+  58              		.loc 1 87 1 is_stmt 0 view .LVU6
+  59 001c 10BD     		pop	{r4, pc}
+  60              	.L4:
+  61 001e 00BF     		.align	2
+  62              	.L3:
+  63 0020 00000000 		.word	.LANCHOR0
+  64              		.cfi_endproc
+  65              	.LFE167:
+  67              		.section	.text.MiniPC_RecvFrameInfo,"ax",%progbits
+  68              		.align	1
+  69              		.global	MiniPC_RecvFrameInfo
+  70              		.syntax unified
+  71              		.thumb
+  72              		.thumb_func
+  74              	MiniPC_RecvFrameInfo:
+  75              	.LVL4:
+  76              	.LFB168:
+  88:Components/Device/Src/minipc.c **** //------------------------------------------------------------------------------
+  89:Components/Device/Src/minipc.c **** 
+  90:Components/Device/Src/minipc.c **** /**
+  91:Components/Device/Src/minipc.c ****  * @brief  Receive the MiniPC frame Information according the USB CDC
+  92:Components/Device/Src/minipc.c ****  * @param  Buf: Buffer of data to be received
+  93:Components/Device/Src/minipc.c ****  * @param  Len: Number of data received (in bytes)
+  94:Components/Device/Src/minipc.c ****  * @retval none
+  95:Components/Device/Src/minipc.c ****  */
+  96:Components/Device/Src/minipc.c **** void MiniPC_RecvFrameInfo(uint8_t *Buf, const uint32_t *Len)
+  97:Components/Device/Src/minipc.c **** {
+  77              		.loc 1 97 1 is_stmt 1 view -0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s 			page 4
+
+
+  78              		.cfi_startproc
+  79              		@ args = 0, pretend = 0, frame = 0
+  80              		@ frame_needed = 0, uses_anonymous_args = 0
+  81              		.loc 1 97 1 is_stmt 0 view .LVU8
+  82 0000 08B5     		push	{r3, lr}
+  83              	.LCFI1:
+  84              		.cfi_def_cfa_offset 8
+  85              		.cfi_offset 3, -8
+  86              		.cfi_offset 14, -4
+  98:Components/Device/Src/minipc.c ****     /* Judge the crc16 */
+  99:Components/Device/Src/minipc.c ****     // if(verify_CRC16_check_sum(Buf,*Len) != true)
+ 100:Components/Device/Src/minipc.c ****     // {
+ 101:Components/Device/Src/minipc.c ****     //   return ;
+ 102:Components/Device/Src/minipc.c ****     // }
+ 103:Components/Device/Src/minipc.c **** 
+ 104:Components/Device/Src/minipc.c ****     /* judge the frame header */
+ 105:Components/Device/Src/minipc.c ****     if (Buf[0] == MiniPC_ReceivePacket.header)
+  87              		.loc 1 105 5 is_stmt 1 view .LVU9
+  88              		.loc 1 105 12 is_stmt 0 view .LVU10
+  89 0002 0278     		ldrb	r2, [r0]	@ zero_extendqisi2
+  90              		.loc 1 105 39 view .LVU11
+  91 0004 054B     		ldr	r3, .L9
+  92 0006 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+  93              		.loc 1 105 8 view .LVU12
+  94 0008 9A42     		cmp	r2, r3
+  95 000a 00D0     		beq	.L8
+  96              	.LVL5:
+  97              	.L5:
+ 106:Components/Device/Src/minipc.c ****     {
+ 107:Components/Device/Src/minipc.c ****         /* store the receive data */
+ 108:Components/Device/Src/minipc.c ****         memcpy(&MiniPC_ReceivePacket, Buf, *Len);
+ 109:Components/Device/Src/minipc.c ****     }
+ 110:Components/Device/Src/minipc.c **** }
+  98              		.loc 1 110 1 view .LVU13
+  99 000c 08BD     		pop	{r3, pc}
+ 100              	.LVL6:
+ 101              	.L8:
+ 108:Components/Device/Src/minipc.c ****     }
+ 102              		.loc 1 108 9 is_stmt 1 view .LVU14
+ 103 000e 0A68     		ldr	r2, [r1]
+ 104 0010 0146     		mov	r1, r0
+ 105              	.LVL7:
+ 108:Components/Device/Src/minipc.c ****     }
+ 106              		.loc 1 108 9 is_stmt 0 view .LVU15
+ 107 0012 0248     		ldr	r0, .L9
+ 108              	.LVL8:
+ 108:Components/Device/Src/minipc.c ****     }
+ 109              		.loc 1 108 9 view .LVU16
+ 110 0014 FFF7FEFF 		bl	memcpy
+ 111              	.LVL9:
+ 112              		.loc 1 110 1 view .LVU17
+ 113 0018 F8E7     		b	.L5
+ 114              	.L10:
+ 115 001a 00BF     		.align	2
+ 116              	.L9:
+ 117 001c 00000000 		.word	.LANCHOR1
+ 118              		.cfi_endproc
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s 			page 5
+
+
+ 119              	.LFE168:
+ 121              		.global	MiniPC_SendPacket
+ 122              		.global	MiniPC_ReceivePacket
+ 123              		.global	MiniPC_SendBuf
+ 124              		.section	.bss.MiniPC_SendBuf,"aw",%nobits
+ 125              		.align	2
+ 126              		.set	.LANCHOR0,. + 0
+ 129              	MiniPC_SendBuf:
+ 130 0000 00000000 		.space	16
+ 130      00000000 
+ 130      00000000 
+ 130      00000000 
+ 131              		.section	.data.MiniPC_ReceivePacket,"aw"
+ 132              		.align	2
+ 133              		.set	.LANCHOR1,. + 0
+ 136              	MiniPC_ReceivePacket:
+ 137 0000 FF       		.byte	-1
+ 138 0001 00000000 		.space	14
+ 138      00000000 
+ 138      00000000 
+ 138      0000
+ 139 000f 0D       		.byte	13
+ 140              		.section	.data.MiniPC_SendPacket,"aw"
+ 141              		.align	2
+ 144              	MiniPC_SendPacket:
+ 145 0000 FF       		.byte	-1
+ 146 0001 00       		.byte	0
+ 147 0002 00000000 		.space	12
+ 147      00000000 
+ 147      00000000 
+ 148 000e 00       		.byte	0
+ 149 000f 0D       		.byte	13
+ 150              		.text
+ 151              	.Letext0:
+ 152              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 153              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 154              		.file 4 "Components/Device/Inc/minipc.h"
+ 155              		.file 5 "<built-in>"
+ 156              		.file 6 "USB_DEVICE/App/usbd_cdc_if.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s 			page 6
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 minipc.c
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:20     .text.MiniPC_SendFrameInfo:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:26     .text.MiniPC_SendFrameInfo:00000000 MiniPC_SendFrameInfo
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:63     .text.MiniPC_SendFrameInfo:00000020 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:68     .text.MiniPC_RecvFrameInfo:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:74     .text.MiniPC_RecvFrameInfo:00000000 MiniPC_RecvFrameInfo
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:117    .text.MiniPC_RecvFrameInfo:0000001c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:144    .data.MiniPC_SendPacket:00000000 MiniPC_SendPacket
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:136    .data.MiniPC_ReceivePacket:00000000 MiniPC_ReceivePacket
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:129    .bss.MiniPC_SendBuf:00000000 MiniPC_SendBuf
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:125    .bss.MiniPC_SendBuf:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:132    .data.MiniPC_ReceivePacket:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\cc3gGSgT.s:141    .data.MiniPC_SendPacket:00000000 $d
+
+UNDEFINED SYMBOLS
+CDC_Transmit_FS
+memcpy

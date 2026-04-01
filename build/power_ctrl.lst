@@ -1,0 +1,1761 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"power_ctrl.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.calcSumPower,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	calcSumPower:
+  26              	.LVL0:
+  27              	.LFB170:
+  28              		.file 1 "Components/Device/Src/power_ctrl.c"
+   1:Components/Device/Src/power_ctrl.c **** /**
+   2:Components/Device/Src/power_ctrl.c ****  * @file power_ctrl.c
+   3:Components/Device/Src/power_ctrl.c ****  * @brief 功率控制器模块封装实现
+   4:Components/Device/Src/power_ctrl.c ****  * @author Chen Hongxiang (Original)
+   5:Components/Device/Src/power_ctrl.c ****  * @author Gao Xing (Encapsulation)
+   6:Components/Device/Src/power_ctrl.c ****  * @date 2025/2/12
+   7:Components/Device/Src/power_ctrl.c ****  * @version v1.0
+   8:Components/Device/Src/power_ctrl.c ****  *
+   9:Components/Device/Src/power_ctrl.c ****  * @note
+  10:Components/Device/Src/power_ctrl.c ****  * - 使用面向对象方式重构的功率控制器模块
+  11:Components/Device/Src/power_ctrl.c ****  * - 基于DJI电机的底盘功率控制实现
+  12:Components/Device/Src/power_ctrl.c ****  * - 支持麦轮和舵轮两种底盘类型
+  13:Components/Device/Src/power_ctrl.c ****  * - 使用RLS算法进行功率预测
+  14:Components/Device/Src/power_ctrl.c ****  * - 提供了统一的功率控制接口
+  15:Components/Device/Src/power_ctrl.c ****  */
+  16:Components/Device/Src/power_ctrl.c **** 
+  17:Components/Device/Src/power_ctrl.c **** #include "power_ctrl.h"
+  18:Components/Device/Src/power_ctrl.c **** #include "motor.h"
+  19:Components/Device/Src/power_ctrl.c **** #include "super_cup.h"
+  20:Components/Device/Src/power_ctrl.c **** 
+  21:Components/Device/Src/power_ctrl.c **** extern SuperCup_Instance_s *super_cup_instance;
+  22:Components/Device/Src/power_ctrl.c **** 
+  23:Components/Device/Src/power_ctrl.c **** static RLS_Info_TypeDef RLS_PowerCtrl;
+  24:Components/Device/Src/power_ctrl.c **** 
+  25:Components/Device/Src/power_ctrl.c **** /**
+  26:Components/Device/Src/power_ctrl.c ****  * @brief 初始化功率控制器实例
+  27:Components/Device/Src/power_ctrl.c ****  * @param config 功率控制器参数配置
+  28:Components/Device/Src/power_ctrl.c ****  * @return PowerCtrl_Instance_s* 功率控制器实例指针,失败返回NULL
+  29:Components/Device/Src/power_ctrl.c ****  */
+  30:Components/Device/Src/power_ctrl.c **** PowerCtrl_Instance_s *initPowerController(Motor_PowerCtrl_Config_s *config)
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 2
+
+
+  31:Components/Device/Src/power_ctrl.c **** {
+  32:Components/Device/Src/power_ctrl.c ****     PowerCtrl_Instance_s *instance = (PowerCtrl_Instance_s *)malloc(sizeof(PowerCtrl_Instance_s));
+  33:Components/Device/Src/power_ctrl.c ****     if (instance == NULL)
+  34:Components/Device/Src/power_ctrl.c ****         return NULL;
+  35:Components/Device/Src/power_ctrl.c ****     memset(instance, 0, sizeof(PowerCtrl_Instance_s));
+  36:Components/Device/Src/power_ctrl.c **** 
+  37:Components/Device/Src/power_ctrl.c ****     instance->param = *config;
+  38:Components/Device/Src/power_ctrl.c **** 
+  39:Components/Device/Src/power_ctrl.c ****     if (config->chassis_type == MECANUM_CHASSIS)
+  40:Components/Device/Src/power_ctrl.c ****     {
+  41:Components/Device/Src/power_ctrl.c ****         RLS_Init(&RLS_PowerCtrl, 2, 1, config->lambda, config->p);
+  42:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[0] = config->k1;
+  43:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[1] = config->k2;
+  44:Components/Device/Src/power_ctrl.c ****     }
+  45:Components/Device/Src/power_ctrl.c ****     else if (config->chassis_type == STEER_CHASSIS)
+  46:Components/Device/Src/power_ctrl.c ****     {
+  47:Components/Device/Src/power_ctrl.c ****         RLS_Init(&RLS_PowerCtrl, 4, 1, config->lambda, config->p);
+  48:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[0] = config->k1;
+  49:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[1] = config->k2;
+  50:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[2] = config->k1;
+  51:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[3] = config->k2;
+  52:Components/Device/Src/power_ctrl.c ****     }
+  53:Components/Device/Src/power_ctrl.c **** 
+  54:Components/Device/Src/power_ctrl.c ****     return instance;
+  55:Components/Device/Src/power_ctrl.c **** }
+  56:Components/Device/Src/power_ctrl.c **** 
+  57:Components/Device/Src/power_ctrl.c **** /**
+  58:Components/Device/Src/power_ctrl.c ****  * @brief 更新电机功率相关参数
+  59:Components/Device/Src/power_ctrl.c ****  * @param instance 功率控制器实例
+  60:Components/Device/Src/power_ctrl.c ****  * @param motor 电机实例数组,包含4个底盘电机
+  61:Components/Device/Src/power_ctrl.c ****  * @note 计算每个电机的角速度、转矩、功率等参数
+  62:Components/Device/Src/power_ctrl.c ****  */
+  63:Components/Device/Src/power_ctrl.c **** static void updateMotorPower(PowerCtrl_Instance_s *instance, DJI_Motor_Instance_s *motor[4])
+  64:Components/Device/Src/power_ctrl.c **** {
+  65:Components/Device/Src/power_ctrl.c ****     const float k1 = instance->param.k1;
+  66:Components/Device/Src/power_ctrl.c ****     const float k2 = instance->param.k2;
+  67:Components/Device/Src/power_ctrl.c **** 
+  68:Components/Device/Src/power_ctrl.c ****     for (uint8_t i = 0; i < 4; i++)
+  69:Components/Device/Src/power_ctrl.c ****     {
+  70:Components/Device/Src/power_ctrl.c ****         DJI_Motor_Measure_s *measure = &motor[i]->measure;
+  71:Components/Device/Src/power_ctrl.c ****         float velocity = measure->velocity / 9.55f;
+  72:Components/Device/Src/power_ctrl.c ****         float current = measure->current * CURRENT_TO_TORQUE_RATIO;
+  73:Components/Device/Src/power_ctrl.c **** 
+  74:Components/Device/Src/power_ctrl.c ****         float omiga = velocity;
+  75:Components/Device/Src/power_ctrl.c ****         float torque = current;
+  76:Components/Device/Src/power_ctrl.c ****         float omiga_2 = powf(omiga, 2.f);
+  77:Components/Device/Src/power_ctrl.c ****         float torque_2 = powf(torque, 2.f);
+  78:Components/Device/Src/power_ctrl.c **** 
+  79:Components/Device/Src/power_ctrl.c ****         instance->target.omiga[i] = omiga;
+  80:Components/Device/Src/power_ctrl.c ****         instance->target.torque[i] = torque;
+  81:Components/Device/Src/power_ctrl.c ****         instance->target.omiga_2[i] = omiga_2;
+  82:Components/Device/Src/power_ctrl.c ****         instance->target.torque_2[i] = torque_2;
+  83:Components/Device/Src/power_ctrl.c ****         instance->target.power_in[i] = k1 * torque_2 + k2 * omiga_2 + omiga * torque;
+  84:Components/Device/Src/power_ctrl.c ****         instance->err[i] = motor[i]->controller.pid_angle.Err[0];
+  85:Components/Device/Src/power_ctrl.c ****     }
+  86:Components/Device/Src/power_ctrl.c **** }
+  87:Components/Device/Src/power_ctrl.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 3
+
+
+  88:Components/Device/Src/power_ctrl.c **** /**
+  89:Components/Device/Src/power_ctrl.c ****  * @brief 计算总功率和相关参数
+  90:Components/Device/Src/power_ctrl.c ****  * @param instance 功率控制器实例
+  91:Components/Device/Src/power_ctrl.c ****  * @note 计算转矩平方和、角速度平方和、总功率,并进行功率限制
+  92:Components/Device/Src/power_ctrl.c ****  */
+  93:Components/Device/Src/power_ctrl.c **** static void calcSumPower(PowerCtrl_Instance_s *instance)
+  94:Components/Device/Src/power_ctrl.c **** {
+  29              		.loc 1 94 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		@ link register save eliminated.
+  95:Components/Device/Src/power_ctrl.c ****     instance->sum.torque2_sum = 0;
+  34              		.loc 1 95 5 view .LVU1
+  35              		.loc 1 95 31 is_stmt 0 view .LVU2
+  36 0000 0023     		movs	r3, #0
+  37 0002 C366     		str	r3, [r0, #108]	@ float
+  96:Components/Device/Src/power_ctrl.c ****     instance->sum.omiga2_sum = 0;
+  38              		.loc 1 96 5 is_stmt 1 view .LVU3
+  39              		.loc 1 96 30 is_stmt 0 view .LVU4
+  40 0004 0367     		str	r3, [r0, #112]	@ float
+  97:Components/Device/Src/power_ctrl.c ****     instance->sum.power_sum = instance->param.k3; // 加上固有功耗
+  41              		.loc 1 97 5 is_stmt 1 view .LVU5
+  42              		.loc 1 97 46 is_stmt 0 view .LVU6
+  43 0006 0369     		ldr	r3, [r0, #16]	@ float
+  44              		.loc 1 97 29 view .LVU7
+  45 0008 4367     		str	r3, [r0, #116]	@ float
+  98:Components/Device/Src/power_ctrl.c **** 
+  99:Components/Device/Src/power_ctrl.c ****     for (uint8_t i = 0; i < 4; i++)
+  46              		.loc 1 99 5 is_stmt 1 view .LVU8
+  47              	.LBB2:
+  48              		.loc 1 99 10 view .LVU9
+  49              	.LVL1:
+  50              		.loc 1 99 18 is_stmt 0 view .LVU10
+  51 000a 0023     		movs	r3, #0
+  52              		.loc 1 99 5 view .LVU11
+  53 000c 25E0     		b	.L2
+  54              	.LVL2:
+  55              	.L3:
+ 100:Components/Device/Src/power_ctrl.c ****     {
+ 101:Components/Device/Src/power_ctrl.c ****         instance->sum.torque2_sum += instance->target.torque_2[i];
+  56              		.loc 1 101 9 is_stmt 1 discriminator 3 view .LVU12
+  57              		.loc 1 101 63 is_stmt 0 discriminator 3 view .LVU13
+  58 000e 03F12A02 		add	r2, r3, #42
+  59 0012 00EB8202 		add	r2, r0, r2, lsl #2
+  60 0016 92ED017A 		vldr.32	s14, [r2, #4]
+  61              		.loc 1 101 35 discriminator 3 view .LVU14
+  62 001a D0ED1B7A 		vldr.32	s15, [r0, #108]
+  63 001e 77EE877A 		vadd.f32	s15, s15, s14
+  64 0022 C0ED1B7A 		vstr.32	s15, [r0, #108]
+ 102:Components/Device/Src/power_ctrl.c ****         instance->sum.omiga2_sum += instance->target.omiga_2[i];
+  65              		.loc 1 102 9 is_stmt 1 discriminator 3 view .LVU15
+  66              		.loc 1 102 61 is_stmt 0 discriminator 3 view .LVU16
+  67 0026 03F12E02 		add	r2, r3, #46
+  68 002a 00EB8202 		add	r2, r0, r2, lsl #2
+  69 002e 92ED017A 		vldr.32	s14, [r2, #4]
+  70              		.loc 1 102 34 discriminator 3 view .LVU17
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 4
+
+
+  71 0032 D0ED1C7A 		vldr.32	s15, [r0, #112]
+  72 0036 77EE877A 		vadd.f32	s15, s15, s14
+  73 003a C0ED1C7A 		vstr.32	s15, [r0, #112]
+ 103:Components/Device/Src/power_ctrl.c ****         instance->sum.power_sum += instance->target.power_in[i];
+  74              		.loc 1 103 9 is_stmt 1 discriminator 3 view .LVU18
+  75              		.loc 1 103 61 is_stmt 0 discriminator 3 view .LVU19
+  76 003e 03F11E02 		add	r2, r3, #30
+  77 0042 00EB8202 		add	r2, r0, r2, lsl #2
+  78 0046 92ED017A 		vldr.32	s14, [r2, #4]
+  79              		.loc 1 103 33 discriminator 3 view .LVU20
+  80 004a D0ED1D7A 		vldr.32	s15, [r0, #116]
+  81 004e 77EE877A 		vadd.f32	s15, s15, s14
+  82 0052 C0ED1D7A 		vstr.32	s15, [r0, #116]
+  99:Components/Device/Src/power_ctrl.c ****     {
+  83              		.loc 1 99 32 is_stmt 1 discriminator 3 view .LVU21
+  99:Components/Device/Src/power_ctrl.c ****     {
+  84              		.loc 1 99 33 is_stmt 0 discriminator 3 view .LVU22
+  85 0056 0133     		adds	r3, r3, #1
+  86              	.LVL3:
+  99:Components/Device/Src/power_ctrl.c ****     {
+  87              		.loc 1 99 33 discriminator 3 view .LVU23
+  88 0058 DBB2     		uxtb	r3, r3
+  89              	.LVL4:
+  90              	.L2:
+  99:Components/Device/Src/power_ctrl.c ****     {
+  91              		.loc 1 99 25 is_stmt 1 discriminator 1 view .LVU24
+  99:Components/Device/Src/power_ctrl.c ****     {
+  92              		.loc 1 99 5 is_stmt 0 discriminator 1 view .LVU25
+  93 005a 032B     		cmp	r3, #3
+  94 005c D7D9     		bls	.L3
+  95              	.LBE2:
+ 104:Components/Device/Src/power_ctrl.c ****     }
+ 105:Components/Device/Src/power_ctrl.c ****     instance->power_allin = instance->sum.power_sum;
+  96              		.loc 1 105 5 is_stmt 1 view .LVU26
+  97              		.loc 1 105 42 is_stmt 0 view .LVU27
+  98 005e 90ED1D7A 		vldr.32	s14, [r0, #116]
+  99              		.loc 1 105 27 view .LVU28
+ 100 0062 80ED097A 		vstr.32	s14, [r0, #36]
+ 106:Components/Device/Src/power_ctrl.c ****     VAL_LIMIT(instance->power_allin, -instance->power_max, instance->power_max); // TODO:已解决
+ 101              		.loc 1 106 5 is_stmt 1 view .LVU29
+ 102              		.loc 1 106 5 view .LVU30
+ 103 0066 D0ED087A 		vldr.32	s15, [r0, #32]
+ 104 006a B4EEE77A 		vcmpe.f32	s14, s15
+ 105 006e F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 106 0072 02DD     		ble	.L10
+ 107              		.loc 1 106 5 discriminator 1 view .LVU31
+ 108 0074 C0ED097A 		vstr.32	s15, [r0, #36]
+ 109 0078 7047     		bx	lr
+ 110              	.L10:
+ 111              		.loc 1 106 5 discriminator 2 view .LVU32
+ 112 007a F1EE677A 		vneg.f32	s15, s15
+ 113 007e B4EEE77A 		vcmpe.f32	s14, s15
+ 114 0082 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 115 0086 01D5     		bpl	.L1
+ 116              		.loc 1 106 5 discriminator 4 view .LVU33
+ 117 0088 C0ED097A 		vstr.32	s15, [r0, #36]
+ 118              		.loc 1 106 5 discriminator 4 view .LVU34
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 5
+
+
+ 119              	.L1:
+ 107:Components/Device/Src/power_ctrl.c **** }
+ 120              		.loc 1 107 1 is_stmt 0 view .LVU35
+ 121 008c 7047     		bx	lr
+ 122              		.cfi_endproc
+ 123              	.LFE170:
+ 125              		.section	.text.calcPowerLimit,"ax",%progbits
+ 126              		.align	1
+ 127              		.syntax unified
+ 128              		.thumb
+ 129              		.thumb_func
+ 131              	calcPowerLimit:
+ 132              	.LVL5:
+ 133              	.LFB172:
+ 108:Components/Device/Src/power_ctrl.c **** 
+ 109:Components/Device/Src/power_ctrl.c **** /**
+ 110:Components/Device/Src/power_ctrl.c ****  * @brief 更新RLS算法参数
+ 111:Components/Device/Src/power_ctrl.c ****  * @param instance 功率控制器实例
+ 112:Components/Device/Src/power_ctrl.c ****  * @note 使用RLS算法更新k1、k2参数,用于功率预测模型
+ 113:Components/Device/Src/power_ctrl.c ****  */
+ 114:Components/Device/Src/power_ctrl.c **** static void updateRLSParams(PowerCtrl_Instance_s *instance)
+ 115:Components/Device/Src/power_ctrl.c **** {
+ 116:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.X[0] = instance->sum.torque2_sum;
+ 117:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.X[1] = instance->sum.omiga2_sum;
+ 118:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.U[0] = instance->power_allin;
+ 119:Components/Device/Src/power_ctrl.c ****     if (super_cup_instance != NULL)
+ 120:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.Y[0] = super_cup_instance->chassis_power_measure; // TODO
+ 121:Components/Device/Src/power_ctrl.c ****     else
+ 122:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.Y[0] = 0;
+ 123:Components/Device/Src/power_ctrl.c **** 
+ 124:Components/Device/Src/power_ctrl.c ****     RLS_Update(&RLS_PowerCtrl);
+ 125:Components/Device/Src/power_ctrl.c **** 
+ 126:Components/Device/Src/power_ctrl.c ****     instance->param.k1 = RLS_PowerCtrl.Data.W[0];
+ 127:Components/Device/Src/power_ctrl.c ****     instance->param.k2 = RLS_PowerCtrl.Data.W[1];
+ 128:Components/Device/Src/power_ctrl.c **** }
+ 129:Components/Device/Src/power_ctrl.c **** 
+ 130:Components/Device/Src/power_ctrl.c **** /**
+ 131:Components/Device/Src/power_ctrl.c ****  * @brief 计算各电机功率限制
+ 132:Components/Device/Src/power_ctrl.c ****  * @param instance 功率控制器实例
+ 133:Components/Device/Src/power_ctrl.c ****  * @note 根据PID误差和功率分配计算每个电机的功率限制
+ 134:Components/Device/Src/power_ctrl.c ****  */
+ 135:Components/Device/Src/power_ctrl.c **** static void calcPowerLimit(PowerCtrl_Instance_s *instance)
+ 136:Components/Device/Src/power_ctrl.c **** {
+ 134              		.loc 1 136 1 is_stmt 1 view -0
+ 135              		.cfi_startproc
+ 136              		@ args = 0, pretend = 0, frame = 0
+ 137              		@ frame_needed = 0, uses_anonymous_args = 0
+ 138              		@ link register save eliminated.
+ 137:Components/Device/Src/power_ctrl.c ****     const float err_upper = instance->param.err_upper;
+ 139              		.loc 1 137 5 view .LVU37
+ 140              		.loc 1 137 17 is_stmt 0 view .LVU38
+ 141 0000 90ED067A 		vldr.32	s14, [r0, #24]
+ 142              	.LVL6:
+ 138:Components/Device/Src/power_ctrl.c ****     const float err_lower = instance->param.err_lower;
+ 143              		.loc 1 138 5 is_stmt 1 view .LVU39
+ 144              		.loc 1 138 17 is_stmt 0 view .LVU40
+ 145 0004 90ED056A 		vldr.32	s12, [r0, #20]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 6
+
+
+ 146              	.LVL7:
+ 139:Components/Device/Src/power_ctrl.c ****     const float power_allin = instance->power_allin;
+ 147              		.loc 1 139 5 is_stmt 1 view .LVU41
+ 148              		.loc 1 139 17 is_stmt 0 view .LVU42
+ 149 0008 D0ED094A 		vldr.32	s9, [r0, #36]
+ 150              	.LVL8:
+ 140:Components/Device/Src/power_ctrl.c **** 
+ 141:Components/Device/Src/power_ctrl.c ****     // 计算误差和
+ 142:Components/Device/Src/power_ctrl.c ****     float err_sum = 0;
+ 151              		.loc 1 142 5 is_stmt 1 view .LVU43
+ 143:Components/Device/Src/power_ctrl.c ****     for (uint8_t i = 0; i < 4; i++)
+ 152              		.loc 1 143 5 view .LVU44
+ 153              	.LBB3:
+ 154              		.loc 1 143 10 view .LVU45
+ 155              		.loc 1 143 18 is_stmt 0 view .LVU46
+ 156 000c 0023     		movs	r3, #0
+ 157              	.LBE3:
+ 142:Components/Device/Src/power_ctrl.c ****     for (uint8_t i = 0; i < 4; i++)
+ 158              		.loc 1 142 11 view .LVU47
+ 159 000e DFED3A6A 		vldr.32	s13, .L30
+ 160              	.LBB4:
+ 161              		.loc 1 143 5 view .LVU48
+ 162 0012 0BE0     		b	.L12
+ 163              	.LVL9:
+ 164              	.L13:
+ 144:Components/Device/Src/power_ctrl.c ****     {
+ 145:Components/Device/Src/power_ctrl.c ****         err_sum += fabsf(instance->err[i]);
+ 165              		.loc 1 145 9 is_stmt 1 discriminator 3 view .LVU49
+ 166              		.loc 1 145 39 is_stmt 0 discriminator 3 view .LVU50
+ 167 0014 03F11602 		add	r2, r3, #22
+ 168 0018 00EB8202 		add	r2, r0, r2, lsl #2
+ 169 001c D2ED007A 		vldr.32	s15, [r2]
+ 170              		.loc 1 145 20 discriminator 3 view .LVU51
+ 171 0020 F0EEE77A 		vabs.f32	s15, s15
+ 172              		.loc 1 145 17 discriminator 3 view .LVU52
+ 173 0024 76EEA76A 		vadd.f32	s13, s13, s15
+ 174              	.LVL10:
+ 143:Components/Device/Src/power_ctrl.c ****     {
+ 175              		.loc 1 143 32 is_stmt 1 discriminator 3 view .LVU53
+ 143:Components/Device/Src/power_ctrl.c ****     {
+ 176              		.loc 1 143 33 is_stmt 0 discriminator 3 view .LVU54
+ 177 0028 0133     		adds	r3, r3, #1
+ 178              	.LVL11:
+ 143:Components/Device/Src/power_ctrl.c ****     {
+ 179              		.loc 1 143 33 discriminator 3 view .LVU55
+ 180 002a DBB2     		uxtb	r3, r3
+ 181              	.LVL12:
+ 182              	.L12:
+ 143:Components/Device/Src/power_ctrl.c ****     {
+ 183              		.loc 1 143 25 is_stmt 1 discriminator 1 view .LVU56
+ 143:Components/Device/Src/power_ctrl.c ****     {
+ 184              		.loc 1 143 5 is_stmt 0 discriminator 1 view .LVU57
+ 185 002c 032B     		cmp	r3, #3
+ 186 002e F1D9     		bls	.L13
+ 187              	.LBE4:
+ 146:Components/Device/Src/power_ctrl.c ****     }
+ 147:Components/Device/Src/power_ctrl.c ****     instance->sum.err_sum = err_sum;
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 7
+
+
+ 188              		.loc 1 147 5 is_stmt 1 view .LVU58
+ 189              		.loc 1 147 27 is_stmt 0 view .LVU59
+ 190 0030 C0ED1E6A 		vstr.32	s13, [r0, #120]
+ 148:Components/Device/Src/power_ctrl.c **** 
+ 149:Components/Device/Src/power_ctrl.c ****     // 计算分配因子K
+ 150:Components/Device/Src/power_ctrl.c ****     float k;
+ 191              		.loc 1 150 5 is_stmt 1 view .LVU60
+ 151:Components/Device/Src/power_ctrl.c ****     if (err_sum > err_upper)
+ 192              		.loc 1 151 5 view .LVU61
+ 193              		.loc 1 151 8 is_stmt 0 view .LVU62
+ 194 0034 F4EEC76A 		vcmpe.f32	s13, s14
+ 195 0038 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 196 003c 0BDC     		bgt	.L21
+ 152:Components/Device/Src/power_ctrl.c ****         k = 1;
+ 153:Components/Device/Src/power_ctrl.c ****     else if (err_sum < err_lower)
+ 197              		.loc 1 153 10 is_stmt 1 view .LVU63
+ 198              		.loc 1 153 13 is_stmt 0 view .LVU64
+ 199 003e F4EEC66A 		vcmpe.f32	s13, s12
+ 200 0042 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 201 0046 0ED4     		bmi	.L22
+ 154:Components/Device/Src/power_ctrl.c ****         k = 0;
+ 155:Components/Device/Src/power_ctrl.c ****     else
+ 156:Components/Device/Src/power_ctrl.c ****         k = (err_sum - err_lower) / (err_upper - err_lower);
+ 202              		.loc 1 156 9 is_stmt 1 view .LVU65
+ 203              		.loc 1 156 22 is_stmt 0 view .LVU66
+ 204 0048 76EEC67A 		vsub.f32	s15, s13, s12
+ 205              		.loc 1 156 48 view .LVU67
+ 206 004c 37EE467A 		vsub.f32	s14, s14, s12
+ 207              	.LVL13:
+ 208              		.loc 1 156 11 view .LVU68
+ 209 0050 87EE876A 		vdiv.f32	s12, s15, s14
+ 210              	.LVL14:
+ 211              		.loc 1 156 11 view .LVU69
+ 212 0054 01E0     		b	.L14
+ 213              	.LVL15:
+ 214              	.L21:
+ 152:Components/Device/Src/power_ctrl.c ****         k = 1;
+ 215              		.loc 1 152 11 view .LVU70
+ 216 0056 B7EE006A 		vmov.f32	s12, #1.0e+0
+ 217              	.LVL16:
+ 218              	.L14:
+ 157:Components/Device/Src/power_ctrl.c **** 
+ 158:Components/Device/Src/power_ctrl.c ****     instance->k = k;
+ 219              		.loc 1 158 5 is_stmt 1 view .LVU71
+ 220              		.loc 1 158 17 is_stmt 0 view .LVU72
+ 221 005a 80ED1A6A 		vstr.32	s12, [r0, #104]
+ 159:Components/Device/Src/power_ctrl.c **** 
+ 160:Components/Device/Src/power_ctrl.c ****     const float power_sum = instance->sum.power_sum;
+ 222              		.loc 1 160 5 is_stmt 1 view .LVU73
+ 223              		.loc 1 160 17 is_stmt 0 view .LVU74
+ 224 005e 90ED1D5A 		vldr.32	s10, [r0, #116]
+ 225              	.LVL17:
+ 161:Components/Device/Src/power_ctrl.c **** 
+ 162:Components/Device/Src/power_ctrl.c ****     for (uint8_t i = 0; i < 4; i++)
+ 226              		.loc 1 162 5 is_stmt 1 view .LVU75
+ 227              	.LBB5:
+ 228              		.loc 1 162 10 view .LVU76
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 8
+
+
+ 229              		.loc 1 162 18 is_stmt 0 view .LVU77
+ 230 0062 0023     		movs	r3, #0
+ 231              	.LVL18:
+ 232              		.loc 1 162 5 view .LVU78
+ 233 0064 32E0     		b	.L15
+ 234              	.LVL19:
+ 235              	.L22:
+ 236              		.loc 1 162 5 view .LVU79
+ 237              	.LBE5:
+ 154:Components/Device/Src/power_ctrl.c ****     else
+ 238              		.loc 1 154 11 view .LVU80
+ 239 0066 9FED246A 		vldr.32	s12, .L30
+ 240              	.LVL20:
+ 154:Components/Device/Src/power_ctrl.c ****     else
+ 241              		.loc 1 154 11 view .LVU81
+ 242 006a F6E7     		b	.L14
+ 243              	.LVL21:
+ 244              	.L27:
+ 245              	.LBB8:
+ 246              	.LBB6:
+ 163:Components/Device/Src/power_ctrl.c ****     {
+ 164:Components/Device/Src/power_ctrl.c ****         float err_ratio = (err_sum > 1e-6f) ? fabs(instance->err[i]) / err_sum : 0.25f;
+ 247              		.loc 1 164 80 view .LVU82
+ 248 006c F5EE007A 		vmov.f32	s15, #2.5e-1
+ 249              	.L16:
+ 250              	.LVL22:
+ 165:Components/Device/Src/power_ctrl.c ****         float power_ratio = (power_sum > 1e-6f) ? fabs(instance->target.power_in[i]) / power_sum : 
+ 251              		.loc 1 165 9 is_stmt 1 discriminator 4 view .LVU83
+ 252              		.loc 1 165 98 is_stmt 0 discriminator 4 view .LVU84
+ 253 0070 9FED227A 		vldr.32	s14, .L30+4
+ 254 0074 B4EEC75A 		vcmpe.f32	s10, s14
+ 255 0078 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 256 007c 0ADD     		ble	.L28
+ 257              		.loc 1 165 81 discriminator 1 view .LVU85
+ 258 007e 03F11E02 		add	r2, r3, #30
+ 259 0082 00EB8202 		add	r2, r0, r2, lsl #2
+ 260 0086 92ED017A 		vldr.32	s14, [r2, #4]
+ 261              		.loc 1 165 51 discriminator 1 view .LVU86
+ 262 008a B0EEC77A 		vabs.f32	s14, s14
+ 263              		.loc 1 165 98 discriminator 1 view .LVU87
+ 264 008e C7EE055A 		vdiv.f32	s11, s14, s10
+ 265 0092 01E0     		b	.L18
+ 266              	.L28:
+ 267              		.loc 1 165 98 view .LVU88
+ 268 0094 F5EE005A 		vmov.f32	s11, #2.5e-1
+ 269              	.L18:
+ 270              	.LVL23:
+ 166:Components/Device/Src/power_ctrl.c **** 
+ 167:Components/Device/Src/power_ctrl.c ****         instance->menbership[i] = k * err_ratio + (1 - k) * power_ratio;
+ 271              		.loc 1 167 9 is_stmt 1 discriminator 4 view .LVU89
+ 272              		.loc 1 167 37 is_stmt 0 discriminator 4 view .LVU90
+ 273 0098 66EE277A 		vmul.f32	s15, s12, s15
+ 274              	.LVL24:
+ 275              		.loc 1 167 54 discriminator 4 view .LVU91
+ 276 009c B7EE007A 		vmov.f32	s14, #1.0e+0
+ 277 00a0 37EE467A 		vsub.f32	s14, s14, s12
+ 278              		.loc 1 167 59 discriminator 4 view .LVU92
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 9
+
+
+ 279 00a4 27EE257A 		vmul.f32	s14, s14, s11
+ 280              		.loc 1 167 49 discriminator 4 view .LVU93
+ 281 00a8 77EE877A 		vadd.f32	s15, s15, s14
+ 282              		.loc 1 167 33 discriminator 4 view .LVU94
+ 283 00ac 03F10E02 		add	r2, r3, #14
+ 284 00b0 00EB8202 		add	r2, r0, r2, lsl #2
+ 285 00b4 C2ED007A 		vstr.32	s15, [r2]
+ 168:Components/Device/Src/power_ctrl.c ****         instance->power_limit[i] = instance->menbership[i] * power_allin;
+ 286              		.loc 1 168 9 is_stmt 1 discriminator 4 view .LVU95
+ 287              		.loc 1 168 60 is_stmt 0 discriminator 4 view .LVU96
+ 288 00b8 67EEA47A 		vmul.f32	s15, s15, s9
+ 289              		.loc 1 168 34 discriminator 4 view .LVU97
+ 290 00bc 03F10A02 		add	r2, r3, #10
+ 291 00c0 00EB8202 		add	r2, r0, r2, lsl #2
+ 292 00c4 C2ED007A 		vstr.32	s15, [r2]
+ 293              	.LBE6:
+ 162:Components/Device/Src/power_ctrl.c ****     {
+ 294              		.loc 1 162 32 is_stmt 1 discriminator 4 view .LVU98
+ 162:Components/Device/Src/power_ctrl.c ****     {
+ 295              		.loc 1 162 33 is_stmt 0 discriminator 4 view .LVU99
+ 296 00c8 0133     		adds	r3, r3, #1
+ 297              	.LVL25:
+ 162:Components/Device/Src/power_ctrl.c ****     {
+ 298              		.loc 1 162 33 discriminator 4 view .LVU100
+ 299 00ca DBB2     		uxtb	r3, r3
+ 300              	.LVL26:
+ 301              	.L15:
+ 162:Components/Device/Src/power_ctrl.c ****     {
+ 302              		.loc 1 162 25 is_stmt 1 discriminator 2 view .LVU101
+ 162:Components/Device/Src/power_ctrl.c ****     {
+ 303              		.loc 1 162 5 is_stmt 0 discriminator 2 view .LVU102
+ 304 00cc 032B     		cmp	r3, #3
+ 305 00ce 11D8     		bhi	.L29
+ 306              	.LBB7:
+ 164:Components/Device/Src/power_ctrl.c ****         float power_ratio = (power_sum > 1e-6f) ? fabs(instance->target.power_in[i]) / power_sum : 
+ 307              		.loc 1 164 9 is_stmt 1 view .LVU103
+ 164:Components/Device/Src/power_ctrl.c ****         float power_ratio = (power_sum > 1e-6f) ? fabs(instance->target.power_in[i]) / power_sum : 
+ 308              		.loc 1 164 80 is_stmt 0 view .LVU104
+ 309 00d0 DFED0A7A 		vldr.32	s15, .L30+4
+ 310 00d4 F4EEE76A 		vcmpe.f32	s13, s15
+ 311 00d8 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 312 00dc C6DD     		ble	.L27
+ 164:Components/Device/Src/power_ctrl.c ****         float power_ratio = (power_sum > 1e-6f) ? fabs(instance->target.power_in[i]) / power_sum : 
+ 313              		.loc 1 164 65 discriminator 1 view .LVU105
+ 314 00de 03F11602 		add	r2, r3, #22
+ 315 00e2 00EB8202 		add	r2, r0, r2, lsl #2
+ 316 00e6 92ED007A 		vldr.32	s14, [r2]
+ 164:Components/Device/Src/power_ctrl.c ****         float power_ratio = (power_sum > 1e-6f) ? fabs(instance->target.power_in[i]) / power_sum : 
+ 317              		.loc 1 164 47 discriminator 1 view .LVU106
+ 318 00ea B0EEC77A 		vabs.f32	s14, s14
+ 164:Components/Device/Src/power_ctrl.c ****         float power_ratio = (power_sum > 1e-6f) ? fabs(instance->target.power_in[i]) / power_sum : 
+ 319              		.loc 1 164 80 discriminator 1 view .LVU107
+ 320 00ee C7EE267A 		vdiv.f32	s15, s14, s13
+ 321 00f2 BDE7     		b	.L16
+ 322              	.L29:
+ 164:Components/Device/Src/power_ctrl.c ****         float power_ratio = (power_sum > 1e-6f) ? fabs(instance->target.power_in[i]) / power_sum : 
+ 323              		.loc 1 164 80 discriminator 1 view .LVU108
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 10
+
+
+ 324              	.LBE7:
+ 325              	.LBE8:
+ 169:Components/Device/Src/power_ctrl.c ****     }
+ 170:Components/Device/Src/power_ctrl.c **** }
+ 326              		.loc 1 170 1 view .LVU109
+ 327 00f4 7047     		bx	lr
+ 328              	.L31:
+ 329 00f6 00BF     		.align	2
+ 330              	.L30:
+ 331 00f8 00000000 		.word	0
+ 332 00fc BD378635 		.word	897988541
+ 333              		.cfi_endproc
+ 334              	.LFE172:
+ 336              		.section	.text.updateMotorPower,"ax",%progbits
+ 337              		.align	1
+ 338              		.syntax unified
+ 339              		.thumb
+ 340              		.thumb_func
+ 342              	updateMotorPower:
+ 343              	.LVL27:
+ 344              	.LFB169:
+  64:Components/Device/Src/power_ctrl.c ****     const float k1 = instance->param.k1;
+ 345              		.loc 1 64 1 is_stmt 1 view -0
+ 346              		.cfi_startproc
+ 347              		@ args = 0, pretend = 0, frame = 0
+ 348              		@ frame_needed = 0, uses_anonymous_args = 0
+  64:Components/Device/Src/power_ctrl.c ****     const float k1 = instance->param.k1;
+ 349              		.loc 1 64 1 is_stmt 0 view .LVU111
+ 350 0000 70B5     		push	{r4, r5, r6, lr}
+ 351              	.LCFI0:
+ 352              		.cfi_def_cfa_offset 16
+ 353              		.cfi_offset 4, -16
+ 354              		.cfi_offset 5, -12
+ 355              		.cfi_offset 6, -8
+ 356              		.cfi_offset 14, -4
+ 357 0002 2DED068B 		vpush.64	{d8, d9, d10}
+ 358              	.LCFI1:
+ 359              		.cfi_def_cfa_offset 40
+ 360              		.cfi_offset 80, -40
+ 361              		.cfi_offset 81, -36
+ 362              		.cfi_offset 82, -32
+ 363              		.cfi_offset 83, -28
+ 364              		.cfi_offset 84, -24
+ 365              		.cfi_offset 85, -20
+ 366 0006 0546     		mov	r5, r0
+ 367 0008 0E46     		mov	r6, r1
+  65:Components/Device/Src/power_ctrl.c ****     const float k2 = instance->param.k2;
+ 368              		.loc 1 65 5 is_stmt 1 view .LVU112
+  65:Components/Device/Src/power_ctrl.c ****     const float k2 = instance->param.k2;
+ 369              		.loc 1 65 17 is_stmt 0 view .LVU113
+ 370 000a 90ED02AA 		vldr.32	s20, [r0, #8]
+ 371              	.LVL28:
+  66:Components/Device/Src/power_ctrl.c **** 
+ 372              		.loc 1 66 5 is_stmt 1 view .LVU114
+  66:Components/Device/Src/power_ctrl.c **** 
+ 373              		.loc 1 66 17 is_stmt 0 view .LVU115
+ 374 000e D0ED039A 		vldr.32	s19, [r0, #12]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 11
+
+
+ 375              	.LVL29:
+  68:Components/Device/Src/power_ctrl.c ****     {
+ 376              		.loc 1 68 5 is_stmt 1 view .LVU116
+ 377              	.LBB9:
+  68:Components/Device/Src/power_ctrl.c ****     {
+ 378              		.loc 1 68 10 view .LVU117
+  68:Components/Device/Src/power_ctrl.c ****     {
+ 379              		.loc 1 68 18 is_stmt 0 view .LVU118
+ 380 0012 0024     		movs	r4, #0
+  68:Components/Device/Src/power_ctrl.c ****     {
+ 381              		.loc 1 68 5 view .LVU119
+ 382 0014 56E0     		b	.L33
+ 383              	.LVL30:
+ 384              	.L34:
+ 385              	.LBB10:
+  70:Components/Device/Src/power_ctrl.c ****         float velocity = measure->velocity / 9.55f;
+ 386              		.loc 1 70 9 is_stmt 1 discriminator 3 view .LVU120
+  70:Components/Device/Src/power_ctrl.c ****         float velocity = measure->velocity / 9.55f;
+ 387              		.loc 1 70 46 is_stmt 0 discriminator 3 view .LVU121
+ 388 0016 56F82430 		ldr	r3, [r6, r4, lsl #2]
+ 389              	.LVL31:
+  71:Components/Device/Src/power_ctrl.c ****         float current = measure->current * CURRENT_TO_TORQUE_RATIO;
+ 390              		.loc 1 71 9 is_stmt 1 discriminator 3 view .LVU122
+  71:Components/Device/Src/power_ctrl.c ****         float current = measure->current * CURRENT_TO_TORQUE_RATIO;
+ 391              		.loc 1 71 33 is_stmt 0 discriminator 3 view .LVU123
+ 392 001a B3F90C20 		ldrsh	r2, [r3, #12]
+ 393 001e 07EE902A 		vmov	s15, r2	@ int
+  71:Components/Device/Src/power_ctrl.c ****         float current = measure->current * CURRENT_TO_TORQUE_RATIO;
+ 394              		.loc 1 71 44 discriminator 3 view .LVU124
+ 395 0022 F8EEE77A 		vcvt.f32.s32	s15, s15
+  71:Components/Device/Src/power_ctrl.c ****         float current = measure->current * CURRENT_TO_TORQUE_RATIO;
+ 396              		.loc 1 71 15 discriminator 3 view .LVU125
+ 397 0026 9FED2A7A 		vldr.32	s14, .L36
+ 398 002a 87EE879A 		vdiv.f32	s18, s15, s14
+ 399              	.LVL32:
+  72:Components/Device/Src/power_ctrl.c **** 
+ 400              		.loc 1 72 9 is_stmt 1 discriminator 3 view .LVU126
+  72:Components/Device/Src/power_ctrl.c **** 
+ 401              		.loc 1 72 32 is_stmt 0 discriminator 3 view .LVU127
+ 402 002e B3F90A30 		ldrsh	r3, [r3, #10]
+ 403              	.LVL33:
+  72:Components/Device/Src/power_ctrl.c **** 
+ 404              		.loc 1 72 32 discriminator 3 view .LVU128
+ 405 0032 08EE103A 		vmov	s16, r3	@ int
+  72:Components/Device/Src/power_ctrl.c **** 
+ 406              		.loc 1 72 42 discriminator 3 view .LVU129
+ 407 0036 B8EEC88A 		vcvt.f32.s32	s16, s16
+  72:Components/Device/Src/power_ctrl.c **** 
+ 408              		.loc 1 72 15 discriminator 3 view .LVU130
+ 409 003a 9FED260A 		vldr.32	s0, .L36+4
+ 410 003e 28EE008A 		vmul.f32	s16, s16, s0
+ 411              	.LVL34:
+  74:Components/Device/Src/power_ctrl.c ****         float torque = current;
+ 412              		.loc 1 74 9 is_stmt 1 discriminator 3 view .LVU131
+  75:Components/Device/Src/power_ctrl.c ****         float omiga_2 = powf(omiga, 2.f);
+ 413              		.loc 1 75 9 discriminator 3 view .LVU132
+  76:Components/Device/Src/power_ctrl.c ****         float torque_2 = powf(torque, 2.f);
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 12
+
+
+ 414              		.loc 1 76 9 discriminator 3 view .LVU133
+  76:Components/Device/Src/power_ctrl.c ****         float torque_2 = powf(torque, 2.f);
+ 415              		.loc 1 76 25 is_stmt 0 discriminator 3 view .LVU134
+ 416 0042 F0EE000A 		vmov.f32	s1, #2.0e+0
+ 417 0046 B0EE490A 		vmov.f32	s0, s18
+ 418 004a FFF7FEFF 		bl	powf
+ 419              	.LVL35:
+  76:Components/Device/Src/power_ctrl.c ****         float torque_2 = powf(torque, 2.f);
+ 420              		.loc 1 76 25 discriminator 3 view .LVU135
+ 421 004e F0EE408A 		vmov.f32	s17, s0
+ 422              	.LVL36:
+  77:Components/Device/Src/power_ctrl.c **** 
+ 423              		.loc 1 77 9 is_stmt 1 discriminator 3 view .LVU136
+  77:Components/Device/Src/power_ctrl.c **** 
+ 424              		.loc 1 77 26 is_stmt 0 discriminator 3 view .LVU137
+ 425 0052 F0EE000A 		vmov.f32	s1, #2.0e+0
+ 426 0056 B0EE480A 		vmov.f32	s0, s16
+ 427              	.LVL37:
+  77:Components/Device/Src/power_ctrl.c **** 
+ 428              		.loc 1 77 26 discriminator 3 view .LVU138
+ 429 005a FFF7FEFF 		bl	powf
+ 430              	.LVL38:
+  79:Components/Device/Src/power_ctrl.c ****         instance->target.torque[i] = torque;
+ 431              		.loc 1 79 9 is_stmt 1 discriminator 3 view .LVU139
+  79:Components/Device/Src/power_ctrl.c ****         instance->target.torque[i] = torque;
+ 432              		.loc 1 79 35 is_stmt 0 discriminator 3 view .LVU140
+ 433 005e 04F12603 		add	r3, r4, #38
+ 434 0062 05EB8303 		add	r3, r5, r3, lsl #2
+ 435 0066 83ED019A 		vstr.32	s18, [r3, #4]
+  80:Components/Device/Src/power_ctrl.c ****         instance->target.omiga_2[i] = omiga_2;
+ 436              		.loc 1 80 9 is_stmt 1 discriminator 3 view .LVU141
+  80:Components/Device/Src/power_ctrl.c ****         instance->target.omiga_2[i] = omiga_2;
+ 437              		.loc 1 80 36 is_stmt 0 discriminator 3 view .LVU142
+ 438 006a 04F12203 		add	r3, r4, #34
+ 439 006e 05EB8303 		add	r3, r5, r3, lsl #2
+ 440 0072 83ED018A 		vstr.32	s16, [r3, #4]
+  81:Components/Device/Src/power_ctrl.c ****         instance->target.torque_2[i] = torque_2;
+ 441              		.loc 1 81 9 is_stmt 1 discriminator 3 view .LVU143
+  81:Components/Device/Src/power_ctrl.c ****         instance->target.torque_2[i] = torque_2;
+ 442              		.loc 1 81 37 is_stmt 0 discriminator 3 view .LVU144
+ 443 0076 04F12E03 		add	r3, r4, #46
+ 444 007a 05EB8303 		add	r3, r5, r3, lsl #2
+ 445 007e C3ED018A 		vstr.32	s17, [r3, #4]
+  82:Components/Device/Src/power_ctrl.c ****         instance->target.power_in[i] = k1 * torque_2 + k2 * omiga_2 + omiga * torque;
+ 446              		.loc 1 82 9 is_stmt 1 discriminator 3 view .LVU145
+  82:Components/Device/Src/power_ctrl.c ****         instance->target.power_in[i] = k1 * torque_2 + k2 * omiga_2 + omiga * torque;
+ 447              		.loc 1 82 38 is_stmt 0 discriminator 3 view .LVU146
+ 448 0082 04F12A03 		add	r3, r4, #42
+ 449 0086 05EB8303 		add	r3, r5, r3, lsl #2
+ 450 008a 83ED010A 		vstr.32	s0, [r3, #4]
+  83:Components/Device/Src/power_ctrl.c ****         instance->err[i] = motor[i]->controller.pid_angle.Err[0];
+ 451              		.loc 1 83 9 is_stmt 1 discriminator 3 view .LVU147
+  83:Components/Device/Src/power_ctrl.c ****         instance->err[i] = motor[i]->controller.pid_angle.Err[0];
+ 452              		.loc 1 83 43 is_stmt 0 discriminator 3 view .LVU148
+ 453 008e 2AEE000A 		vmul.f32	s0, s20, s0
+ 454              	.LVL39:
+  83:Components/Device/Src/power_ctrl.c ****         instance->err[i] = motor[i]->controller.pid_angle.Err[0];
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 13
+
+
+ 455              		.loc 1 83 59 discriminator 3 view .LVU149
+ 456 0092 69EEA88A 		vmul.f32	s17, s19, s17
+ 457              	.LVL40:
+  83:Components/Device/Src/power_ctrl.c ****         instance->err[i] = motor[i]->controller.pid_angle.Err[0];
+ 458              		.loc 1 83 54 discriminator 3 view .LVU150
+ 459 0096 30EE280A 		vadd.f32	s0, s0, s17
+  83:Components/Device/Src/power_ctrl.c ****         instance->err[i] = motor[i]->controller.pid_angle.Err[0];
+ 460              		.loc 1 83 77 discriminator 3 view .LVU151
+ 461 009a 29EE088A 		vmul.f32	s16, s18, s16
+ 462              	.LVL41:
+  83:Components/Device/Src/power_ctrl.c ****         instance->err[i] = motor[i]->controller.pid_angle.Err[0];
+ 463              		.loc 1 83 69 discriminator 3 view .LVU152
+ 464 009e 30EE080A 		vadd.f32	s0, s0, s16
+  83:Components/Device/Src/power_ctrl.c ****         instance->err[i] = motor[i]->controller.pid_angle.Err[0];
+ 465              		.loc 1 83 38 discriminator 3 view .LVU153
+ 466 00a2 04F11E03 		add	r3, r4, #30
+ 467              	.LVL42:
+  83:Components/Device/Src/power_ctrl.c ****         instance->err[i] = motor[i]->controller.pid_angle.Err[0];
+ 468              		.loc 1 83 38 discriminator 3 view .LVU154
+ 469 00a6 05EB8303 		add	r3, r5, r3, lsl #2
+ 470 00aa 83ED010A 		vstr.32	s0, [r3, #4]
+ 471              	.LVL43:
+  84:Components/Device/Src/power_ctrl.c ****     }
+ 472              		.loc 1 84 9 is_stmt 1 discriminator 3 view .LVU155
+  84:Components/Device/Src/power_ctrl.c ****     }
+ 473              		.loc 1 84 33 is_stmt 0 discriminator 3 view .LVU156
+ 474 00ae 56F82430 		ldr	r3, [r6, r4, lsl #2]
+  84:Components/Device/Src/power_ctrl.c ****     }
+ 475              		.loc 1 84 62 discriminator 3 view .LVU157
+ 476 00b2 D3F8B820 		ldr	r2, [r3, #184]	@ float
+  84:Components/Device/Src/power_ctrl.c ****     }
+ 477              		.loc 1 84 26 discriminator 3 view .LVU158
+ 478 00b6 04F11603 		add	r3, r4, #22
+ 479 00ba 05EB8303 		add	r3, r5, r3, lsl #2
+ 480 00be 1A60     		str	r2, [r3]	@ float
+ 481              	.LBE10:
+  68:Components/Device/Src/power_ctrl.c ****     {
+ 482              		.loc 1 68 32 is_stmt 1 discriminator 3 view .LVU159
+  68:Components/Device/Src/power_ctrl.c ****     {
+ 483              		.loc 1 68 33 is_stmt 0 discriminator 3 view .LVU160
+ 484 00c0 0134     		adds	r4, r4, #1
+ 485              	.LVL44:
+  68:Components/Device/Src/power_ctrl.c ****     {
+ 486              		.loc 1 68 33 discriminator 3 view .LVU161
+ 487 00c2 E4B2     		uxtb	r4, r4
+ 488              	.LVL45:
+ 489              	.L33:
+  68:Components/Device/Src/power_ctrl.c ****     {
+ 490              		.loc 1 68 25 is_stmt 1 discriminator 1 view .LVU162
+  68:Components/Device/Src/power_ctrl.c ****     {
+ 491              		.loc 1 68 5 is_stmt 0 discriminator 1 view .LVU163
+ 492 00c4 032C     		cmp	r4, #3
+ 493 00c6 A6D9     		bls	.L34
+ 494              	.LBE9:
+  86:Components/Device/Src/power_ctrl.c **** 
+ 495              		.loc 1 86 1 view .LVU164
+ 496 00c8 BDEC068B 		vldm	sp!, {d8-d10}
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 14
+
+
+ 497              	.LCFI2:
+ 498              		.cfi_restore 84
+ 499              		.cfi_restore 85
+ 500              		.cfi_restore 82
+ 501              		.cfi_restore 83
+ 502              		.cfi_restore 80
+ 503              		.cfi_restore 81
+ 504              		.cfi_def_cfa_offset 16
+ 505              	.LVL46:
+  86:Components/Device/Src/power_ctrl.c **** 
+ 506              		.loc 1 86 1 view .LVU165
+ 507 00cc 70BD     		pop	{r4, r5, r6, pc}
+ 508              	.LVL47:
+ 509              	.L37:
+  86:Components/Device/Src/power_ctrl.c **** 
+ 510              		.loc 1 86 1 view .LVU166
+ 511 00ce 00BF     		.align	2
+ 512              	.L36:
+ 513 00d0 CDCC1841 		.word	1092144333
+ 514 00d4 03A6A137 		.word	933340675
+ 515              		.cfi_endproc
+ 516              	.LFE169:
+ 518              		.section	.text.updateRLSParams,"ax",%progbits
+ 519              		.align	1
+ 520              		.syntax unified
+ 521              		.thumb
+ 522              		.thumb_func
+ 524              	updateRLSParams:
+ 525              	.LVL48:
+ 526              	.LFB171:
+ 115:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.X[0] = instance->sum.torque2_sum;
+ 527              		.loc 1 115 1 is_stmt 1 view -0
+ 528              		.cfi_startproc
+ 529              		@ args = 0, pretend = 0, frame = 0
+ 530              		@ frame_needed = 0, uses_anonymous_args = 0
+ 115:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.X[0] = instance->sum.torque2_sum;
+ 531              		.loc 1 115 1 is_stmt 0 view .LVU168
+ 532 0000 38B5     		push	{r3, r4, r5, lr}
+ 533              	.LCFI3:
+ 534              		.cfi_def_cfa_offset 16
+ 535              		.cfi_offset 3, -16
+ 536              		.cfi_offset 4, -12
+ 537              		.cfi_offset 5, -8
+ 538              		.cfi_offset 14, -4
+ 539 0002 0446     		mov	r4, r0
+ 116:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.X[1] = instance->sum.omiga2_sum;
+ 540              		.loc 1 116 5 is_stmt 1 view .LVU169
+ 116:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.X[1] = instance->sum.omiga2_sum;
+ 541              		.loc 1 116 23 is_stmt 0 view .LVU170
+ 542 0004 164B     		ldr	r3, .L42
+ 543 0006 D3F89820 		ldr	r2, [r3, #152]
+ 116:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.X[1] = instance->sum.omiga2_sum;
+ 544              		.loc 1 116 44 view .LVU171
+ 545 000a C16E     		ldr	r1, [r0, #108]	@ float
+ 116:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.X[1] = instance->sum.omiga2_sum;
+ 546              		.loc 1 116 29 view .LVU172
+ 547 000c 1160     		str	r1, [r2]	@ float
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 15
+
+
+ 117:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.U[0] = instance->power_allin;
+ 548              		.loc 1 117 5 is_stmt 1 view .LVU173
+ 117:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.U[0] = instance->power_allin;
+ 549              		.loc 1 117 23 is_stmt 0 view .LVU174
+ 550 000e D3F89820 		ldr	r2, [r3, #152]
+ 117:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.U[0] = instance->power_allin;
+ 551              		.loc 1 117 44 view .LVU175
+ 552 0012 016F     		ldr	r1, [r0, #112]	@ float
+ 117:Components/Device/Src/power_ctrl.c ****     RLS_PowerCtrl.Data.U[0] = instance->power_allin;
+ 553              		.loc 1 117 29 view .LVU176
+ 554 0014 5160     		str	r1, [r2, #4]	@ float
+ 118:Components/Device/Src/power_ctrl.c ****     if (super_cup_instance != NULL)
+ 555              		.loc 1 118 5 is_stmt 1 view .LVU177
+ 118:Components/Device/Src/power_ctrl.c ****     if (super_cup_instance != NULL)
+ 556              		.loc 1 118 23 is_stmt 0 view .LVU178
+ 557 0016 D3F8B430 		ldr	r3, [r3, #180]
+ 118:Components/Device/Src/power_ctrl.c ****     if (super_cup_instance != NULL)
+ 558              		.loc 1 118 39 view .LVU179
+ 559 001a 426A     		ldr	r2, [r0, #36]	@ float
+ 118:Components/Device/Src/power_ctrl.c ****     if (super_cup_instance != NULL)
+ 560              		.loc 1 118 29 view .LVU180
+ 561 001c 1A60     		str	r2, [r3]	@ float
+ 119:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.Y[0] = super_cup_instance->chassis_power_measure; // TODO
+ 562              		.loc 1 119 5 is_stmt 1 view .LVU181
+ 119:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.Y[0] = super_cup_instance->chassis_power_measure; // TODO
+ 563              		.loc 1 119 28 is_stmt 0 view .LVU182
+ 564 001e 114B     		ldr	r3, .L42+4
+ 565 0020 1B68     		ldr	r3, [r3]
+ 119:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.Y[0] = super_cup_instance->chassis_power_measure; // TODO
+ 566              		.loc 1 119 8 view .LVU183
+ 567 0022 B3B1     		cbz	r3, .L39
+ 120:Components/Device/Src/power_ctrl.c ****     else
+ 568              		.loc 1 120 9 is_stmt 1 view .LVU184
+ 120:Components/Device/Src/power_ctrl.c ****     else
+ 569              		.loc 1 120 53 is_stmt 0 view .LVU185
+ 570 0024 9B88     		ldrh	r3, [r3, #4]
+ 571 0026 07EE903A 		vmov	s15, r3	@ int
+ 120:Components/Device/Src/power_ctrl.c ****     else
+ 572              		.loc 1 120 27 view .LVU186
+ 573 002a 0D4B     		ldr	r3, .L42
+ 574 002c D3F8AC30 		ldr	r3, [r3, #172]
+ 120:Components/Device/Src/power_ctrl.c ****     else
+ 575              		.loc 1 120 33 view .LVU187
+ 576 0030 F8EE677A 		vcvt.f32.u32	s15, s15
+ 577 0034 C3ED007A 		vstr.32	s15, [r3]
+ 578              	.L40:
+ 124:Components/Device/Src/power_ctrl.c **** 
+ 579              		.loc 1 124 5 is_stmt 1 view .LVU188
+ 580 0038 094D     		ldr	r5, .L42
+ 581 003a 2846     		mov	r0, r5
+ 582              	.LVL49:
+ 124:Components/Device/Src/power_ctrl.c **** 
+ 583              		.loc 1 124 5 is_stmt 0 view .LVU189
+ 584 003c FFF7FEFF 		bl	RLS_Update
+ 585              	.LVL50:
+ 126:Components/Device/Src/power_ctrl.c ****     instance->param.k2 = RLS_PowerCtrl.Data.W[1];
+ 586              		.loc 1 126 5 is_stmt 1 view .LVU190
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 16
+
+
+ 126:Components/Device/Src/power_ctrl.c ****     instance->param.k2 = RLS_PowerCtrl.Data.W[1];
+ 587              		.loc 1 126 44 is_stmt 0 view .LVU191
+ 588 0040 D5F8A830 		ldr	r3, [r5, #168]
+ 126:Components/Device/Src/power_ctrl.c ****     instance->param.k2 = RLS_PowerCtrl.Data.W[1];
+ 589              		.loc 1 126 46 view .LVU192
+ 590 0044 1B68     		ldr	r3, [r3]	@ float
+ 126:Components/Device/Src/power_ctrl.c ****     instance->param.k2 = RLS_PowerCtrl.Data.W[1];
+ 591              		.loc 1 126 24 view .LVU193
+ 592 0046 A360     		str	r3, [r4, #8]	@ float
+ 127:Components/Device/Src/power_ctrl.c **** }
+ 593              		.loc 1 127 5 is_stmt 1 view .LVU194
+ 127:Components/Device/Src/power_ctrl.c **** }
+ 594              		.loc 1 127 44 is_stmt 0 view .LVU195
+ 595 0048 D5F8A830 		ldr	r3, [r5, #168]
+ 127:Components/Device/Src/power_ctrl.c **** }
+ 596              		.loc 1 127 24 view .LVU196
+ 597 004c 5B68     		ldr	r3, [r3, #4]	@ float
+ 598 004e E360     		str	r3, [r4, #12]	@ float
+ 128:Components/Device/Src/power_ctrl.c **** 
+ 599              		.loc 1 128 1 view .LVU197
+ 600 0050 38BD     		pop	{r3, r4, r5, pc}
+ 601              	.LVL51:
+ 602              	.L39:
+ 122:Components/Device/Src/power_ctrl.c **** 
+ 603              		.loc 1 122 9 is_stmt 1 view .LVU198
+ 122:Components/Device/Src/power_ctrl.c **** 
+ 604              		.loc 1 122 27 is_stmt 0 view .LVU199
+ 605 0052 034B     		ldr	r3, .L42
+ 606 0054 D3F8AC30 		ldr	r3, [r3, #172]
+ 122:Components/Device/Src/power_ctrl.c **** 
+ 607              		.loc 1 122 33 view .LVU200
+ 608 0058 0022     		movs	r2, #0
+ 609 005a 1A60     		str	r2, [r3]	@ float
+ 610 005c ECE7     		b	.L40
+ 611              	.L43:
+ 612 005e 00BF     		.align	2
+ 613              	.L42:
+ 614 0060 00000000 		.word	.LANCHOR0
+ 615 0064 00000000 		.word	super_cup_instance
+ 616              		.cfi_endproc
+ 617              	.LFE171:
+ 619              		.section	.text.solveQuadraticEquation,"ax",%progbits
+ 620              		.align	1
+ 621              		.syntax unified
+ 622              		.thumb
+ 623              		.thumb_func
+ 625              	solveQuadraticEquation:
+ 626              	.LVL52:
+ 627              	.LFB173:
+ 171:Components/Device/Src/power_ctrl.c **** 
+ 172:Components/Device/Src/power_ctrl.c **** /**
+ 173:Components/Device/Src/power_ctrl.c ****  * @brief 求解功率控制二次方程
+ 174:Components/Device/Src/power_ctrl.c ****  * @param instance 功率控制器实例
+ 175:Components/Device/Src/power_ctrl.c ****  * @param idx 电机索引
+ 176:Components/Device/Src/power_ctrl.c ****  * @param pid_output 当前PID输出
+ 177:Components/Device/Src/power_ctrl.c ****  * @return float 解得的输出值
+ 178:Components/Device/Src/power_ctrl.c ****  * @note 根据功率限制模型求解最优输出值
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 17
+
+
+ 179:Components/Device/Src/power_ctrl.c ****  */
+ 180:Components/Device/Src/power_ctrl.c **** static float solveQuadraticEquation(PowerCtrl_Instance_s *instance, uint8_t idx, float pid_output)
+ 181:Components/Device/Src/power_ctrl.c **** {
+ 628              		.loc 1 181 1 is_stmt 1 view -0
+ 629              		.cfi_startproc
+ 630              		@ args = 0, pretend = 0, frame = 0
+ 631              		@ frame_needed = 0, uses_anonymous_args = 0
+ 632              		.loc 1 181 1 is_stmt 0 view .LVU202
+ 633 0000 38B5     		push	{r3, r4, r5, lr}
+ 634              	.LCFI4:
+ 635              		.cfi_def_cfa_offset 16
+ 636              		.cfi_offset 3, -16
+ 637              		.cfi_offset 4, -12
+ 638              		.cfi_offset 5, -8
+ 639              		.cfi_offset 14, -4
+ 640 0002 2DED048B 		vpush.64	{d8, d9}
+ 641              	.LCFI5:
+ 642              		.cfi_def_cfa_offset 32
+ 643              		.cfi_offset 80, -32
+ 644              		.cfi_offset 81, -28
+ 645              		.cfi_offset 82, -24
+ 646              		.cfi_offset 83, -20
+ 647 0006 0446     		mov	r4, r0
+ 648 0008 0D46     		mov	r5, r1
+ 649 000a F0EE409A 		vmov.f32	s19, s0
+ 182:Components/Device/Src/power_ctrl.c ****     const float k1 = instance->param.k1;
+ 650              		.loc 1 182 5 is_stmt 1 view .LVU203
+ 651              		.loc 1 182 17 is_stmt 0 view .LVU204
+ 652 000e D0ED028A 		vldr.32	s17, [r0, #8]
+ 653              	.LVL53:
+ 183:Components/Device/Src/power_ctrl.c ****     const float k2 = instance->param.k2;
+ 654              		.loc 1 183 5 is_stmt 1 view .LVU205
+ 655              		.loc 1 183 17 is_stmt 0 view .LVU206
+ 656 0012 90ED038A 		vldr.32	s16, [r0, #12]
+ 657              	.LVL54:
+ 184:Components/Device/Src/power_ctrl.c ****     const float k3 = instance->param.k3;
+ 658              		.loc 1 184 5 is_stmt 1 view .LVU207
+ 659              		.loc 1 184 17 is_stmt 0 view .LVU208
+ 660 0016 D0ED047A 		vldr.32	s15, [r0, #16]
+ 661              	.LVL55:
+ 185:Components/Device/Src/power_ctrl.c **** 
+ 186:Components/Device/Src/power_ctrl.c ****     const float omiga = instance->target.omiga[idx];
+ 662              		.loc 1 186 5 is_stmt 1 view .LVU209
+ 663              		.loc 1 186 17 is_stmt 0 view .LVU210
+ 664 001a 01F12603 		add	r3, r1, #38
+ 665 001e 00EB8303 		add	r3, r0, r3, lsl #2
+ 666 0022 93ED019A 		vldr.32	s18, [r3, #4]
+ 667              	.LVL56:
+ 187:Components/Device/Src/power_ctrl.c ****     const float omiga_2 = instance->target.omiga_2[idx];
+ 668              		.loc 1 187 5 is_stmt 1 view .LVU211
+ 669              		.loc 1 187 17 is_stmt 0 view .LVU212
+ 670 0026 01F12E03 		add	r3, r1, #46
+ 671 002a 00EB8303 		add	r3, r0, r3, lsl #2
+ 672 002e 93ED017A 		vldr.32	s14, [r3, #4]
+ 673              	.LVL57:
+ 188:Components/Device/Src/power_ctrl.c ****     const float power_limit = instance->power_limit[idx];
+ 674              		.loc 1 188 5 is_stmt 1 view .LVU213
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 18
+
+
+ 675              		.loc 1 188 17 is_stmt 0 view .LVU214
+ 676 0032 01F10A03 		add	r3, r1, #10
+ 677 0036 00EB8303 		add	r3, r0, r3, lsl #2
+ 678 003a 93ED000A 		vldr.32	s0, [r3]
+ 679              	.LVL58:
+ 189:Components/Device/Src/power_ctrl.c **** 
+ 190:Components/Device/Src/power_ctrl.c ****     // 计算二次方程系数
+ 191:Components/Device/Src/power_ctrl.c ****     const float a = k1;
+ 680              		.loc 1 191 5 is_stmt 1 view .LVU215
+ 192:Components/Device/Src/power_ctrl.c ****     const float b = omiga;
+ 681              		.loc 1 192 5 view .LVU216
+ 193:Components/Device/Src/power_ctrl.c ****     const float c = omiga_2 * k2 + k3 * 0.25f - power_limit;
+ 682              		.loc 1 193 5 view .LVU217
+ 683              		.loc 1 193 29 is_stmt 0 view .LVU218
+ 684 003e 28EE078A 		vmul.f32	s16, s16, s14
+ 685              	.LVL59:
+ 686              		.loc 1 193 39 view .LVU219
+ 687 0042 B5EE007A 		vmov.f32	s14, #2.5e-1
+ 688              	.LVL60:
+ 689              		.loc 1 193 39 view .LVU220
+ 690 0046 67EE877A 		vmul.f32	s15, s15, s14
+ 691              	.LVL61:
+ 692              		.loc 1 193 34 view .LVU221
+ 693 004a 38EE278A 		vadd.f32	s16, s16, s15
+ 694              		.loc 1 193 17 view .LVU222
+ 695 004e 38EE408A 		vsub.f32	s16, s16, s0
+ 696              	.LVL62:
+ 194:Components/Device/Src/power_ctrl.c **** 
+ 195:Components/Device/Src/power_ctrl.c ****     // 计算判别式
+ 196:Components/Device/Src/power_ctrl.c ****     float delta = powf(b, 2.f) - 4 * a * c;
+ 697              		.loc 1 196 5 is_stmt 1 view .LVU223
+ 698              		.loc 1 196 19 is_stmt 0 view .LVU224
+ 699 0052 F0EE000A 		vmov.f32	s1, #2.0e+0
+ 700 0056 B0EE490A 		vmov.f32	s0, s18
+ 701              	.LVL63:
+ 702              		.loc 1 196 19 view .LVU225
+ 703 005a FFF7FEFF 		bl	powf
+ 704              	.LVL64:
+ 705              		.loc 1 196 36 view .LVU226
+ 706 005e F1EE007A 		vmov.f32	s15, #4.0e+0
+ 707 0062 68EEA77A 		vmul.f32	s15, s17, s15
+ 708              		.loc 1 196 40 view .LVU227
+ 709 0066 27EE888A 		vmul.f32	s16, s15, s16
+ 710              	.LVL65:
+ 711              		.loc 1 196 11 view .LVU228
+ 712 006a 30EE480A 		vsub.f32	s0, s0, s16
+ 713              	.LVL66:
+ 197:Components/Device/Src/power_ctrl.c **** 
+ 198:Components/Device/Src/power_ctrl.c ****     // 处理判别式为NaN或Inf的情况
+ 199:Components/Device/Src/power_ctrl.c ****     if (isnan(delta) || isinf(delta))
+ 714              		.loc 1 199 5 is_stmt 1 view .LVU229
+ 715              		.loc 1 199 8 is_stmt 0 view .LVU230
+ 716 006e B4EE400A 		vcmp.f32	s0, s0
+ 717 0072 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 718 0076 21D6     		bvs	.L52
+ 719              		.loc 1 199 25 discriminator 1 view .LVU231
+ 720 0078 F0EEC07A 		vabs.f32	s15, s0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 19
+
+
+ 721              		.loc 1 199 22 discriminator 1 view .LVU232
+ 722 007c 9FED1C7A 		vldr.32	s14, .L61
+ 723 0080 F4EE477A 		vcmp.f32	s15, s14
+ 724 0084 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 725 0088 01DD     		ble	.L45
+ 200:Components/Device/Src/power_ctrl.c ****     {
+ 201:Components/Device/Src/power_ctrl.c ****         delta = 0;
+ 726              		.loc 1 201 15 view .LVU233
+ 727 008a 9FED1A0A 		vldr.32	s0, .L61+4
+ 728              	.LVL67:
+ 729              	.L45:
+ 202:Components/Device/Src/power_ctrl.c ****     }
+ 203:Components/Device/Src/power_ctrl.c **** 
+ 204:Components/Device/Src/power_ctrl.c ****     float torque;
+ 730              		.loc 1 204 5 is_stmt 1 view .LVU234
+ 205:Components/Device/Src/power_ctrl.c ****     if (delta >= 0)
+ 731              		.loc 1 205 5 view .LVU235
+ 732              		.loc 1 205 8 is_stmt 0 view .LVU236
+ 733 008e B5EEC00A 		vcmpe.f32	s0, #0
+ 734 0092 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 735 0096 14DA     		bge	.L60
+ 206:Components/Device/Src/power_ctrl.c ****     {
+ 207:Components/Device/Src/power_ctrl.c ****         float sqrt_delta = sqrtf(delta);
+ 208:Components/Device/Src/power_ctrl.c ****         torque = pid_output >= 0 ? (-b + sqrt_delta) / (2 * a) : (-b - sqrt_delta) / (2 * a);
+ 209:Components/Device/Src/power_ctrl.c ****     }
+ 210:Components/Device/Src/power_ctrl.c ****     else
+ 211:Components/Device/Src/power_ctrl.c ****     {
+ 212:Components/Device/Src/power_ctrl.c ****         torque = -b / (2 * a);
+ 736              		.loc 1 212 9 is_stmt 1 view .LVU237
+ 737              		.loc 1 212 18 is_stmt 0 view .LVU238
+ 738 0098 B1EE499A 		vneg.f32	s18, s18
+ 739              	.LVL68:
+ 740              		.loc 1 212 26 view .LVU239
+ 741 009c 78EEA88A 		vadd.f32	s17, s17, s17
+ 742              	.LVL69:
+ 743              		.loc 1 212 16 view .LVU240
+ 744 00a0 C9EE287A 		vdiv.f32	s15, s18, s17
+ 745              	.LVL70:
+ 746              	.L51:
+ 213:Components/Device/Src/power_ctrl.c ****     }
+ 214:Components/Device/Src/power_ctrl.c **** 
+ 215:Components/Device/Src/power_ctrl.c ****     instance->torque[idx] = torque;
+ 747              		.loc 1 215 5 is_stmt 1 view .LVU241
+ 748              		.loc 1 215 27 is_stmt 0 view .LVU242
+ 749 00a4 1235     		adds	r5, r5, #18
+ 750 00a6 04EB8504 		add	r4, r4, r5, lsl #2
+ 751              	.LVL71:
+ 752              		.loc 1 215 27 view .LVU243
+ 753 00aa C4ED007A 		vstr.32	s15, [r4]
+ 216:Components/Device/Src/power_ctrl.c ****     return torque / CURRENT_TO_TORQUE_RATIO;
+ 754              		.loc 1 216 5 is_stmt 1 view .LVU244
+ 217:Components/Device/Src/power_ctrl.c **** }
+ 755              		.loc 1 217 1 is_stmt 0 view .LVU245
+ 756 00ae 9FED120A 		vldr.32	s0, .L61+8
+ 757 00b2 87EE800A 		vdiv.f32	s0, s15, s0
+ 758 00b6 BDEC048B 		vldm	sp!, {d8-d9}
+ 759              	.LCFI6:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 20
+
+
+ 760              		.cfi_remember_state
+ 761              		.cfi_restore 82
+ 762              		.cfi_restore 83
+ 763              		.cfi_restore 80
+ 764              		.cfi_restore 81
+ 765              		.cfi_def_cfa_offset 16
+ 766 00ba 38BD     		pop	{r3, r4, r5, pc}
+ 767              	.LVL72:
+ 768              	.L52:
+ 769              	.LCFI7:
+ 770              		.cfi_restore_state
+ 201:Components/Device/Src/power_ctrl.c ****     }
+ 771              		.loc 1 201 15 view .LVU246
+ 772 00bc 9FED0D0A 		vldr.32	s0, .L61+4
+ 773              	.LVL73:
+ 201:Components/Device/Src/power_ctrl.c ****     }
+ 774              		.loc 1 201 15 view .LVU247
+ 775 00c0 E5E7     		b	.L45
+ 776              	.LVL74:
+ 777              	.L60:
+ 778              	.LBB11:
+ 207:Components/Device/Src/power_ctrl.c ****         torque = pid_output >= 0 ? (-b + sqrt_delta) / (2 * a) : (-b - sqrt_delta) / (2 * a);
+ 779              		.loc 1 207 9 is_stmt 1 view .LVU248
+ 207:Components/Device/Src/power_ctrl.c ****         torque = pid_output >= 0 ? (-b + sqrt_delta) / (2 * a) : (-b - sqrt_delta) / (2 * a);
+ 780              		.loc 1 207 28 is_stmt 0 view .LVU249
+ 781 00c2 FFF7FEFF 		bl	sqrtf
+ 782              	.LVL75:
+ 208:Components/Device/Src/power_ctrl.c ****     }
+ 783              		.loc 1 208 9 is_stmt 1 view .LVU250
+ 208:Components/Device/Src/power_ctrl.c ****     }
+ 784              		.loc 1 208 64 is_stmt 0 view .LVU251
+ 785 00c6 F5EEC09A 		vcmpe.f32	s19, #0
+ 786 00ca F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 787 00ce 06DB     		blt	.L58
+ 208:Components/Device/Src/power_ctrl.c ****     }
+ 788              		.loc 1 208 40 discriminator 1 view .LVU252
+ 789 00d0 30EE490A 		vsub.f32	s0, s0, s18
+ 790              	.LVL76:
+ 208:Components/Device/Src/power_ctrl.c ****     }
+ 791              		.loc 1 208 59 discriminator 1 view .LVU253
+ 792 00d4 78EEA88A 		vadd.f32	s17, s17, s17
+ 793              	.LVL77:
+ 208:Components/Device/Src/power_ctrl.c ****     }
+ 794              		.loc 1 208 64 discriminator 1 view .LVU254
+ 795 00d8 C0EE287A 		vdiv.f32	s15, s0, s17
+ 796 00dc E2E7     		b	.L51
+ 797              	.LVL78:
+ 798              	.L58:
+ 208:Components/Device/Src/power_ctrl.c ****     }
+ 799              		.loc 1 208 67 discriminator 2 view .LVU255
+ 800 00de B1EE499A 		vneg.f32	s18, s18
+ 801              	.LVL79:
+ 208:Components/Device/Src/power_ctrl.c ****     }
+ 802              		.loc 1 208 70 discriminator 2 view .LVU256
+ 803 00e2 39EE400A 		vsub.f32	s0, s18, s0
+ 804              	.LVL80:
+ 208:Components/Device/Src/power_ctrl.c ****     }
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 21
+
+
+ 805              		.loc 1 208 89 discriminator 2 view .LVU257
+ 806 00e6 78EEA88A 		vadd.f32	s17, s17, s17
+ 807              	.LVL81:
+ 208:Components/Device/Src/power_ctrl.c ****     }
+ 808              		.loc 1 208 64 discriminator 2 view .LVU258
+ 809 00ea C0EE287A 		vdiv.f32	s15, s0, s17
+ 810 00ee D9E7     		b	.L51
+ 811              	.L62:
+ 812              		.align	2
+ 813              	.L61:
+ 814 00f0 FFFF7F7F 		.word	2139095039
+ 815 00f4 00000000 		.word	0
+ 816 00f8 03A6A137 		.word	933340675
+ 817              	.LBE11:
+ 818              		.cfi_endproc
+ 819              	.LFE173:
+ 821              		.section	.text.updateMotorOutput,"ax",%progbits
+ 822              		.align	1
+ 823              		.syntax unified
+ 824              		.thumb
+ 825              		.thumb_func
+ 827              	updateMotorOutput:
+ 828              	.LVL82:
+ 829              	.LFB174:
+ 218:Components/Device/Src/power_ctrl.c **** 
+ 219:Components/Device/Src/power_ctrl.c **** /**
+ 220:Components/Device/Src/power_ctrl.c ****  * @brief 启动麦轮底盘功率控制
+ 221:Components/Device/Src/power_ctrl.c ****  * @param instance 功率控制器实例
+ 222:Components/Device/Src/power_ctrl.c ****  * @param motors 电机实例数组
+ 223:Components/Device/Src/power_ctrl.c ****  * @note 执行完整的功率控制流程:
+ 224:Components/Device/Src/power_ctrl.c ****  *       1. 更新电机功率参数
+ 225:Components/Device/Src/power_ctrl.c ****  *       2. 计算总功率
+ 226:Components/Device/Src/power_ctrl.c ****  *       3. 更新RLS参数
+ 227:Components/Device/Src/power_ctrl.c ****  *       4. 计算功率限制
+ 228:Components/Device/Src/power_ctrl.c ****  *       5. 更新电机输出
+ 229:Components/Device/Src/power_ctrl.c ****  */
+ 230:Components/Device/Src/power_ctrl.c **** static void updateMotorOutput(PowerCtrl_Instance_s *instance, DJI_Motor_Instance_s *motors[4])
+ 231:Components/Device/Src/power_ctrl.c **** {
+ 830              		.loc 1 231 1 is_stmt 1 view -0
+ 831              		.cfi_startproc
+ 832              		@ args = 0, pretend = 0, frame = 0
+ 833              		@ frame_needed = 0, uses_anonymous_args = 0
+ 834              		.loc 1 231 1 is_stmt 0 view .LVU260
+ 835 0000 70B5     		push	{r4, r5, r6, lr}
+ 836              	.LCFI8:
+ 837              		.cfi_def_cfa_offset 16
+ 838              		.cfi_offset 4, -16
+ 839              		.cfi_offset 5, -12
+ 840              		.cfi_offset 6, -8
+ 841              		.cfi_offset 14, -4
+ 842 0002 0546     		mov	r5, r0
+ 843 0004 0E46     		mov	r6, r1
+ 232:Components/Device/Src/power_ctrl.c ****     if (instance->sum.power_sum >= instance->power_max)
+ 844              		.loc 1 232 5 is_stmt 1 view .LVU261
+ 845              		.loc 1 232 22 is_stmt 0 view .LVU262
+ 846 0006 90ED1D7A 		vldr.32	s14, [r0, #116]
+ 847              		.loc 1 232 44 view .LVU263
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 22
+
+
+ 848 000a D0ED087A 		vldr.32	s15, [r0, #32]
+ 849              		.loc 1 232 8 view .LVU264
+ 850 000e B4EEE77A 		vcmpe.f32	s14, s15
+ 851 0012 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 852 0016 14DA     		bge	.L69
+ 853              	.LBB12:
+ 233:Components/Device/Src/power_ctrl.c ****     {
+ 234:Components/Device/Src/power_ctrl.c ****         // 需要功率限制
+ 235:Components/Device/Src/power_ctrl.c ****         for (uint8_t i = 0; i < 4; i++)
+ 236:Components/Device/Src/power_ctrl.c ****         {
+ 237:Components/Device/Src/power_ctrl.c ****             Motor_Controller_Instance_s *controller = &motors[i]->controller;
+ 238:Components/Device/Src/power_ctrl.c ****             float pid_output = controller->pid_velocity.Output;
+ 239:Components/Device/Src/power_ctrl.c **** 
+ 240:Components/Device/Src/power_ctrl.c ****             instance->output[i] = solveQuadraticEquation(instance, i, pid_output);
+ 241:Components/Device/Src/power_ctrl.c ****         }
+ 242:Components/Device/Src/power_ctrl.c ****     }
+ 243:Components/Device/Src/power_ctrl.c ****     else
+ 244:Components/Device/Src/power_ctrl.c ****     {
+ 245:Components/Device/Src/power_ctrl.c ****         // 不需要功率限制,直接使用PID输出
+ 246:Components/Device/Src/power_ctrl.c ****         for (uint8_t i = 0; i < 4; i++)
+ 854              		.loc 1 246 22 view .LVU265
+ 855 0018 0023     		movs	r3, #0
+ 856 001a 1EE0     		b	.L65
+ 857              	.LVL83:
+ 858              	.L66:
+ 859              		.loc 1 246 22 view .LVU266
+ 860              	.LBE12:
+ 861              	.LBB14:
+ 862              	.LBB15:
+ 237:Components/Device/Src/power_ctrl.c ****             float pid_output = controller->pid_velocity.Output;
+ 863              		.loc 1 237 13 is_stmt 1 discriminator 3 view .LVU267
+ 237:Components/Device/Src/power_ctrl.c ****             float pid_output = controller->pid_velocity.Output;
+ 864              		.loc 1 237 62 is_stmt 0 discriminator 3 view .LVU268
+ 865 001c 56F82430 		ldr	r3, [r6, r4, lsl #2]
+ 866              	.LVL84:
+ 238:Components/Device/Src/power_ctrl.c **** 
+ 867              		.loc 1 238 13 is_stmt 1 discriminator 3 view .LVU269
+ 240:Components/Device/Src/power_ctrl.c ****         }
+ 868              		.loc 1 240 13 discriminator 3 view .LVU270
+ 240:Components/Device/Src/power_ctrl.c ****         }
+ 869              		.loc 1 240 35 is_stmt 0 discriminator 3 view .LVU271
+ 870 0020 93ED180A 		vldr.32	s0, [r3, #96]
+ 871 0024 2146     		mov	r1, r4
+ 872 0026 2846     		mov	r0, r5
+ 873 0028 FFF7FEFF 		bl	solveQuadraticEquation
+ 874              	.LVL85:
+ 240:Components/Device/Src/power_ctrl.c ****         }
+ 875              		.loc 1 240 33 discriminator 3 view .LVU272
+ 876 002c 04F13203 		add	r3, r4, #50
+ 877 0030 05EB8303 		add	r3, r5, r3, lsl #2
+ 878 0034 83ED010A 		vstr.32	s0, [r3, #4]
+ 879              	.LBE15:
+ 235:Components/Device/Src/power_ctrl.c ****         {
+ 880              		.loc 1 235 36 is_stmt 1 discriminator 3 view .LVU273
+ 235:Components/Device/Src/power_ctrl.c ****         {
+ 881              		.loc 1 235 37 is_stmt 0 discriminator 3 view .LVU274
+ 882 0038 0134     		adds	r4, r4, #1
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 23
+
+
+ 883              	.LVL86:
+ 235:Components/Device/Src/power_ctrl.c ****         {
+ 884              		.loc 1 235 37 discriminator 3 view .LVU275
+ 885 003a E4B2     		uxtb	r4, r4
+ 886              	.LVL87:
+ 887              	.L64:
+ 235:Components/Device/Src/power_ctrl.c ****         {
+ 888              		.loc 1 235 29 is_stmt 1 discriminator 1 view .LVU276
+ 235:Components/Device/Src/power_ctrl.c ****         {
+ 889              		.loc 1 235 9 is_stmt 0 discriminator 1 view .LVU277
+ 890 003c 032C     		cmp	r4, #3
+ 891 003e EDD9     		bls	.L66
+ 892              	.LVL88:
+ 893              	.L63:
+ 235:Components/Device/Src/power_ctrl.c ****         {
+ 894              		.loc 1 235 9 discriminator 1 view .LVU278
+ 895              	.LBE14:
+ 247:Components/Device/Src/power_ctrl.c ****         {
+ 248:Components/Device/Src/power_ctrl.c ****             Motor_Controller_Instance_s *controller = &motors[i]->controller;
+ 249:Components/Device/Src/power_ctrl.c ****             instance->output[i] = controller->pid_velocity.Output;
+ 250:Components/Device/Src/power_ctrl.c ****         }
+ 251:Components/Device/Src/power_ctrl.c ****     }
+ 252:Components/Device/Src/power_ctrl.c **** }
+ 896              		.loc 1 252 1 view .LVU279
+ 897 0040 70BD     		pop	{r4, r5, r6, pc}
+ 898              	.LVL89:
+ 899              	.L69:
+ 900              	.LBB16:
+ 235:Components/Device/Src/power_ctrl.c ****         {
+ 901              		.loc 1 235 22 view .LVU280
+ 902 0042 0024     		movs	r4, #0
+ 903 0044 FAE7     		b	.L64
+ 904              	.LVL90:
+ 905              	.L68:
+ 235:Components/Device/Src/power_ctrl.c ****         {
+ 906              		.loc 1 235 22 view .LVU281
+ 907              	.LBE16:
+ 908              	.LBB17:
+ 909              	.LBB13:
+ 248:Components/Device/Src/power_ctrl.c ****             instance->output[i] = controller->pid_velocity.Output;
+ 910              		.loc 1 248 13 is_stmt 1 discriminator 3 view .LVU282
+ 248:Components/Device/Src/power_ctrl.c ****             instance->output[i] = controller->pid_velocity.Output;
+ 911              		.loc 1 248 62 is_stmt 0 discriminator 3 view .LVU283
+ 912 0046 56F82320 		ldr	r2, [r6, r3, lsl #2]
+ 913              	.LVL91:
+ 249:Components/Device/Src/power_ctrl.c ****         }
+ 914              		.loc 1 249 13 is_stmt 1 discriminator 3 view .LVU284
+ 249:Components/Device/Src/power_ctrl.c ****         }
+ 915              		.loc 1 249 59 is_stmt 0 discriminator 3 view .LVU285
+ 916 004a 116E     		ldr	r1, [r2, #96]	@ float
+ 249:Components/Device/Src/power_ctrl.c ****         }
+ 917              		.loc 1 249 33 discriminator 3 view .LVU286
+ 918 004c 03F13202 		add	r2, r3, #50
+ 919              	.LVL92:
+ 249:Components/Device/Src/power_ctrl.c ****         }
+ 920              		.loc 1 249 33 discriminator 3 view .LVU287
+ 921 0050 05EB8202 		add	r2, r5, r2, lsl #2
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 24
+
+
+ 922 0054 5160     		str	r1, [r2, #4]	@ float
+ 923              	.LVL93:
+ 249:Components/Device/Src/power_ctrl.c ****         }
+ 924              		.loc 1 249 33 discriminator 3 view .LVU288
+ 925              	.LBE13:
+ 246:Components/Device/Src/power_ctrl.c ****         {
+ 926              		.loc 1 246 36 is_stmt 1 discriminator 3 view .LVU289
+ 246:Components/Device/Src/power_ctrl.c ****         {
+ 927              		.loc 1 246 37 is_stmt 0 discriminator 3 view .LVU290
+ 928 0056 0133     		adds	r3, r3, #1
+ 929              	.LVL94:
+ 246:Components/Device/Src/power_ctrl.c ****         {
+ 930              		.loc 1 246 37 discriminator 3 view .LVU291
+ 931 0058 DBB2     		uxtb	r3, r3
+ 932              	.LVL95:
+ 933              	.L65:
+ 246:Components/Device/Src/power_ctrl.c ****         {
+ 934              		.loc 1 246 29 is_stmt 1 discriminator 1 view .LVU292
+ 246:Components/Device/Src/power_ctrl.c ****         {
+ 935              		.loc 1 246 9 is_stmt 0 discriminator 1 view .LVU293
+ 936 005a 032B     		cmp	r3, #3
+ 937 005c F3D9     		bls	.L68
+ 938 005e EFE7     		b	.L63
+ 939              	.LBE17:
+ 940              		.cfi_endproc
+ 941              	.LFE174:
+ 943              		.section	.text.initPowerController,"ax",%progbits
+ 944              		.align	1
+ 945              		.global	initPowerController
+ 946              		.syntax unified
+ 947              		.thumb
+ 948              		.thumb_func
+ 950              	initPowerController:
+ 951              	.LVL96:
+ 952              	.LFB168:
+  31:Components/Device/Src/power_ctrl.c ****     PowerCtrl_Instance_s *instance = (PowerCtrl_Instance_s *)malloc(sizeof(PowerCtrl_Instance_s));
+ 953              		.loc 1 31 1 is_stmt 1 view -0
+ 954              		.cfi_startproc
+ 955              		@ args = 0, pretend = 0, frame = 0
+ 956              		@ frame_needed = 0, uses_anonymous_args = 0
+  31:Components/Device/Src/power_ctrl.c ****     PowerCtrl_Instance_s *instance = (PowerCtrl_Instance_s *)malloc(sizeof(PowerCtrl_Instance_s));
+ 957              		.loc 1 31 1 is_stmt 0 view .LVU295
+ 958 0000 70B5     		push	{r4, r5, r6, lr}
+ 959              	.LCFI9:
+ 960              		.cfi_def_cfa_offset 16
+ 961              		.cfi_offset 4, -16
+ 962              		.cfi_offset 5, -12
+ 963              		.cfi_offset 6, -8
+ 964              		.cfi_offset 14, -4
+ 965 0002 0446     		mov	r4, r0
+  32:Components/Device/Src/power_ctrl.c ****     if (instance == NULL)
+ 966              		.loc 1 32 5 is_stmt 1 view .LVU296
+  32:Components/Device/Src/power_ctrl.c ****     if (instance == NULL)
+ 967              		.loc 1 32 62 is_stmt 0 view .LVU297
+ 968 0004 DC20     		movs	r0, #220
+ 969              	.LVL97:
+  32:Components/Device/Src/power_ctrl.c ****     if (instance == NULL)
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 25
+
+
+ 970              		.loc 1 32 62 view .LVU298
+ 971 0006 FFF7FEFF 		bl	malloc
+ 972              	.LVL98:
+  33:Components/Device/Src/power_ctrl.c ****         return NULL;
+ 973              		.loc 1 33 5 is_stmt 1 view .LVU299
+  33:Components/Device/Src/power_ctrl.c ****         return NULL;
+ 974              		.loc 1 33 8 is_stmt 0 view .LVU300
+ 975 000a 0546     		mov	r5, r0
+ 976 000c 88B1     		cbz	r0, .L71
+  35:Components/Device/Src/power_ctrl.c **** 
+ 977              		.loc 1 35 5 is_stmt 1 view .LVU301
+ 978 000e DC22     		movs	r2, #220
+ 979 0010 0021     		movs	r1, #0
+ 980 0012 FFF7FEFF 		bl	memset
+ 981              	.LVL99:
+  37:Components/Device/Src/power_ctrl.c **** 
+ 982              		.loc 1 37 5 view .LVU302
+  37:Components/Device/Src/power_ctrl.c **** 
+ 983              		.loc 1 37 21 is_stmt 0 view .LVU303
+ 984 0016 AC46     		mov	ip, r5
+ 985 0018 A646     		mov	lr, r4
+ 986 001a BEE80F00 		ldmia	lr!, {r0, r1, r2, r3}
+ 987 001e ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+ 988 0022 9EE80F00 		ldm	lr, {r0, r1, r2, r3}
+ 989 0026 8CE80F00 		stm	ip, {r0, r1, r2, r3}
+  39:Components/Device/Src/power_ctrl.c ****     {
+ 990              		.loc 1 39 5 is_stmt 1 view .LVU304
+  39:Components/Device/Src/power_ctrl.c ****     {
+ 991              		.loc 1 39 15 is_stmt 0 view .LVU305
+ 992 002a 237F     		ldrb	r3, [r4, #28]	@ zero_extendqisi2
+  39:Components/Device/Src/power_ctrl.c ****     {
+ 993              		.loc 1 39 8 view .LVU306
+ 994 002c 1BB1     		cbz	r3, .L75
+  45:Components/Device/Src/power_ctrl.c ****     {
+ 995              		.loc 1 45 10 is_stmt 1 view .LVU307
+  45:Components/Device/Src/power_ctrl.c ****     {
+ 996              		.loc 1 45 13 is_stmt 0 view .LVU308
+ 997 002e 012B     		cmp	r3, #1
+ 998 0030 14D0     		beq	.L76
+ 999              	.L71:
+  55:Components/Device/Src/power_ctrl.c **** 
+ 1000              		.loc 1 55 1 view .LVU309
+ 1001 0032 2846     		mov	r0, r5
+ 1002 0034 70BD     		pop	{r4, r5, r6, pc}
+ 1003              	.LVL100:
+ 1004              	.L75:
+  41:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[0] = config->k1;
+ 1005              		.loc 1 41 9 is_stmt 1 view .LVU310
+ 1006 0036 174E     		ldr	r6, .L77
+ 1007 0038 D4ED010A 		vldr.32	s1, [r4, #4]
+ 1008 003c 94ED000A 		vldr.32	s0, [r4]
+ 1009 0040 0122     		movs	r2, #1
+ 1010 0042 0221     		movs	r1, #2
+ 1011 0044 3046     		mov	r0, r6
+ 1012 0046 FFF7FEFF 		bl	RLS_Init
+ 1013              	.LVL101:
+  42:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[1] = config->k2;
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 26
+
+
+ 1014              		.loc 1 42 9 view .LVU311
+  42:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[1] = config->k2;
+ 1015              		.loc 1 42 27 is_stmt 0 view .LVU312
+ 1016 004a D6F8A830 		ldr	r3, [r6, #168]
+  42:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[1] = config->k2;
+ 1017              		.loc 1 42 41 view .LVU313
+ 1018 004e A268     		ldr	r2, [r4, #8]	@ float
+  42:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[1] = config->k2;
+ 1019              		.loc 1 42 33 view .LVU314
+ 1020 0050 1A60     		str	r2, [r3]	@ float
+  43:Components/Device/Src/power_ctrl.c ****     }
+ 1021              		.loc 1 43 9 is_stmt 1 view .LVU315
+  43:Components/Device/Src/power_ctrl.c ****     }
+ 1022              		.loc 1 43 27 is_stmt 0 view .LVU316
+ 1023 0052 D6F8A830 		ldr	r3, [r6, #168]
+  43:Components/Device/Src/power_ctrl.c ****     }
+ 1024              		.loc 1 43 41 view .LVU317
+ 1025 0056 E268     		ldr	r2, [r4, #12]	@ float
+  43:Components/Device/Src/power_ctrl.c ****     }
+ 1026              		.loc 1 43 33 view .LVU318
+ 1027 0058 5A60     		str	r2, [r3, #4]	@ float
+ 1028 005a EAE7     		b	.L71
+ 1029              	.L76:
+  47:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[0] = config->k1;
+ 1030              		.loc 1 47 9 is_stmt 1 view .LVU319
+ 1031 005c 0D4E     		ldr	r6, .L77
+ 1032 005e D4ED010A 		vldr.32	s1, [r4, #4]
+ 1033 0062 94ED000A 		vldr.32	s0, [r4]
+ 1034 0066 0122     		movs	r2, #1
+ 1035 0068 0421     		movs	r1, #4
+ 1036 006a 3046     		mov	r0, r6
+ 1037 006c FFF7FEFF 		bl	RLS_Init
+ 1038              	.LVL102:
+  48:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[1] = config->k2;
+ 1039              		.loc 1 48 9 view .LVU320
+  48:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[1] = config->k2;
+ 1040              		.loc 1 48 27 is_stmt 0 view .LVU321
+ 1041 0070 D6F8A830 		ldr	r3, [r6, #168]
+  48:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[1] = config->k2;
+ 1042              		.loc 1 48 41 view .LVU322
+ 1043 0074 A268     		ldr	r2, [r4, #8]	@ float
+  48:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[1] = config->k2;
+ 1044              		.loc 1 48 33 view .LVU323
+ 1045 0076 1A60     		str	r2, [r3]	@ float
+  49:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[2] = config->k1;
+ 1046              		.loc 1 49 9 is_stmt 1 view .LVU324
+  49:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[2] = config->k1;
+ 1047              		.loc 1 49 27 is_stmt 0 view .LVU325
+ 1048 0078 D6F8A830 		ldr	r3, [r6, #168]
+  49:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[2] = config->k1;
+ 1049              		.loc 1 49 41 view .LVU326
+ 1050 007c E268     		ldr	r2, [r4, #12]	@ float
+  49:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[2] = config->k1;
+ 1051              		.loc 1 49 33 view .LVU327
+ 1052 007e 5A60     		str	r2, [r3, #4]	@ float
+  50:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[3] = config->k2;
+ 1053              		.loc 1 50 9 is_stmt 1 view .LVU328
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 27
+
+
+  50:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[3] = config->k2;
+ 1054              		.loc 1 50 27 is_stmt 0 view .LVU329
+ 1055 0080 D6F8A830 		ldr	r3, [r6, #168]
+  50:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[3] = config->k2;
+ 1056              		.loc 1 50 41 view .LVU330
+ 1057 0084 A268     		ldr	r2, [r4, #8]	@ float
+  50:Components/Device/Src/power_ctrl.c ****         RLS_PowerCtrl.Data.W[3] = config->k2;
+ 1058              		.loc 1 50 33 view .LVU331
+ 1059 0086 9A60     		str	r2, [r3, #8]	@ float
+  51:Components/Device/Src/power_ctrl.c ****     }
+ 1060              		.loc 1 51 9 is_stmt 1 view .LVU332
+  51:Components/Device/Src/power_ctrl.c ****     }
+ 1061              		.loc 1 51 27 is_stmt 0 view .LVU333
+ 1062 0088 D6F8A830 		ldr	r3, [r6, #168]
+  51:Components/Device/Src/power_ctrl.c ****     }
+ 1063              		.loc 1 51 41 view .LVU334
+ 1064 008c E268     		ldr	r2, [r4, #12]	@ float
+  51:Components/Device/Src/power_ctrl.c ****     }
+ 1065              		.loc 1 51 33 view .LVU335
+ 1066 008e DA60     		str	r2, [r3, #12]	@ float
+ 1067 0090 CFE7     		b	.L71
+ 1068              	.L78:
+ 1069 0092 00BF     		.align	2
+ 1070              	.L77:
+ 1071 0094 00000000 		.word	.LANCHOR0
+ 1072              		.cfi_endproc
+ 1073              	.LFE168:
+ 1075              		.section	.text.startPowerCtrlMecanum,"ax",%progbits
+ 1076              		.align	1
+ 1077              		.global	startPowerCtrlMecanum
+ 1078              		.syntax unified
+ 1079              		.thumb
+ 1080              		.thumb_func
+ 1082              	startPowerCtrlMecanum:
+ 1083              	.LVL103:
+ 1084              	.LFB175:
+ 253:Components/Device/Src/power_ctrl.c **** 
+ 254:Components/Device/Src/power_ctrl.c **** void startPowerCtrlMecanum(PowerCtrl_Instance_s *instance, DJI_Motor_Instance_s *motors[4])
+ 255:Components/Device/Src/power_ctrl.c **** {
+ 1085              		.loc 1 255 1 is_stmt 1 view -0
+ 1086              		.cfi_startproc
+ 1087              		@ args = 0, pretend = 0, frame = 0
+ 1088              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1089              		.loc 1 255 1 is_stmt 0 view .LVU337
+ 1090 0000 38B5     		push	{r3, r4, r5, lr}
+ 1091              	.LCFI10:
+ 1092              		.cfi_def_cfa_offset 16
+ 1093              		.cfi_offset 3, -16
+ 1094              		.cfi_offset 4, -12
+ 1095              		.cfi_offset 5, -8
+ 1096              		.cfi_offset 14, -4
+ 1097 0002 0446     		mov	r4, r0
+ 1098 0004 0D46     		mov	r5, r1
+ 256:Components/Device/Src/power_ctrl.c ****     // 更新每个电机的功率信息
+ 257:Components/Device/Src/power_ctrl.c **** 
+ 258:Components/Device/Src/power_ctrl.c ****     updateMotorPower(instance, motors);
+ 1099              		.loc 1 258 5 is_stmt 1 view .LVU338
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 28
+
+
+ 1100 0006 FFF7FEFF 		bl	updateMotorPower
+ 1101              	.LVL104:
+ 259:Components/Device/Src/power_ctrl.c **** 
+ 260:Components/Device/Src/power_ctrl.c ****     // 计算总功率
+ 261:Components/Device/Src/power_ctrl.c ****     calcSumPower(instance);
+ 1102              		.loc 1 261 5 view .LVU339
+ 1103 000a 2046     		mov	r0, r4
+ 1104 000c FFF7FEFF 		bl	calcSumPower
+ 1105              	.LVL105:
+ 262:Components/Device/Src/power_ctrl.c **** 
+ 263:Components/Device/Src/power_ctrl.c ****     // 更新RLS参数
+ 264:Components/Device/Src/power_ctrl.c ****     updateRLSParams(instance);
+ 1106              		.loc 1 264 5 view .LVU340
+ 1107 0010 2046     		mov	r0, r4
+ 1108 0012 FFF7FEFF 		bl	updateRLSParams
+ 1109              	.LVL106:
+ 265:Components/Device/Src/power_ctrl.c **** 
+ 266:Components/Device/Src/power_ctrl.c ****     // 计算功率限制
+ 267:Components/Device/Src/power_ctrl.c ****     calcPowerLimit(instance);
+ 1110              		.loc 1 267 5 view .LVU341
+ 1111 0016 2046     		mov	r0, r4
+ 1112 0018 FFF7FEFF 		bl	calcPowerLimit
+ 1113              	.LVL107:
+ 268:Components/Device/Src/power_ctrl.c **** 
+ 269:Components/Device/Src/power_ctrl.c ****     // 更新电机输出
+ 270:Components/Device/Src/power_ctrl.c ****     updateMotorOutput(instance, motors);
+ 1114              		.loc 1 270 5 view .LVU342
+ 1115 001c 2946     		mov	r1, r5
+ 1116 001e 2046     		mov	r0, r4
+ 1117 0020 FFF7FEFF 		bl	updateMotorOutput
+ 1118              	.LVL108:
+ 271:Components/Device/Src/power_ctrl.c **** }
+ 1119              		.loc 1 271 1 is_stmt 0 view .LVU343
+ 1120 0024 38BD     		pop	{r3, r4, r5, pc}
+ 1121              		.loc 1 271 1 view .LVU344
+ 1122              		.cfi_endproc
+ 1123              	.LFE175:
+ 1125              		.section	.text.startPowerCtrlSteer,"ax",%progbits
+ 1126              		.align	1
+ 1127              		.global	startPowerCtrlSteer
+ 1128              		.syntax unified
+ 1129              		.thumb
+ 1130              		.thumb_func
+ 1132              	startPowerCtrlSteer:
+ 1133              	.LVL109:
+ 1134              	.LFB176:
+ 272:Components/Device/Src/power_ctrl.c **** 
+ 273:Components/Device/Src/power_ctrl.c **** /**
+ 274:Components/Device/Src/power_ctrl.c ****  * @brief 启动舵轮底盘功率控制
+ 275:Components/Device/Src/power_ctrl.c ****  * @param instance 功率控制器实例
+ 276:Components/Device/Src/power_ctrl.c ****  * @param course_motors 转向电机实例数组
+ 277:Components/Device/Src/power_ctrl.c ****  * @param travel_motors 行进电机实例数组
+ 278:Components/Device/Src/power_ctrl.c ****  * @note 执行舵轮底盘的功率控制(待实现)
+ 279:Components/Device/Src/power_ctrl.c ****  * @todo 实现舵轮功率控制算法
+ 280:Components/Device/Src/power_ctrl.c ****  */
+ 281:Components/Device/Src/power_ctrl.c **** void startPowerCtrlSteer(PowerCtrl_Instance_s *instance,
+ 282:Components/Device/Src/power_ctrl.c ****                          DJI_Motor_Instance_s *course_motors[4],
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 29
+
+
+ 283:Components/Device/Src/power_ctrl.c ****                          DJI_Motor_Instance_s *travel_motors[4])
+ 284:Components/Device/Src/power_ctrl.c **** {
+ 1135              		.loc 1 284 1 is_stmt 1 view -0
+ 1136              		.cfi_startproc
+ 1137              		@ args = 0, pretend = 0, frame = 0
+ 1138              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1139              		@ link register save eliminated.
+ 285:Components/Device/Src/power_ctrl.c ****     // TODO: 实现舵轮功率控制
+ 286:Components/Device/Src/power_ctrl.c **** }
+ 1140              		.loc 1 286 1 view .LVU346
+ 1141 0000 7047     		bx	lr
+ 1142              		.cfi_endproc
+ 1143              	.LFE176:
+ 1145              		.section	.bss.RLS_PowerCtrl,"aw",%nobits
+ 1146              		.align	2
+ 1147              		.set	.LANCHOR0,. + 0
+ 1150              	RLS_PowerCtrl:
+ 1151 0000 00000000 		.space	224
+ 1151      00000000 
+ 1151      00000000 
+ 1151      00000000 
+ 1151      00000000 
+ 1152              		.text
+ 1153              	.Letext0:
+ 1154              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 1155              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 1156              		.file 4 "Middlewares/ST/ARM/DSP/Inc/arm_math.h"
+ 1157              		.file 5 "Components/Algorithm/Inc/rls.h"
+ 1158              		.file 6 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 1159              		.file 7 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h"
+ 1160              		.file 8 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_can.h"
+ 1161              		.file 9 "Bsp/Inc/bsp_can.h"
+ 1162              		.file 10 "Components/Controller/Inc/pid.h"
+ 1163              		.file 11 "Components/Device/Inc/motor.h"
+ 1164              		.file 12 "Components/Device/Inc/power_ctrl.h"
+ 1165              		.file 13 "Components/Device/Inc/super_cup.h"
+ 1166              		.file 14 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\math.h
+ 1167              		.file 15 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\stdlib
+ 1168              		.file 16 "<built-in>"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s 			page 30
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 power_ctrl.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:20     .text.calcSumPower:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:25     .text.calcSumPower:00000000 calcSumPower
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:126    .text.calcPowerLimit:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:131    .text.calcPowerLimit:00000000 calcPowerLimit
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:331    .text.calcPowerLimit:000000f8 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:337    .text.updateMotorPower:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:342    .text.updateMotorPower:00000000 updateMotorPower
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:513    .text.updateMotorPower:000000d0 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:519    .text.updateRLSParams:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:524    .text.updateRLSParams:00000000 updateRLSParams
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:614    .text.updateRLSParams:00000060 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:620    .text.solveQuadraticEquation:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:625    .text.solveQuadraticEquation:00000000 solveQuadraticEquation
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:814    .text.solveQuadraticEquation:000000f0 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:822    .text.updateMotorOutput:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:827    .text.updateMotorOutput:00000000 updateMotorOutput
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:944    .text.initPowerController:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:950    .text.initPowerController:00000000 initPowerController
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:1071   .text.initPowerController:00000094 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:1076   .text.startPowerCtrlMecanum:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:1082   .text.startPowerCtrlMecanum:00000000 startPowerCtrlMecanum
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:1126   .text.startPowerCtrlSteer:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:1132   .text.startPowerCtrlSteer:00000000 startPowerCtrlSteer
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:1146   .bss.RLS_PowerCtrl:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccd0YLGQ.s:1150   .bss.RLS_PowerCtrl:00000000 RLS_PowerCtrl
+
+UNDEFINED SYMBOLS
+powf
+RLS_Update
+super_cup_instance
+sqrtf
+malloc
+memset
+RLS_Init

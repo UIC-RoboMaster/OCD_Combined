@@ -1,0 +1,1961 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"remote_control.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.Key_Status_Update,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	Key_Status_Update:
+  26              	.LVL0:
+  27              	.LFB3:
+  28              		.file 1 "Components/Device/Src/remote_control.c"
+   1:Components/Device/Src/remote_control.c **** /* USER CODE BEGIN Header */
+   2:Components/Device/Src/remote_control.c **** /**
+   3:Components/Device/Src/remote_control.c ****   ******************************************************************************
+   4:Components/Device/Src/remote_control.c ****   * @file           : remote_control.c
+   5:Components/Device/Src/remote_control.c ****   * @brief          : remote_control interfaces functions 
+   6:Components/Device/Src/remote_control.c ****   * @author         : Yan Yuanbin
+   7:Components/Device/Src/remote_control.c ****   * @date           : 2023/05/23
+   8:Components/Device/Src/remote_control.c ****   * @version        : v1.0
+   9:Components/Device/Src/remote_control.c ****   ******************************************************************************
+  10:Components/Device/Src/remote_control.c ****   * @attention      : to be tested
+  11:Components/Device/Src/remote_control.c ****   ******************************************************************************
+  12:Components/Device/Src/remote_control.c ****   */
+  13:Components/Device/Src/remote_control.c **** /* USER CODE END Header */
+  14:Components/Device/Src/remote_control.c **** 
+  15:Components/Device/Src/remote_control.c **** /* Includes ------------------------------------------------------------------*/
+  16:Components/Device/Src/remote_control.c **** #include "remote_control.h"
+  17:Components/Device/Src/remote_control.c **** #include "ramp.h"
+  18:Components/Device/Src/remote_control.c **** 
+  19:Components/Device/Src/remote_control.c **** /* Exported variables ---------------------------------------------------------*/
+  20:Components/Device/Src/remote_control.c **** /**
+  21:Components/Device/Src/remote_control.c ****  * @brief remote control structure variable
+  22:Components/Device/Src/remote_control.c ****  */
+  23:Components/Device/Src/remote_control.c **** Remote_Info_Typedef remote_ctrl={
+  24:Components/Device/Src/remote_control.c **** 	.rc_lost = true,
+  25:Components/Device/Src/remote_control.c **** 	.online_cnt = 0xFAU,
+  26:Components/Device/Src/remote_control.c **** };
+  27:Components/Device/Src/remote_control.c **** 
+  28:Components/Device/Src/remote_control.c **** /**
+  29:Components/Device/Src/remote_control.c ****  * @brief remote control usart RxDMA MultiBuffer
+  30:Components/Device/Src/remote_control.c ****  */
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 2
+
+
+  31:Components/Device/Src/remote_control.c **** uint8_t SBUS_MultiRx_Buf[2][SBUS_RX_BUF_NUM];
+  32:Components/Device/Src/remote_control.c **** 
+  33:Components/Device/Src/remote_control.c **** /* Private variables ---------------------------------------------------------*/
+  34:Components/Device/Src/remote_control.c **** /**
+  35:Components/Device/Src/remote_control.c ****  * @brief structure that contains the information of keyboard
+  36:Components/Device/Src/remote_control.c ****  */
+  37:Components/Device/Src/remote_control.c ****  Remote_Pressed_Typedef KeyBoard_Info;
+  38:Components/Device/Src/remote_control.c **** 
+  39:Components/Device/Src/remote_control.c **** /* Private function prototypes -----------------------------------------------*/
+  40:Components/Device/Src/remote_control.c **** /**
+  41:Components/Device/Src/remote_control.c ****   * @brief  Update the status of keyboard
+  42:Components/Device/Src/remote_control.c ****   */
+  43:Components/Device/Src/remote_control.c **** static void Key_Status_Update(KeyBoard_Info_Typedef *KeyInfo,bool KeyBoard_Status);
+  44:Components/Device/Src/remote_control.c **** 
+  45:Components/Device/Src/remote_control.c **** /**
+  46:Components/Device/Src/remote_control.c ****   * @brief  convert the remote control received message
+  47:Components/Device/Src/remote_control.c ****   * @param  sbus_buf: pointer to a array that contains the information of the received message.
+  48:Components/Device/Src/remote_control.c ****   * @param  remote_ctrl: pointer to a Remote_Info_Typedef structure that
+  49:Components/Device/Src/remote_control.c ****   *         contains the information  for the remote control.
+  50:Components/Device/Src/remote_control.c ****   * @retval none
+  51:Components/Device/Src/remote_control.c ****   */
+  52:Components/Device/Src/remote_control.c **** void SBUS_TO_RC(volatile const uint8_t *sbus_buf, Remote_Info_Typedef  *remote_ctrl)
+  53:Components/Device/Src/remote_control.c **** {
+  54:Components/Device/Src/remote_control.c ****     if (sbus_buf == NULL || remote_ctrl == NULL) return;
+  55:Components/Device/Src/remote_control.c **** 
+  56:Components/Device/Src/remote_control.c ****     /* Channel 0, 1, 2, 3 */
+  57:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[0] = (  sbus_buf[0]       | (sbus_buf[1] << 8 ) ) & 0x07ff;                 
+  58:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[1] = ( (sbus_buf[1] >> 3) | (sbus_buf[2] << 5 ) ) & 0x07ff;                 
+  59:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[2] = ( (sbus_buf[2] >> 6) | (sbus_buf[3] << 2 ) | (sbus_buf[4] << 10) ) & 0x
+  60:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] = ( (sbus_buf[4] >> 1) | (sbus_buf[5] << 7 ) ) & 0x07ff;                 
+  61:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[4] = (  sbus_buf[16] 	   | (sbus_buf[17] << 8) ) & 0x07ff;                 	
+  62:Components/Device/Src/remote_control.c **** 
+  63:Components/Device/Src/remote_control.c ****     /* Switch left, right */
+  64:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.s[0] = ((sbus_buf[5] >> 4) & 0x0003);                  //!< Switch left
+  65:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.s[1] = ((sbus_buf[5] >> 4) & 0x000C) >> 2;             //!< Switch right
+  66:Components/Device/Src/remote_control.c **** 
+  67:Components/Device/Src/remote_control.c ****     /* Mouse axis: X, Y, Z */
+  68:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.x = sbus_buf[6]  | (sbus_buf[7] << 8);                    //!< Mouse X axis
+  69:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.y = sbus_buf[8]  | (sbus_buf[9] << 8);                    //!< Mouse Y axis
+  70:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.z = sbus_buf[10] | (sbus_buf[11] << 8);                  //!< Mouse Z axis
+  71:Components/Device/Src/remote_control.c **** 
+  72:Components/Device/Src/remote_control.c ****     /* Mouse Left, Right Is Press  */
+  73:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.press_l = sbus_buf[12];                                  //!< Mouse Left Is 
+  74:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.press_r = sbus_buf[13];                                  //!< Mouse Right Is
+  75:Components/Device/Src/remote_control.c **** 
+  76:Components/Device/Src/remote_control.c ****     /* KeyBoard value */
+  77:Components/Device/Src/remote_control.c ****     remote_ctrl->key.v = sbus_buf[14] | (sbus_buf[15] << 8);                    //!< KeyBoard value
+  78:Components/Device/Src/remote_control.c **** 
+  79:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[0] -= RC_CH_VALUE_OFFSET;
+  80:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[1] -= RC_CH_VALUE_OFFSET;
+  81:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[2] -= RC_CH_VALUE_OFFSET;
+  82:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] -= RC_CH_VALUE_OFFSET;
+  83:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[4] -= RC_CH_VALUE_OFFSET;
+  84:Components/Device/Src/remote_control.c ****     
+  85:Components/Device/Src/remote_control.c **** 		/* reset the online count */
+  86:Components/Device/Src/remote_control.c **** 		remote_ctrl->online_cnt = 0xFAU;
+  87:Components/Device/Src/remote_control.c **** 		
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 3
+
+
+  88:Components/Device/Src/remote_control.c **** 		/* reset the lost flag */
+  89:Components/Device/Src/remote_control.c **** 		remote_ctrl->rc_lost = false;
+  90:Components/Device/Src/remote_control.c **** }
+  91:Components/Device/Src/remote_control.c **** //------------------------------------------------------------------------------
+  92:Components/Device/Src/remote_control.c **** 
+  93:Components/Device/Src/remote_control.c **** /**
+  94:Components/Device/Src/remote_control.c ****   * @brief  Update the Remote Control Information according the CAN2
+  95:Components/Device/Src/remote_control.c ****   * @param  StdId  pointer to the specifies the standard identifier.
+  96:Components/Device/Src/remote_control.c ****   * @param  rxBuf  pointer to the can receive data
+  97:Components/Device/Src/remote_control.c ****   * @param  remote_ctrl pointer to a Remote_Info_Typedef structure 
+  98:Components/Device/Src/remote_control.c ****   *         that contains the information of Remote Control
+  99:Components/Device/Src/remote_control.c ****   * @retval None
+ 100:Components/Device/Src/remote_control.c ****   */
+ 101:Components/Device/Src/remote_control.c **** void Remote_Info_Update(uint32_t *StdId, uint8_t *rxBuf,Remote_Info_Typedef *remote_ctrl)
+ 102:Components/Device/Src/remote_control.c **** {
+ 103:Components/Device/Src/remote_control.c **** 	if(*StdId != 0x302)
+ 104:Components/Device/Src/remote_control.c **** 	{
+ 105:Components/Device/Src/remote_control.c **** 		return;
+ 106:Components/Device/Src/remote_control.c **** 	}
+ 107:Components/Device/Src/remote_control.c **** 	
+ 108:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.s[0]  = (uint8_t)(rxBuf[0] & 0xC0U) >> 6;
+ 109:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[4] = (uint8_t)(rxBuf[0] & 0x20U) >> 5;
+ 110:Components/Device/Src/remote_control.c **** 	if(remote_ctrl->rc.ch[4] == 0)
+ 111:Components/Device/Src/remote_control.c **** 	{
+ 112:Components/Device/Src/remote_control.c **** 		remote_ctrl->rc.ch[4] = -1*((uint8_t)(rxBuf[0] & 0x10U) >> 4);
+ 113:Components/Device/Src/remote_control.c **** 	}
+ 114:Components/Device/Src/remote_control.c **** 
+ 115:Components/Device/Src/remote_control.c **** 	
+ 116:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[3] = (int16_t)rxBuf[2] << 8 | rxBuf[3];
+ 117:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[2] = (int16_t)rxBuf[4] << 8 | rxBuf[5];
+ 118:Components/Device/Src/remote_control.c **** 	remote_ctrl->key.v    = (int16_t)rxBuf[6] << 8 | rxBuf[7];
+ 119:Components/Device/Src/remote_control.c **** }
+ 120:Components/Device/Src/remote_control.c **** //------------------------------------------------------------------------------
+ 121:Components/Device/Src/remote_control.c **** 
+ 122:Components/Device/Src/remote_control.c **** /**
+ 123:Components/Device/Src/remote_control.c ****   * @brief  clear the remote control data while the device offline
+ 124:Components/Device/Src/remote_control.c ****   * @param  remote_ctrl: pointer to a Remote_Info_Typedef structure that
+ 125:Components/Device/Src/remote_control.c ****   *         contains the information  for the remote control.
+ 126:Components/Device/Src/remote_control.c ****   * @retval none
+ 127:Components/Device/Src/remote_control.c ****   */
+ 128:Components/Device/Src/remote_control.c **** void Remote_Message_Moniter(Remote_Info_Typedef  *remote_ctrl)
+ 129:Components/Device/Src/remote_control.c **** {
+ 130:Components/Device/Src/remote_control.c ****   /* Juege the device status */
+ 131:Components/Device/Src/remote_control.c ****   if(remote_ctrl->online_cnt <= 0x32U)
+ 132:Components/Device/Src/remote_control.c ****   {
+ 133:Components/Device/Src/remote_control.c ****     /* clear the data */
+ 134:Components/Device/Src/remote_control.c ****     memset(remote_ctrl,0,sizeof(Remote_Info_Typedef));
+ 135:Components/Device/Src/remote_control.c **** 
+ 136:Components/Device/Src/remote_control.c ****     /* reset the online count */
+ 137:Components/Device/Src/remote_control.c ****     remote_ctrl->online_cnt = 0xFAU;
+ 138:Components/Device/Src/remote_control.c **** 		
+ 139:Components/Device/Src/remote_control.c ****     /* set the lost flag */
+ 140:Components/Device/Src/remote_control.c **** 		remote_ctrl->rc_lost = true;
+ 141:Components/Device/Src/remote_control.c ****   }
+ 142:Components/Device/Src/remote_control.c ****   else if(remote_ctrl->online_cnt > 0)
+ 143:Components/Device/Src/remote_control.c ****   {
+ 144:Components/Device/Src/remote_control.c ****     /* online count decrements which reseted in received interrupt  */
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 4
+
+
+ 145:Components/Device/Src/remote_control.c ****     remote_ctrl->online_cnt--;
+ 146:Components/Device/Src/remote_control.c ****   }
+ 147:Components/Device/Src/remote_control.c **** }
+ 148:Components/Device/Src/remote_control.c **** //------------------------------------------------------------------------------
+ 149:Components/Device/Src/remote_control.c **** 
+ 150:Components/Device/Src/remote_control.c **** /**
+ 151:Components/Device/Src/remote_control.c ****   * @brief  Update the status of keyboard
+ 152:Components/Device/Src/remote_control.c ****   * @param  KeyInfo: pointer to a KeyBoard_Info_Typedef structure that
+ 153:Components/Device/Src/remote_control.c ****   *         contains the information for the keyboard.
+ 154:Components/Device/Src/remote_control.c ****   * @param  KeyBoard_Status: flag of the keyboard status 
+ 155:Components/Device/Src/remote_control.c ****   * @retval none
+ 156:Components/Device/Src/remote_control.c ****   */
+ 157:Components/Device/Src/remote_control.c **** static void Key_Status_Update(KeyBoard_Info_Typedef *KeyInfo,bool KeyBoard_Status)
+ 158:Components/Device/Src/remote_control.c **** { 
+  29              		.loc 1 158 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		@ link register save eliminated.
+ 159:Components/Device/Src/remote_control.c ****   /* store the keyboard status */
+ 160:Components/Device/Src/remote_control.c ****   KeyInfo->KEY_PRESS = KeyBoard_Status;
+  34              		.loc 1 160 3 view .LVU1
+  35              		.loc 1 160 22 is_stmt 0 view .LVU2
+  36 0000 4171     		strb	r1, [r0, #5]
+ 161:Components/Device/Src/remote_control.c **** 
+ 162:Components/Device/Src/remote_control.c ****   /* judge the change of keyboard status */
+ 163:Components/Device/Src/remote_control.c ****   if(KeyInfo->last_KEY_PRESS != KeyInfo->KEY_PRESS)
+  37              		.loc 1 163 3 is_stmt 1 view .LVU3
+  38              		.loc 1 163 13 is_stmt 0 view .LVU4
+  39 0002 0379     		ldrb	r3, [r0, #4]	@ zero_extendqisi2
+  40              		.loc 1 163 5 view .LVU5
+  41 0004 8B42     		cmp	r3, r1
+  42 0006 02D0     		beq	.L2
+ 164:Components/Device/Src/remote_control.c ****   {
+ 165:Components/Device/Src/remote_control.c ****     /* clear the status judgement count  */
+ 166:Components/Device/Src/remote_control.c ****     KeyInfo->Count = 0;
+  43              		.loc 1 166 5 is_stmt 1 view .LVU6
+  44              		.loc 1 166 20 is_stmt 0 view .LVU7
+  45 0008 0023     		movs	r3, #0
+  46 000a 0380     		strh	r3, [r0]	@ movhi
+ 167:Components/Device/Src/remote_control.c ****   
+ 168:Components/Device/Src/remote_control.c ****     /* update the last keyboard status */
+ 169:Components/Device/Src/remote_control.c ****     KeyInfo->last_KEY_PRESS = KeyInfo->KEY_PRESS;
+  47              		.loc 1 169 5 is_stmt 1 view .LVU8
+  48              		.loc 1 169 29 is_stmt 0 view .LVU9
+  49 000c 0171     		strb	r1, [r0, #4]
+  50              	.L2:
+ 170:Components/Device/Src/remote_control.c ****   }
+ 171:Components/Device/Src/remote_control.c **** 
+ 172:Components/Device/Src/remote_control.c ****   /* the keyboard status is key up */
+ 173:Components/Device/Src/remote_control.c ****   if(KEY_UP == KeyInfo->KEY_PRESS)
+  51              		.loc 1 173 3 is_stmt 1 view .LVU10
+  52              		.loc 1 173 5 is_stmt 0 view .LVU11
+  53 000e A1B9     		cbnz	r1, .L3
+ 174:Components/Device/Src/remote_control.c ****   {
+ 175:Components/Device/Src/remote_control.c ****     /* last keyboard status is key down */
+ 176:Components/Device/Src/remote_control.c ****     if(KEY_UP != KeyInfo->last_Status)
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 5
+
+
+  54              		.loc 1 176 5 is_stmt 1 view .LVU12
+  55              		.loc 1 176 25 is_stmt 0 view .LVU13
+  56 0010 C378     		ldrb	r3, [r0, #3]	@ zero_extendqisi2
+  57              		.loc 1 176 7 view .LVU14
+  58 0012 4BB1     		cbz	r3, .L4
+ 177:Components/Device/Src/remote_control.c ****       KeyInfo->Count++;
+  59              		.loc 1 177 7 is_stmt 1 view .LVU15
+  60              		.loc 1 177 14 is_stmt 0 view .LVU16
+  61 0014 0388     		ldrh	r3, [r0]
+  62              		.loc 1 177 21 view .LVU17
+  63 0016 0133     		adds	r3, r3, #1
+  64 0018 0380     		strh	r3, [r0]	@ movhi
+  65              	.L5:
+ 178:Components/Device/Src/remote_control.c ****     /* last keyboard status is key up */
+ 179:Components/Device/Src/remote_control.c ****     else
+ 180:Components/Device/Src/remote_control.c ****       KeyInfo->Count = 0;
+ 181:Components/Device/Src/remote_control.c **** 
+ 182:Components/Device/Src/remote_control.c ****     /* update the keyboard status according the judgement count */
+ 183:Components/Device/Src/remote_control.c ****     if(KeyInfo->Count >= KEY_SET_SHORT_TIME + 1)
+  66              		.loc 1 183 5 is_stmt 1 view .LVU18
+  67              		.loc 1 183 15 is_stmt 0 view .LVU19
+  68 001a 0388     		ldrh	r3, [r0]
+  69              		.loc 1 183 7 view .LVU20
+  70 001c 322B     		cmp	r3, #50
+  71 001e 06D9     		bls	.L6
+ 184:Components/Device/Src/remote_control.c ****     {
+ 185:Components/Device/Src/remote_control.c ****       KeyInfo->Status = UP;
+  72              		.loc 1 185 7 is_stmt 1 view .LVU21
+  73              		.loc 1 185 23 is_stmt 0 view .LVU22
+  74 0020 0023     		movs	r3, #0
+  75 0022 8370     		strb	r3, [r0, #2]
+ 186:Components/Device/Src/remote_control.c ****       KeyInfo->last_Status = UP;
+  76              		.loc 1 186 7 is_stmt 1 view .LVU23
+  77              		.loc 1 186 28 is_stmt 0 view .LVU24
+  78 0024 C370     		strb	r3, [r0, #3]
+  79 0026 7047     		bx	lr
+  80              	.L4:
+ 180:Components/Device/Src/remote_control.c **** 
+  81              		.loc 1 180 7 is_stmt 1 view .LVU25
+ 180:Components/Device/Src/remote_control.c **** 
+  82              		.loc 1 180 22 is_stmt 0 view .LVU26
+  83 0028 0023     		movs	r3, #0
+  84 002a 0380     		strh	r3, [r0]	@ movhi
+  85 002c F5E7     		b	.L5
+  86              	.L6:
+ 187:Components/Device/Src/remote_control.c ****     }
+ 188:Components/Device/Src/remote_control.c ****     else if(KeyInfo->Count >= KEY_SET_SHORT_TIME)
+  87              		.loc 1 188 10 is_stmt 1 view .LVU27
+  88              		.loc 1 188 12 is_stmt 0 view .LVU28
+  89 002e 312B     		cmp	r3, #49
+  90 0030 1FD9     		bls	.L1
+ 189:Components/Device/Src/remote_control.c ****     {
+ 190:Components/Device/Src/remote_control.c ****       KeyInfo->Status = RELAX;
+  91              		.loc 1 190 7 is_stmt 1 view .LVU29
+  92              		.loc 1 190 23 is_stmt 0 view .LVU30
+  93 0032 0423     		movs	r3, #4
+  94 0034 8370     		strb	r3, [r0, #2]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 6
+
+
+ 191:Components/Device/Src/remote_control.c ****       KeyInfo->last_Status = RELAX;
+  95              		.loc 1 191 7 is_stmt 1 view .LVU31
+  96              		.loc 1 191 28 is_stmt 0 view .LVU32
+  97 0036 C370     		strb	r3, [r0, #3]
+  98 0038 7047     		bx	lr
+  99              	.L3:
+ 192:Components/Device/Src/remote_control.c ****     }
+ 193:Components/Device/Src/remote_control.c ****   }
+ 194:Components/Device/Src/remote_control.c ****   /* the keyboard status is key down */
+ 195:Components/Device/Src/remote_control.c ****   else if(KEY_DOWN == KeyInfo->KEY_PRESS)
+ 100              		.loc 1 195 8 is_stmt 1 view .LVU33
+ 196:Components/Device/Src/remote_control.c ****   {
+ 197:Components/Device/Src/remote_control.c ****     /* last keyboard status is key up */
+ 198:Components/Device/Src/remote_control.c ****     if(KEY_DOWN != KeyInfo->last_Status)
+ 101              		.loc 1 198 5 view .LVU34
+ 102              		.loc 1 198 27 is_stmt 0 view .LVU35
+ 103 003a C378     		ldrb	r3, [r0, #3]	@ zero_extendqisi2
+ 104              		.loc 1 198 7 view .LVU36
+ 105 003c 012B     		cmp	r3, #1
+ 106 003e 0AD0     		beq	.L8
+ 199:Components/Device/Src/remote_control.c ****       KeyInfo->Count++;
+ 107              		.loc 1 199 7 is_stmt 1 view .LVU37
+ 108              		.loc 1 199 14 is_stmt 0 view .LVU38
+ 109 0040 0388     		ldrh	r3, [r0]
+ 110              		.loc 1 199 21 view .LVU39
+ 111 0042 0133     		adds	r3, r3, #1
+ 112 0044 0380     		strh	r3, [r0]	@ movhi
+ 113              	.L9:
+ 200:Components/Device/Src/remote_control.c ****     /* last keyboard status is key down */
+ 201:Components/Device/Src/remote_control.c ****     else
+ 202:Components/Device/Src/remote_control.c ****       KeyInfo->Count = 0;
+ 203:Components/Device/Src/remote_control.c **** 
+ 204:Components/Device/Src/remote_control.c ****     /* update the keyboard status according the judgement count */
+ 205:Components/Device/Src/remote_control.c ****     if(KeyInfo->Count >= KEY_SET_LONG_TIME)
+ 114              		.loc 1 205 5 is_stmt 1 view .LVU40
+ 115              		.loc 1 205 15 is_stmt 0 view .LVU41
+ 116 0046 0388     		ldrh	r3, [r0]
+ 117              		.loc 1 205 7 view .LVU42
+ 118 0048 B3F57A7F 		cmp	r3, #1000
+ 119 004c 06D3     		bcc	.L10
+ 206:Components/Device/Src/remote_control.c ****     {
+ 207:Components/Device/Src/remote_control.c ****       KeyInfo->Status = DOWN;
+ 120              		.loc 1 207 7 is_stmt 1 view .LVU43
+ 121              		.loc 1 207 23 is_stmt 0 view .LVU44
+ 122 004e 0223     		movs	r3, #2
+ 123 0050 8370     		strb	r3, [r0, #2]
+ 208:Components/Device/Src/remote_control.c ****       KeyInfo->last_Status = DOWN;
+ 124              		.loc 1 208 7 is_stmt 1 view .LVU45
+ 125              		.loc 1 208 28 is_stmt 0 view .LVU46
+ 126 0052 C370     		strb	r3, [r0, #3]
+ 127 0054 7047     		bx	lr
+ 128              	.L8:
+ 202:Components/Device/Src/remote_control.c **** 
+ 129              		.loc 1 202 7 is_stmt 1 view .LVU47
+ 202:Components/Device/Src/remote_control.c **** 
+ 130              		.loc 1 202 22 is_stmt 0 view .LVU48
+ 131 0056 0023     		movs	r3, #0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 7
+
+
+ 132 0058 0380     		strh	r3, [r0]	@ movhi
+ 133 005a F4E7     		b	.L9
+ 134              	.L10:
+ 209:Components/Device/Src/remote_control.c ****     }
+ 210:Components/Device/Src/remote_control.c ****     else if(KeyInfo->Count >= KEY_SET_SHORT_TIME + 1)
+ 135              		.loc 1 210 10 is_stmt 1 view .LVU49
+ 136              		.loc 1 210 12 is_stmt 0 view .LVU50
+ 137 005c 322B     		cmp	r3, #50
+ 138 005e 03D9     		bls	.L11
+ 211:Components/Device/Src/remote_control.c ****     {
+ 212:Components/Device/Src/remote_control.c ****       KeyInfo->Status = SHORT_DOWN;
+ 139              		.loc 1 212 7 is_stmt 1 view .LVU51
+ 140              		.loc 1 212 23 is_stmt 0 view .LVU52
+ 141 0060 0123     		movs	r3, #1
+ 142 0062 8370     		strb	r3, [r0, #2]
+ 213:Components/Device/Src/remote_control.c ****       KeyInfo->last_Status = SHORT_DOWN;
+ 143              		.loc 1 213 7 is_stmt 1 view .LVU53
+ 144              		.loc 1 213 28 is_stmt 0 view .LVU54
+ 145 0064 C370     		strb	r3, [r0, #3]
+ 146 0066 7047     		bx	lr
+ 147              	.L11:
+ 214:Components/Device/Src/remote_control.c ****     }
+ 215:Components/Device/Src/remote_control.c ****     else if(KeyInfo->Count >= KEY_SET_SHORT_TIME)
+ 148              		.loc 1 215 10 is_stmt 1 view .LVU55
+ 149              		.loc 1 215 12 is_stmt 0 view .LVU56
+ 150 0068 312B     		cmp	r3, #49
+ 151 006a 02D9     		bls	.L1
+ 216:Components/Device/Src/remote_control.c ****     {
+ 217:Components/Device/Src/remote_control.c ****       KeyInfo->Status = PRESS;
+ 152              		.loc 1 217 7 is_stmt 1 view .LVU57
+ 153              		.loc 1 217 23 is_stmt 0 view .LVU58
+ 154 006c 0323     		movs	r3, #3
+ 155 006e 8370     		strb	r3, [r0, #2]
+ 218:Components/Device/Src/remote_control.c ****       KeyInfo->last_Status = PRESS;
+ 156              		.loc 1 218 7 is_stmt 1 view .LVU59
+ 157              		.loc 1 218 28 is_stmt 0 view .LVU60
+ 158 0070 C370     		strb	r3, [r0, #3]
+ 159              	.L1:
+ 219:Components/Device/Src/remote_control.c ****     }
+ 220:Components/Device/Src/remote_control.c ****   }
+ 221:Components/Device/Src/remote_control.c **** }
+ 160              		.loc 1 221 1 view .LVU61
+ 161 0072 7047     		bx	lr
+ 162              		.cfi_endproc
+ 163              	.LFE3:
+ 165              		.section	.text.SBUS_TO_RC,"ax",%progbits
+ 166              		.align	1
+ 167              		.global	SBUS_TO_RC
+ 168              		.syntax unified
+ 169              		.thumb
+ 170              		.thumb_func
+ 172              	SBUS_TO_RC:
+ 173              	.LVL1:
+ 174              	.LFB0:
+  53:Components/Device/Src/remote_control.c ****     if (sbus_buf == NULL || remote_ctrl == NULL) return;
+ 175              		.loc 1 53 1 is_stmt 1 view -0
+ 176              		.cfi_startproc
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 8
+
+
+ 177              		@ args = 0, pretend = 0, frame = 0
+ 178              		@ frame_needed = 0, uses_anonymous_args = 0
+  54:Components/Device/Src/remote_control.c **** 
+ 179              		.loc 1 54 5 view .LVU63
+  54:Components/Device/Src/remote_control.c **** 
+ 180              		.loc 1 54 8 is_stmt 0 view .LVU64
+ 181 0000 0028     		cmp	r0, #0
+ 182 0002 64D0     		beq	.L15
+ 183 0004 0346     		mov	r3, r0
+  54:Components/Device/Src/remote_control.c **** 
+ 184              		.loc 1 54 26 discriminator 2 view .LVU65
+ 185 0006 0029     		cmp	r1, #0
+ 186 0008 61D0     		beq	.L15
+  53:Components/Device/Src/remote_control.c ****     if (sbus_buf == NULL || remote_ctrl == NULL) return;
+ 187              		.loc 1 53 1 view .LVU66
+ 188 000a 70B5     		push	{r4, r5, r6, lr}
+ 189              	.LCFI0:
+ 190              		.cfi_def_cfa_offset 16
+ 191              		.cfi_offset 4, -16
+ 192              		.cfi_offset 5, -12
+ 193              		.cfi_offset 6, -8
+ 194              		.cfi_offset 14, -4
+  57:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[1] = ( (sbus_buf[1] >> 3) | (sbus_buf[2] << 5 ) ) & 0x07ff;                 
+ 195              		.loc 1 57 5 is_stmt 1 view .LVU67
+  57:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[1] = ( (sbus_buf[1] >> 3) | (sbus_buf[2] << 5 ) ) & 0x07ff;                 
+ 196              		.loc 1 57 40 is_stmt 0 view .LVU68
+ 197 000c 90F800C0 		ldrb	ip, [r0]	@ zero_extendqisi2
+  57:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[1] = ( (sbus_buf[1] >> 3) | (sbus_buf[2] << 5 ) ) & 0x07ff;                 
+ 198              		.loc 1 57 61 view .LVU69
+ 199 0010 4278     		ldrb	r2, [r0, #1]	@ zero_extendqisi2
+  57:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[1] = ( (sbus_buf[1] >> 3) | (sbus_buf[2] << 5 ) ) & 0x07ff;                 
+ 200              		.loc 1 57 50 view .LVU70
+ 201 0012 4CEA022C 		orr	ip, ip, r2, lsl #8
+  57:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[1] = ( (sbus_buf[1] >> 3) | (sbus_buf[2] << 5 ) ) & 0x07ff;                 
+ 202              		.loc 1 57 74 view .LVU71
+ 203 0016 CCF30A0C 		ubfx	ip, ip, #0, #11
+  57:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[1] = ( (sbus_buf[1] >> 3) | (sbus_buf[2] << 5 ) ) & 0x07ff;                 
+ 204              		.loc 1 57 27 view .LVU72
+ 205 001a A1F800C0 		strh	ip, [r1]	@ movhi
+  58:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[2] = ( (sbus_buf[2] >> 6) | (sbus_buf[3] << 2 ) | (sbus_buf[4] << 10) ) & 0x
+ 206              		.loc 1 58 5 is_stmt 1 view .LVU73
+  58:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[2] = ( (sbus_buf[2] >> 6) | (sbus_buf[3] << 2 ) | (sbus_buf[4] << 10) ) & 0x
+ 207              		.loc 1 58 40 is_stmt 0 view .LVU74
+ 208 001e 4278     		ldrb	r2, [r0, #1]	@ zero_extendqisi2
+  58:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[2] = ( (sbus_buf[2] >> 6) | (sbus_buf[3] << 2 ) | (sbus_buf[4] << 10) ) & 0x
+ 209              		.loc 1 58 61 view .LVU75
+ 210 0020 8078     		ldrb	r0, [r0, #2]	@ zero_extendqisi2
+ 211              	.LVL2:
+  58:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[2] = ( (sbus_buf[2] >> 6) | (sbus_buf[3] << 2 ) | (sbus_buf[4] << 10) ) & 0x
+ 212              		.loc 1 58 50 view .LVU76
+ 213 0022 D208     		lsrs	r2, r2, #3
+ 214 0024 42EA4012 		orr	r2, r2, r0, lsl #5
+  58:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[2] = ( (sbus_buf[2] >> 6) | (sbus_buf[3] << 2 ) | (sbus_buf[4] << 10) ) & 0x
+ 215              		.loc 1 58 74 view .LVU77
+ 216 0028 C2F30A04 		ubfx	r4, r2, #0, #11
+  58:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[2] = ( (sbus_buf[2] >> 6) | (sbus_buf[3] << 2 ) | (sbus_buf[4] << 10) ) & 0x
+ 217              		.loc 1 58 27 view .LVU78
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 9
+
+
+ 218 002c 4C80     		strh	r4, [r1, #2]	@ movhi
+  59:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] = ( (sbus_buf[4] >> 1) | (sbus_buf[5] << 7 ) ) & 0x07ff;                 
+ 219              		.loc 1 59 5 is_stmt 1 view .LVU79
+  59:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] = ( (sbus_buf[4] >> 1) | (sbus_buf[5] << 7 ) ) & 0x07ff;                 
+ 220              		.loc 1 59 40 is_stmt 0 view .LVU80
+ 221 002e 9A78     		ldrb	r2, [r3, #2]	@ zero_extendqisi2
+  59:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] = ( (sbus_buf[4] >> 1) | (sbus_buf[5] << 7 ) ) & 0x07ff;                 
+ 222              		.loc 1 59 61 view .LVU81
+ 223 0030 D878     		ldrb	r0, [r3, #3]	@ zero_extendqisi2
+  59:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] = ( (sbus_buf[4] >> 1) | (sbus_buf[5] << 7 ) ) & 0x07ff;                 
+ 224              		.loc 1 59 50 view .LVU82
+ 225 0032 9209     		lsrs	r2, r2, #6
+ 226 0034 42EA8002 		orr	r2, r2, r0, lsl #2
+  59:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] = ( (sbus_buf[4] >> 1) | (sbus_buf[5] << 7 ) ) & 0x07ff;                 
+ 227              		.loc 1 59 83 view .LVU83
+ 228 0038 1879     		ldrb	r0, [r3, #4]	@ zero_extendqisi2
+  59:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] = ( (sbus_buf[4] >> 1) | (sbus_buf[5] << 7 ) ) & 0x07ff;                 
+ 229              		.loc 1 59 72 view .LVU84
+ 230 003a 42EA8022 		orr	r2, r2, r0, lsl #10
+  59:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] = ( (sbus_buf[4] >> 1) | (sbus_buf[5] << 7 ) ) & 0x07ff;                 
+ 231              		.loc 1 59 96 view .LVU85
+ 232 003e C2F30A02 		ubfx	r2, r2, #0, #11
+  59:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] = ( (sbus_buf[4] >> 1) | (sbus_buf[5] << 7 ) ) & 0x07ff;                 
+ 233              		.loc 1 59 27 view .LVU86
+ 234 0042 8A80     		strh	r2, [r1, #4]	@ movhi
+  60:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[4] = (  sbus_buf[16] 	   | (sbus_buf[17] << 8) ) & 0x07ff;                 	
+ 235              		.loc 1 60 5 is_stmt 1 view .LVU87
+  60:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[4] = (  sbus_buf[16] 	   | (sbus_buf[17] << 8) ) & 0x07ff;                 	
+ 236              		.loc 1 60 40 is_stmt 0 view .LVU88
+ 237 0044 1879     		ldrb	r0, [r3, #4]	@ zero_extendqisi2
+  60:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[4] = (  sbus_buf[16] 	   | (sbus_buf[17] << 8) ) & 0x07ff;                 	
+ 238              		.loc 1 60 61 view .LVU89
+ 239 0046 5D79     		ldrb	r5, [r3, #5]	@ zero_extendqisi2
+  60:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[4] = (  sbus_buf[16] 	   | (sbus_buf[17] << 8) ) & 0x07ff;                 	
+ 240              		.loc 1 60 50 view .LVU90
+ 241 0048 4008     		lsrs	r0, r0, #1
+ 242 004a 40EAC510 		orr	r0, r0, r5, lsl #7
+  60:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[4] = (  sbus_buf[16] 	   | (sbus_buf[17] << 8) ) & 0x07ff;                 	
+ 243              		.loc 1 60 74 view .LVU91
+ 244 004e C0F30A00 		ubfx	r0, r0, #0, #11
+  60:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[4] = (  sbus_buf[16] 	   | (sbus_buf[17] << 8) ) & 0x07ff;                 	
+ 245              		.loc 1 60 27 view .LVU92
+ 246 0052 C880     		strh	r0, [r1, #6]	@ movhi
+  61:Components/Device/Src/remote_control.c **** 
+ 247              		.loc 1 61 5 is_stmt 1 view .LVU93
+  61:Components/Device/Src/remote_control.c **** 
+ 248              		.loc 1 61 40 is_stmt 0 view .LVU94
+ 249 0054 93F810E0 		ldrb	lr, [r3, #16]	@ zero_extendqisi2
+  61:Components/Device/Src/remote_control.c **** 
+ 250              		.loc 1 61 60 view .LVU95
+ 251 0058 5D7C     		ldrb	r5, [r3, #17]	@ zero_extendqisi2
+  61:Components/Device/Src/remote_control.c **** 
+ 252              		.loc 1 61 49 view .LVU96
+ 253 005a 4EEA052E 		orr	lr, lr, r5, lsl #8
+  61:Components/Device/Src/remote_control.c **** 
+ 254              		.loc 1 61 73 view .LVU97
+ 255 005e CEF30A0E 		ubfx	lr, lr, #0, #11
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 10
+
+
+  61:Components/Device/Src/remote_control.c **** 
+ 256              		.loc 1 61 27 view .LVU98
+ 257 0062 A1F808E0 		strh	lr, [r1, #8]	@ movhi
+  64:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.s[1] = ((sbus_buf[5] >> 4) & 0x000C) >> 2;             //!< Switch right
+ 258              		.loc 1 64 5 is_stmt 1 view .LVU99
+  64:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.s[1] = ((sbus_buf[5] >> 4) & 0x000C) >> 2;             //!< Switch right
+ 259              		.loc 1 64 38 is_stmt 0 view .LVU100
+ 260 0066 5D79     		ldrb	r5, [r3, #5]	@ zero_extendqisi2
+  64:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.s[1] = ((sbus_buf[5] >> 4) & 0x000C) >> 2;             //!< Switch right
+ 261              		.loc 1 64 48 view .LVU101
+ 262 0068 C5F30115 		ubfx	r5, r5, #4, #2
+  64:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.s[1] = ((sbus_buf[5] >> 4) & 0x000C) >> 2;             //!< Switch right
+ 263              		.loc 1 64 26 view .LVU102
+ 264 006c 8D72     		strb	r5, [r1, #10]
+  65:Components/Device/Src/remote_control.c **** 
+ 265              		.loc 1 65 5 is_stmt 1 view .LVU103
+  65:Components/Device/Src/remote_control.c **** 
+ 266              		.loc 1 65 38 is_stmt 0 view .LVU104
+ 267 006e 5D79     		ldrb	r5, [r3, #5]	@ zero_extendqisi2
+  65:Components/Device/Src/remote_control.c **** 
+ 268              		.loc 1 65 58 view .LVU105
+ 269 0070 AD09     		lsrs	r5, r5, #6
+  65:Components/Device/Src/remote_control.c **** 
+ 270              		.loc 1 65 26 view .LVU106
+ 271 0072 CD72     		strb	r5, [r1, #11]
+  68:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.y = sbus_buf[8]  | (sbus_buf[9] << 8);                    //!< Mouse Y axis
+ 272              		.loc 1 68 5 is_stmt 1 view .LVU107
+  68:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.y = sbus_buf[8]  | (sbus_buf[9] << 8);                    //!< Mouse Y axis
+ 273              		.loc 1 68 36 is_stmt 0 view .LVU108
+ 274 0074 9D79     		ldrb	r5, [r3, #6]	@ zero_extendqisi2
+  68:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.y = sbus_buf[8]  | (sbus_buf[9] << 8);                    //!< Mouse Y axis
+ 275              		.loc 1 68 52 view .LVU109
+ 276 0076 DE79     		ldrb	r6, [r3, #7]	@ zero_extendqisi2
+  68:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.y = sbus_buf[8]  | (sbus_buf[9] << 8);                    //!< Mouse Y axis
+ 277              		.loc 1 68 41 view .LVU110
+ 278 0078 45EA0625 		orr	r5, r5, r6, lsl #8
+  68:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.y = sbus_buf[8]  | (sbus_buf[9] << 8);                    //!< Mouse Y axis
+ 279              		.loc 1 68 26 view .LVU111
+ 280 007c 8D81     		strh	r5, [r1, #12]	@ movhi
+  69:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.z = sbus_buf[10] | (sbus_buf[11] << 8);                  //!< Mouse Z axis
+ 281              		.loc 1 69 5 is_stmt 1 view .LVU112
+  69:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.z = sbus_buf[10] | (sbus_buf[11] << 8);                  //!< Mouse Z axis
+ 282              		.loc 1 69 36 is_stmt 0 view .LVU113
+ 283 007e 1D7A     		ldrb	r5, [r3, #8]	@ zero_extendqisi2
+  69:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.z = sbus_buf[10] | (sbus_buf[11] << 8);                  //!< Mouse Z axis
+ 284              		.loc 1 69 52 view .LVU114
+ 285 0080 5E7A     		ldrb	r6, [r3, #9]	@ zero_extendqisi2
+  69:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.z = sbus_buf[10] | (sbus_buf[11] << 8);                  //!< Mouse Z axis
+ 286              		.loc 1 69 41 view .LVU115
+ 287 0082 45EA0625 		orr	r5, r5, r6, lsl #8
+  69:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.z = sbus_buf[10] | (sbus_buf[11] << 8);                  //!< Mouse Z axis
+ 288              		.loc 1 69 26 view .LVU116
+ 289 0086 CD81     		strh	r5, [r1, #14]	@ movhi
+  70:Components/Device/Src/remote_control.c **** 
+ 290              		.loc 1 70 5 is_stmt 1 view .LVU117
+  70:Components/Device/Src/remote_control.c **** 
+ 291              		.loc 1 70 36 is_stmt 0 view .LVU118
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 11
+
+
+ 292 0088 9D7A     		ldrb	r5, [r3, #10]	@ zero_extendqisi2
+  70:Components/Device/Src/remote_control.c **** 
+ 293              		.loc 1 70 52 view .LVU119
+ 294 008a DE7A     		ldrb	r6, [r3, #11]	@ zero_extendqisi2
+  70:Components/Device/Src/remote_control.c **** 
+ 295              		.loc 1 70 41 view .LVU120
+ 296 008c 45EA0625 		orr	r5, r5, r6, lsl #8
+  70:Components/Device/Src/remote_control.c **** 
+ 297              		.loc 1 70 26 view .LVU121
+ 298 0090 0D82     		strh	r5, [r1, #16]	@ movhi
+  73:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.press_r = sbus_buf[13];                                  //!< Mouse Right Is
+ 299              		.loc 1 73 5 is_stmt 1 view .LVU122
+  73:Components/Device/Src/remote_control.c ****     remote_ctrl->mouse.press_r = sbus_buf[13];                                  //!< Mouse Right Is
+ 300              		.loc 1 73 32 is_stmt 0 view .LVU123
+ 301 0092 1D7B     		ldrb	r5, [r3, #12]	@ zero_extendqisi2
+ 302 0094 8D74     		strb	r5, [r1, #18]
+  74:Components/Device/Src/remote_control.c **** 
+ 303              		.loc 1 74 5 is_stmt 1 view .LVU124
+  74:Components/Device/Src/remote_control.c **** 
+ 304              		.loc 1 74 32 is_stmt 0 view .LVU125
+ 305 0096 5D7B     		ldrb	r5, [r3, #13]	@ zero_extendqisi2
+ 306 0098 CD74     		strb	r5, [r1, #19]
+  77:Components/Device/Src/remote_control.c **** 
+ 307              		.loc 1 77 5 is_stmt 1 view .LVU126
+  77:Components/Device/Src/remote_control.c **** 
+ 308              		.loc 1 77 34 is_stmt 0 view .LVU127
+ 309 009a 9D7B     		ldrb	r5, [r3, #14]	@ zero_extendqisi2
+  77:Components/Device/Src/remote_control.c **** 
+ 310              		.loc 1 77 50 view .LVU128
+ 311 009c DB7B     		ldrb	r3, [r3, #15]	@ zero_extendqisi2
+ 312              	.LVL3:
+  77:Components/Device/Src/remote_control.c **** 
+ 313              		.loc 1 77 39 view .LVU129
+ 314 009e 45EA0323 		orr	r3, r5, r3, lsl #8
+  77:Components/Device/Src/remote_control.c **** 
+ 315              		.loc 1 77 24 view .LVU130
+ 316 00a2 8B82     		strh	r3, [r1, #20]	@ movhi
+  79:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[1] -= RC_CH_VALUE_OFFSET;
+ 317              		.loc 1 79 5 is_stmt 1 view .LVU131
+  79:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[1] -= RC_CH_VALUE_OFFSET;
+ 318              		.loc 1 79 27 is_stmt 0 view .LVU132
+ 319 00a4 ACF5806C 		sub	ip, ip, #1024
+ 320 00a8 A1F800C0 		strh	ip, [r1]	@ movhi
+  80:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[2] -= RC_CH_VALUE_OFFSET;
+ 321              		.loc 1 80 5 is_stmt 1 view .LVU133
+  80:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[2] -= RC_CH_VALUE_OFFSET;
+ 322              		.loc 1 80 27 is_stmt 0 view .LVU134
+ 323 00ac A4F58064 		sub	r4, r4, #1024
+ 324 00b0 4C80     		strh	r4, [r1, #2]	@ movhi
+  81:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] -= RC_CH_VALUE_OFFSET;
+ 325              		.loc 1 81 5 is_stmt 1 view .LVU135
+  81:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[3] -= RC_CH_VALUE_OFFSET;
+ 326              		.loc 1 81 27 is_stmt 0 view .LVU136
+ 327 00b2 A2F58062 		sub	r2, r2, #1024
+ 328 00b6 8A80     		strh	r2, [r1, #4]	@ movhi
+  82:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[4] -= RC_CH_VALUE_OFFSET;
+ 329              		.loc 1 82 5 is_stmt 1 view .LVU137
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 12
+
+
+  82:Components/Device/Src/remote_control.c ****     remote_ctrl->rc.ch[4] -= RC_CH_VALUE_OFFSET;
+ 330              		.loc 1 82 27 is_stmt 0 view .LVU138
+ 331 00b8 A0F58060 		sub	r0, r0, #1024
+ 332 00bc C880     		strh	r0, [r1, #6]	@ movhi
+  83:Components/Device/Src/remote_control.c ****     
+ 333              		.loc 1 83 5 is_stmt 1 view .LVU139
+  83:Components/Device/Src/remote_control.c ****     
+ 334              		.loc 1 83 27 is_stmt 0 view .LVU140
+ 335 00be AEF58063 		sub	r3, lr, #1024
+ 336 00c2 0B81     		strh	r3, [r1, #8]	@ movhi
+  86:Components/Device/Src/remote_control.c **** 		
+ 337              		.loc 1 86 3 is_stmt 1 view .LVU141
+  86:Components/Device/Src/remote_control.c **** 		
+ 338              		.loc 1 86 27 is_stmt 0 view .LVU142
+ 339 00c4 FA23     		movs	r3, #250
+ 340 00c6 CB75     		strb	r3, [r1, #23]
+  89:Components/Device/Src/remote_control.c **** }
+ 341              		.loc 1 89 3 is_stmt 1 view .LVU143
+  89:Components/Device/Src/remote_control.c **** }
+ 342              		.loc 1 89 24 is_stmt 0 view .LVU144
+ 343 00c8 0023     		movs	r3, #0
+ 344 00ca 8B75     		strb	r3, [r1, #22]
+  90:Components/Device/Src/remote_control.c **** //------------------------------------------------------------------------------
+ 345              		.loc 1 90 1 view .LVU145
+ 346 00cc 70BD     		pop	{r4, r5, r6, pc}
+ 347              	.LVL4:
+ 348              	.L15:
+ 349              	.LCFI1:
+ 350              		.cfi_def_cfa_offset 0
+ 351              		.cfi_restore 4
+ 352              		.cfi_restore 5
+ 353              		.cfi_restore 6
+ 354              		.cfi_restore 14
+  90:Components/Device/Src/remote_control.c **** //------------------------------------------------------------------------------
+ 355              		.loc 1 90 1 view .LVU146
+ 356 00ce 7047     		bx	lr
+ 357              		.cfi_endproc
+ 358              	.LFE0:
+ 360              		.section	.text.Remote_Info_Update,"ax",%progbits
+ 361              		.align	1
+ 362              		.global	Remote_Info_Update
+ 363              		.syntax unified
+ 364              		.thumb
+ 365              		.thumb_func
+ 367              	Remote_Info_Update:
+ 368              	.LVL5:
+ 369              	.LFB1:
+ 102:Components/Device/Src/remote_control.c **** 	if(*StdId != 0x302)
+ 370              		.loc 1 102 1 is_stmt 1 view -0
+ 371              		.cfi_startproc
+ 372              		@ args = 0, pretend = 0, frame = 0
+ 373              		@ frame_needed = 0, uses_anonymous_args = 0
+ 374              		@ link register save eliminated.
+ 103:Components/Device/Src/remote_control.c **** 	{
+ 375              		.loc 1 103 2 view .LVU148
+ 103:Components/Device/Src/remote_control.c **** 	{
+ 376              		.loc 1 103 5 is_stmt 0 view .LVU149
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 13
+
+
+ 377 0000 0068     		ldr	r0, [r0]
+ 378              	.LVL6:
+ 103:Components/Device/Src/remote_control.c **** 	{
+ 379              		.loc 1 103 4 view .LVU150
+ 380 0002 40F20233 		movw	r3, #770
+ 381 0006 9842     		cmp	r0, r3
+ 382 0008 1AD1     		bne	.L18
+ 108:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[4] = (uint8_t)(rxBuf[0] & 0x20U) >> 5;
+ 383              		.loc 1 108 2 is_stmt 1 view .LVU151
+ 108:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[4] = (uint8_t)(rxBuf[0] & 0x20U) >> 5;
+ 384              		.loc 1 108 41 is_stmt 0 view .LVU152
+ 385 000a 0B78     		ldrb	r3, [r1]	@ zero_extendqisi2
+ 108:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[4] = (uint8_t)(rxBuf[0] & 0x20U) >> 5;
+ 386              		.loc 1 108 54 view .LVU153
+ 387 000c 9B09     		lsrs	r3, r3, #6
+ 108:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[4] = (uint8_t)(rxBuf[0] & 0x20U) >> 5;
+ 388              		.loc 1 108 24 view .LVU154
+ 389 000e 9372     		strb	r3, [r2, #10]
+ 109:Components/Device/Src/remote_control.c **** 	if(remote_ctrl->rc.ch[4] == 0)
+ 390              		.loc 1 109 2 is_stmt 1 view .LVU155
+ 109:Components/Device/Src/remote_control.c **** 	if(remote_ctrl->rc.ch[4] == 0)
+ 391              		.loc 1 109 41 is_stmt 0 view .LVU156
+ 392 0010 0B78     		ldrb	r3, [r1]	@ zero_extendqisi2
+ 109:Components/Device/Src/remote_control.c **** 	if(remote_ctrl->rc.ch[4] == 0)
+ 393              		.loc 1 109 54 view .LVU157
+ 394 0012 C3F34013 		ubfx	r3, r3, #5, #1
+ 109:Components/Device/Src/remote_control.c **** 	if(remote_ctrl->rc.ch[4] == 0)
+ 395              		.loc 1 109 24 view .LVU158
+ 396 0016 1381     		strh	r3, [r2, #8]	@ movhi
+ 110:Components/Device/Src/remote_control.c **** 	{
+ 397              		.loc 1 110 2 is_stmt 1 view .LVU159
+ 110:Components/Device/Src/remote_control.c **** 	{
+ 398              		.loc 1 110 4 is_stmt 0 view .LVU160
+ 399 0018 1BB9     		cbnz	r3, .L20
+ 112:Components/Device/Src/remote_control.c **** 	}
+ 400              		.loc 1 112 3 is_stmt 1 view .LVU161
+ 112:Components/Device/Src/remote_control.c **** 	}
+ 401              		.loc 1 112 46 is_stmt 0 view .LVU162
+ 402 001a 0B78     		ldrb	r3, [r1]	@ zero_extendqisi2
+ 112:Components/Device/Src/remote_control.c **** 	}
+ 403              		.loc 1 112 25 view .LVU163
+ 404 001c 43F30013 		sbfx	r3, r3, #4, #1
+ 405 0020 1381     		strh	r3, [r2, #8]	@ movhi
+ 406              	.L20:
+ 116:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[2] = (int16_t)rxBuf[4] << 8 | rxBuf[5];
+ 407              		.loc 1 116 2 is_stmt 1 view .LVU164
+ 116:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[2] = (int16_t)rxBuf[4] << 8 | rxBuf[5];
+ 408              		.loc 1 116 40 is_stmt 0 view .LVU165
+ 409 0022 8878     		ldrb	r0, [r1, #2]	@ zero_extendqisi2
+ 116:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[2] = (int16_t)rxBuf[4] << 8 | rxBuf[5];
+ 410              		.loc 1 116 56 view .LVU166
+ 411 0024 CB78     		ldrb	r3, [r1, #3]	@ zero_extendqisi2
+ 116:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[2] = (int16_t)rxBuf[4] << 8 | rxBuf[5];
+ 412              		.loc 1 116 49 view .LVU167
+ 413 0026 43EA0023 		orr	r3, r3, r0, lsl #8
+ 116:Components/Device/Src/remote_control.c **** 	remote_ctrl->rc.ch[2] = (int16_t)rxBuf[4] << 8 | rxBuf[5];
+ 414              		.loc 1 116 24 view .LVU168
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 14
+
+
+ 415 002a D380     		strh	r3, [r2, #6]	@ movhi
+ 117:Components/Device/Src/remote_control.c **** 	remote_ctrl->key.v    = (int16_t)rxBuf[6] << 8 | rxBuf[7];
+ 416              		.loc 1 117 2 is_stmt 1 view .LVU169
+ 117:Components/Device/Src/remote_control.c **** 	remote_ctrl->key.v    = (int16_t)rxBuf[6] << 8 | rxBuf[7];
+ 417              		.loc 1 117 40 is_stmt 0 view .LVU170
+ 418 002c 0879     		ldrb	r0, [r1, #4]	@ zero_extendqisi2
+ 117:Components/Device/Src/remote_control.c **** 	remote_ctrl->key.v    = (int16_t)rxBuf[6] << 8 | rxBuf[7];
+ 419              		.loc 1 117 56 view .LVU171
+ 420 002e 4B79     		ldrb	r3, [r1, #5]	@ zero_extendqisi2
+ 117:Components/Device/Src/remote_control.c **** 	remote_ctrl->key.v    = (int16_t)rxBuf[6] << 8 | rxBuf[7];
+ 421              		.loc 1 117 49 view .LVU172
+ 422 0030 43EA0023 		orr	r3, r3, r0, lsl #8
+ 117:Components/Device/Src/remote_control.c **** 	remote_ctrl->key.v    = (int16_t)rxBuf[6] << 8 | rxBuf[7];
+ 423              		.loc 1 117 24 view .LVU173
+ 424 0034 9380     		strh	r3, [r2, #4]	@ movhi
+ 118:Components/Device/Src/remote_control.c **** }
+ 425              		.loc 1 118 2 is_stmt 1 view .LVU174
+ 118:Components/Device/Src/remote_control.c **** }
+ 426              		.loc 1 118 40 is_stmt 0 view .LVU175
+ 427 0036 8879     		ldrb	r0, [r1, #6]	@ zero_extendqisi2
+ 118:Components/Device/Src/remote_control.c **** }
+ 428              		.loc 1 118 56 view .LVU176
+ 429 0038 CB79     		ldrb	r3, [r1, #7]	@ zero_extendqisi2
+ 118:Components/Device/Src/remote_control.c **** }
+ 430              		.loc 1 118 49 view .LVU177
+ 431 003a 43EA0023 		orr	r3, r3, r0, lsl #8
+ 118:Components/Device/Src/remote_control.c **** }
+ 432              		.loc 1 118 24 view .LVU178
+ 433 003e 9382     		strh	r3, [r2, #20]	@ movhi
+ 434              	.L18:
+ 119:Components/Device/Src/remote_control.c **** //------------------------------------------------------------------------------
+ 435              		.loc 1 119 1 view .LVU179
+ 436 0040 7047     		bx	lr
+ 437              		.cfi_endproc
+ 438              	.LFE1:
+ 440              		.section	.text.Remote_Message_Moniter,"ax",%progbits
+ 441              		.align	1
+ 442              		.global	Remote_Message_Moniter
+ 443              		.syntax unified
+ 444              		.thumb
+ 445              		.thumb_func
+ 447              	Remote_Message_Moniter:
+ 448              	.LVL7:
+ 449              	.LFB2:
+ 129:Components/Device/Src/remote_control.c ****   /* Juege the device status */
+ 450              		.loc 1 129 1 is_stmt 1 view -0
+ 451              		.cfi_startproc
+ 452              		@ args = 0, pretend = 0, frame = 0
+ 453              		@ frame_needed = 0, uses_anonymous_args = 0
+ 454              		@ link register save eliminated.
+ 131:Components/Device/Src/remote_control.c ****   {
+ 455              		.loc 1 131 3 view .LVU181
+ 131:Components/Device/Src/remote_control.c ****   {
+ 456              		.loc 1 131 17 is_stmt 0 view .LVU182
+ 457 0000 C37D     		ldrb	r3, [r0, #23]	@ zero_extendqisi2
+ 131:Components/Device/Src/remote_control.c ****   {
+ 458              		.loc 1 131 5 view .LVU183
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 15
+
+
+ 459 0002 322B     		cmp	r3, #50
+ 460 0004 03D9     		bls	.L24
+ 142:Components/Device/Src/remote_control.c ****   {
+ 461              		.loc 1 142 8 is_stmt 1 view .LVU184
+ 142:Components/Device/Src/remote_control.c ****   {
+ 462              		.loc 1 142 10 is_stmt 0 view .LVU185
+ 463 0006 0BB1     		cbz	r3, .L21
+ 145:Components/Device/Src/remote_control.c ****   }
+ 464              		.loc 1 145 5 is_stmt 1 view .LVU186
+ 145:Components/Device/Src/remote_control.c ****   }
+ 465              		.loc 1 145 28 is_stmt 0 view .LVU187
+ 466 0008 013B     		subs	r3, r3, #1
+ 467 000a C375     		strb	r3, [r0, #23]
+ 468              	.L21:
+ 147:Components/Device/Src/remote_control.c **** //------------------------------------------------------------------------------
+ 469              		.loc 1 147 1 view .LVU188
+ 470 000c 7047     		bx	lr
+ 471              	.L24:
+ 134:Components/Device/Src/remote_control.c **** 
+ 472              		.loc 1 134 5 is_stmt 1 view .LVU189
+ 473 000e 0023     		movs	r3, #0
+ 474 0010 0360     		str	r3, [r0]	@ unaligned
+ 475 0012 4360     		str	r3, [r0, #4]	@ unaligned
+ 476 0014 8360     		str	r3, [r0, #8]	@ unaligned
+ 477 0016 C360     		str	r3, [r0, #12]	@ unaligned
+ 478 0018 0361     		str	r3, [r0, #16]	@ unaligned
+ 479 001a 4361     		str	r3, [r0, #20]	@ unaligned
+ 137:Components/Device/Src/remote_control.c **** 		
+ 480              		.loc 1 137 5 view .LVU190
+ 137:Components/Device/Src/remote_control.c **** 		
+ 481              		.loc 1 137 29 is_stmt 0 view .LVU191
+ 482 001c FA23     		movs	r3, #250
+ 483 001e C375     		strb	r3, [r0, #23]
+ 140:Components/Device/Src/remote_control.c ****   }
+ 484              		.loc 1 140 3 is_stmt 1 view .LVU192
+ 140:Components/Device/Src/remote_control.c ****   }
+ 485              		.loc 1 140 24 is_stmt 0 view .LVU193
+ 486 0020 0123     		movs	r3, #1
+ 487 0022 8375     		strb	r3, [r0, #22]
+ 488 0024 7047     		bx	lr
+ 489              		.cfi_endproc
+ 490              	.LFE2:
+ 492              		.section	.text.Key_W,"ax",%progbits
+ 493              		.align	1
+ 494              		.global	Key_W
+ 495              		.syntax unified
+ 496              		.thumb
+ 497              		.thumb_func
+ 499              	Key_W:
+ 500              	.LFB4:
+ 222:Components/Device/Src/remote_control.c **** //------------------------------------------------------------------------------
+ 223:Components/Device/Src/remote_control.c **** 
+ 224:Components/Device/Src/remote_control.c **** 
+ 225:Components/Device/Src/remote_control.c **** bool Key_W(void)
+ 226:Components/Device/Src/remote_control.c **** {
+ 501              		.loc 1 226 1 is_stmt 1 view -0
+ 502              		.cfi_startproc
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 16
+
+
+ 503              		@ args = 0, pretend = 0, frame = 0
+ 504              		@ frame_needed = 0, uses_anonymous_args = 0
+ 505 0000 10B5     		push	{r4, lr}
+ 506              	.LCFI2:
+ 507              		.cfi_def_cfa_offset 8
+ 508              		.cfi_offset 4, -8
+ 509              		.cfi_offset 14, -4
+ 227:Components/Device/Src/remote_control.c ****   bool res = false;
+ 510              		.loc 1 227 3 view .LVU195
+ 511              	.LVL8:
+ 228:Components/Device/Src/remote_control.c **** 
+ 229:Components/Device/Src/remote_control.c ****   /* update the key status */
+ 230:Components/Device/Src/remote_control.c ****   Key_Status_Update(&KeyBoard_Info.W,KeyBoard_W);
+ 512              		.loc 1 230 3 view .LVU196
+ 513              		.loc 1 230 38 is_stmt 0 view .LVU197
+ 514 0002 0A4B     		ldr	r3, .L30
+ 515 0004 197D     		ldrb	r1, [r3, #20]	@ zero_extendqisi2
+ 516              		.loc 1 230 3 view .LVU198
+ 517 0006 0A4C     		ldr	r4, .L30+4
+ 518 0008 01F00101 		and	r1, r1, #1
+ 519 000c 04F10C00 		add	r0, r4, #12
+ 520 0010 FFF7FEFF 		bl	Key_Status_Update
+ 521              	.LVL9:
+ 231:Components/Device/Src/remote_control.c **** 
+ 232:Components/Device/Src/remote_control.c ****   switch (KeyBoard_Info.W.Status)
+ 522              		.loc 1 232 3 is_stmt 1 view .LVU199
+ 523              		.loc 1 232 26 is_stmt 0 view .LVU200
+ 524 0014 A37B     		ldrb	r3, [r4, #14]	@ zero_extendqisi2
+ 525              		.loc 1 232 3 view .LVU201
+ 526 0016 012B     		cmp	r3, #1
+ 527 0018 03D0     		beq	.L27
+ 528 001a 022B     		cmp	r3, #2
+ 529 001c 03D1     		bne	.L28
+ 233:Components/Device/Src/remote_control.c ****   {
+ 234:Components/Device/Src/remote_control.c ****     case UP:
+ 235:Components/Device/Src/remote_control.c ****     break;
+ 236:Components/Device/Src/remote_control.c **** 
+ 237:Components/Device/Src/remote_control.c ****     case PRESS:
+ 238:Components/Device/Src/remote_control.c ****     break;
+ 239:Components/Device/Src/remote_control.c **** 
+ 240:Components/Device/Src/remote_control.c ****     case SHORT_DOWN:
+ 241:Components/Device/Src/remote_control.c ****      res = true;
+ 242:Components/Device/Src/remote_control.c ****     break;
+ 243:Components/Device/Src/remote_control.c **** 
+ 244:Components/Device/Src/remote_control.c ****     case DOWN:
+ 245:Components/Device/Src/remote_control.c ****      res = true;
+ 530              		.loc 1 245 10 view .LVU202
+ 531 001e 0120     		movs	r0, #1
+ 532              	.L26:
+ 533              	.LVL10:
+ 246:Components/Device/Src/remote_control.c ****     break;
+ 247:Components/Device/Src/remote_control.c **** 
+ 248:Components/Device/Src/remote_control.c ****     case RELAX:
+ 249:Components/Device/Src/remote_control.c ****     break;
+ 250:Components/Device/Src/remote_control.c **** 
+ 251:Components/Device/Src/remote_control.c ****     default:break;
+ 252:Components/Device/Src/remote_control.c ****   }
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 17
+
+
+ 253:Components/Device/Src/remote_control.c ****   return res;
+ 534              		.loc 1 253 3 is_stmt 1 view .LVU203
+ 254:Components/Device/Src/remote_control.c **** }
+ 535              		.loc 1 254 1 is_stmt 0 view .LVU204
+ 536 0020 10BD     		pop	{r4, pc}
+ 537              	.LVL11:
+ 538              	.L27:
+ 241:Components/Device/Src/remote_control.c ****     break;
+ 539              		.loc 1 241 10 view .LVU205
+ 540 0022 0120     		movs	r0, #1
+ 541 0024 FCE7     		b	.L26
+ 542              	.L28:
+ 232:Components/Device/Src/remote_control.c ****   {
+ 543              		.loc 1 232 3 view .LVU206
+ 544 0026 0020     		movs	r0, #0
+ 545 0028 FAE7     		b	.L26
+ 546              	.L31:
+ 547 002a 00BF     		.align	2
+ 548              	.L30:
+ 549 002c 00000000 		.word	.LANCHOR0
+ 550 0030 00000000 		.word	.LANCHOR1
+ 551              		.cfi_endproc
+ 552              	.LFE4:
+ 554              		.section	.text.Key_A,"ax",%progbits
+ 555              		.align	1
+ 556              		.global	Key_A
+ 557              		.syntax unified
+ 558              		.thumb
+ 559              		.thumb_func
+ 561              	Key_A:
+ 562              	.LFB5:
+ 255:Components/Device/Src/remote_control.c **** bool Key_A(void)
+ 256:Components/Device/Src/remote_control.c **** {
+ 563              		.loc 1 256 1 is_stmt 1 view -0
+ 564              		.cfi_startproc
+ 565              		@ args = 0, pretend = 0, frame = 0
+ 566              		@ frame_needed = 0, uses_anonymous_args = 0
+ 567 0000 10B5     		push	{r4, lr}
+ 568              	.LCFI3:
+ 569              		.cfi_def_cfa_offset 8
+ 570              		.cfi_offset 4, -8
+ 571              		.cfi_offset 14, -4
+ 257:Components/Device/Src/remote_control.c ****   bool res = false;
+ 572              		.loc 1 257 3 view .LVU208
+ 573              	.LVL12:
+ 258:Components/Device/Src/remote_control.c **** 
+ 259:Components/Device/Src/remote_control.c ****   /* update the key status */
+ 260:Components/Device/Src/remote_control.c ****   Key_Status_Update(&KeyBoard_Info.A,KeyBoard_A);
+ 574              		.loc 1 260 3 view .LVU209
+ 575              		.loc 1 260 38 is_stmt 0 view .LVU210
+ 576 0002 0A4B     		ldr	r3, .L37
+ 577 0004 197D     		ldrb	r1, [r3, #20]	@ zero_extendqisi2
+ 578              		.loc 1 260 3 view .LVU211
+ 579 0006 0A4C     		ldr	r4, .L37+4
+ 580 0008 C1F38001 		ubfx	r1, r1, #2, #1
+ 581 000c 04F11800 		add	r0, r4, #24
+ 582 0010 FFF7FEFF 		bl	Key_Status_Update
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 18
+
+
+ 583              	.LVL13:
+ 261:Components/Device/Src/remote_control.c **** 
+ 262:Components/Device/Src/remote_control.c ****   switch (KeyBoard_Info.A.Status)
+ 584              		.loc 1 262 3 is_stmt 1 view .LVU212
+ 585              		.loc 1 262 26 is_stmt 0 view .LVU213
+ 586 0014 A37E     		ldrb	r3, [r4, #26]	@ zero_extendqisi2
+ 587              		.loc 1 262 3 view .LVU214
+ 588 0016 012B     		cmp	r3, #1
+ 589 0018 03D0     		beq	.L34
+ 590 001a 022B     		cmp	r3, #2
+ 591 001c 03D1     		bne	.L35
+ 263:Components/Device/Src/remote_control.c ****   {
+ 264:Components/Device/Src/remote_control.c ****     case UP:
+ 265:Components/Device/Src/remote_control.c ****     break;
+ 266:Components/Device/Src/remote_control.c **** 
+ 267:Components/Device/Src/remote_control.c ****     case PRESS:
+ 268:Components/Device/Src/remote_control.c ****     break;
+ 269:Components/Device/Src/remote_control.c **** 
+ 270:Components/Device/Src/remote_control.c ****     case SHORT_DOWN:
+ 271:Components/Device/Src/remote_control.c ****      res = true;
+ 272:Components/Device/Src/remote_control.c ****     break;
+ 273:Components/Device/Src/remote_control.c **** 
+ 274:Components/Device/Src/remote_control.c ****     case DOWN:
+ 275:Components/Device/Src/remote_control.c ****      res = true;
+ 592              		.loc 1 275 10 view .LVU215
+ 593 001e 0120     		movs	r0, #1
+ 594              	.L33:
+ 595              	.LVL14:
+ 276:Components/Device/Src/remote_control.c ****     break;
+ 277:Components/Device/Src/remote_control.c **** 
+ 278:Components/Device/Src/remote_control.c ****     case RELAX:
+ 279:Components/Device/Src/remote_control.c ****     break;
+ 280:Components/Device/Src/remote_control.c **** 
+ 281:Components/Device/Src/remote_control.c ****     default:break;
+ 282:Components/Device/Src/remote_control.c ****   }
+ 283:Components/Device/Src/remote_control.c ****   return res;
+ 596              		.loc 1 283 3 is_stmt 1 view .LVU216
+ 284:Components/Device/Src/remote_control.c **** }
+ 597              		.loc 1 284 1 is_stmt 0 view .LVU217
+ 598 0020 10BD     		pop	{r4, pc}
+ 599              	.LVL15:
+ 600              	.L34:
+ 271:Components/Device/Src/remote_control.c ****     break;
+ 601              		.loc 1 271 10 view .LVU218
+ 602 0022 0120     		movs	r0, #1
+ 603 0024 FCE7     		b	.L33
+ 604              	.L35:
+ 262:Components/Device/Src/remote_control.c ****   {
+ 605              		.loc 1 262 3 view .LVU219
+ 606 0026 0020     		movs	r0, #0
+ 607 0028 FAE7     		b	.L33
+ 608              	.L38:
+ 609 002a 00BF     		.align	2
+ 610              	.L37:
+ 611 002c 00000000 		.word	.LANCHOR0
+ 612 0030 00000000 		.word	.LANCHOR1
+ 613              		.cfi_endproc
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 19
+
+
+ 614              	.LFE5:
+ 616              		.section	.text.Key_D,"ax",%progbits
+ 617              		.align	1
+ 618              		.global	Key_D
+ 619              		.syntax unified
+ 620              		.thumb
+ 621              		.thumb_func
+ 623              	Key_D:
+ 624              	.LFB6:
+ 285:Components/Device/Src/remote_control.c **** bool Key_D(void)
+ 286:Components/Device/Src/remote_control.c **** {
+ 625              		.loc 1 286 1 is_stmt 1 view -0
+ 626              		.cfi_startproc
+ 627              		@ args = 0, pretend = 0, frame = 0
+ 628              		@ frame_needed = 0, uses_anonymous_args = 0
+ 629 0000 10B5     		push	{r4, lr}
+ 630              	.LCFI4:
+ 631              		.cfi_def_cfa_offset 8
+ 632              		.cfi_offset 4, -8
+ 633              		.cfi_offset 14, -4
+ 287:Components/Device/Src/remote_control.c ****   bool res = false;
+ 634              		.loc 1 287 3 view .LVU221
+ 635              	.LVL16:
+ 288:Components/Device/Src/remote_control.c **** 
+ 289:Components/Device/Src/remote_control.c ****   /* update the key status */
+ 290:Components/Device/Src/remote_control.c ****   Key_Status_Update(&KeyBoard_Info.D,KeyBoard_D);
+ 636              		.loc 1 290 3 view .LVU222
+ 637              		.loc 1 290 38 is_stmt 0 view .LVU223
+ 638 0002 0A4B     		ldr	r3, .L44
+ 639 0004 197D     		ldrb	r1, [r3, #20]	@ zero_extendqisi2
+ 640              		.loc 1 290 3 view .LVU224
+ 641 0006 0A4C     		ldr	r4, .L44+4
+ 642 0008 C1F3C001 		ubfx	r1, r1, #3, #1
+ 643 000c 04F11E00 		add	r0, r4, #30
+ 644 0010 FFF7FEFF 		bl	Key_Status_Update
+ 645              	.LVL17:
+ 291:Components/Device/Src/remote_control.c **** 
+ 292:Components/Device/Src/remote_control.c ****   switch (KeyBoard_Info.D.Status)
+ 646              		.loc 1 292 3 is_stmt 1 view .LVU225
+ 647              		.loc 1 292 26 is_stmt 0 view .LVU226
+ 648 0014 94F82030 		ldrb	r3, [r4, #32]	@ zero_extendqisi2
+ 649              		.loc 1 292 3 view .LVU227
+ 650 0018 012B     		cmp	r3, #1
+ 651 001a 03D0     		beq	.L41
+ 652 001c 022B     		cmp	r3, #2
+ 653 001e 03D1     		bne	.L42
+ 293:Components/Device/Src/remote_control.c ****   {
+ 294:Components/Device/Src/remote_control.c ****     case UP:
+ 295:Components/Device/Src/remote_control.c ****     break;
+ 296:Components/Device/Src/remote_control.c **** 
+ 297:Components/Device/Src/remote_control.c ****     case PRESS:
+ 298:Components/Device/Src/remote_control.c ****     break;
+ 299:Components/Device/Src/remote_control.c **** 
+ 300:Components/Device/Src/remote_control.c ****     case SHORT_DOWN:
+ 301:Components/Device/Src/remote_control.c ****      res = true;
+ 302:Components/Device/Src/remote_control.c ****     break;
+ 303:Components/Device/Src/remote_control.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 20
+
+
+ 304:Components/Device/Src/remote_control.c ****     case DOWN:
+ 305:Components/Device/Src/remote_control.c ****      res = true;
+ 654              		.loc 1 305 10 view .LVU228
+ 655 0020 0120     		movs	r0, #1
+ 656              	.L40:
+ 657              	.LVL18:
+ 306:Components/Device/Src/remote_control.c ****     break;
+ 307:Components/Device/Src/remote_control.c **** 
+ 308:Components/Device/Src/remote_control.c ****     case RELAX:
+ 309:Components/Device/Src/remote_control.c ****     break;
+ 310:Components/Device/Src/remote_control.c **** 
+ 311:Components/Device/Src/remote_control.c ****     default:break;
+ 312:Components/Device/Src/remote_control.c ****   }
+ 313:Components/Device/Src/remote_control.c ****   return res;
+ 658              		.loc 1 313 3 is_stmt 1 view .LVU229
+ 314:Components/Device/Src/remote_control.c **** }
+ 659              		.loc 1 314 1 is_stmt 0 view .LVU230
+ 660 0022 10BD     		pop	{r4, pc}
+ 661              	.LVL19:
+ 662              	.L41:
+ 301:Components/Device/Src/remote_control.c ****     break;
+ 663              		.loc 1 301 10 view .LVU231
+ 664 0024 0120     		movs	r0, #1
+ 665 0026 FCE7     		b	.L40
+ 666              	.L42:
+ 292:Components/Device/Src/remote_control.c ****   {
+ 667              		.loc 1 292 3 view .LVU232
+ 668 0028 0020     		movs	r0, #0
+ 669 002a FAE7     		b	.L40
+ 670              	.L45:
+ 671              		.align	2
+ 672              	.L44:
+ 673 002c 00000000 		.word	.LANCHOR0
+ 674 0030 00000000 		.word	.LANCHOR1
+ 675              		.cfi_endproc
+ 676              	.LFE6:
+ 678              		.section	.text.Key_S,"ax",%progbits
+ 679              		.align	1
+ 680              		.global	Key_S
+ 681              		.syntax unified
+ 682              		.thumb
+ 683              		.thumb_func
+ 685              	Key_S:
+ 686              	.LFB7:
+ 315:Components/Device/Src/remote_control.c **** bool Key_S(void)
+ 316:Components/Device/Src/remote_control.c **** {
+ 687              		.loc 1 316 1 is_stmt 1 view -0
+ 688              		.cfi_startproc
+ 689              		@ args = 0, pretend = 0, frame = 0
+ 690              		@ frame_needed = 0, uses_anonymous_args = 0
+ 691 0000 10B5     		push	{r4, lr}
+ 692              	.LCFI5:
+ 693              		.cfi_def_cfa_offset 8
+ 694              		.cfi_offset 4, -8
+ 695              		.cfi_offset 14, -4
+ 317:Components/Device/Src/remote_control.c ****   bool res = false;
+ 696              		.loc 1 317 3 view .LVU234
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 21
+
+
+ 697              	.LVL20:
+ 318:Components/Device/Src/remote_control.c **** 
+ 319:Components/Device/Src/remote_control.c ****   /* update the key status */
+ 320:Components/Device/Src/remote_control.c ****   Key_Status_Update(&KeyBoard_Info.S,KeyBoard_S);
+ 698              		.loc 1 320 3 view .LVU235
+ 699              		.loc 1 320 38 is_stmt 0 view .LVU236
+ 700 0002 0A4B     		ldr	r3, .L51
+ 701 0004 197D     		ldrb	r1, [r3, #20]	@ zero_extendqisi2
+ 702              		.loc 1 320 3 view .LVU237
+ 703 0006 0A4C     		ldr	r4, .L51+4
+ 704 0008 C1F34001 		ubfx	r1, r1, #1, #1
+ 705 000c 04F11200 		add	r0, r4, #18
+ 706 0010 FFF7FEFF 		bl	Key_Status_Update
+ 707              	.LVL21:
+ 321:Components/Device/Src/remote_control.c **** 
+ 322:Components/Device/Src/remote_control.c ****   switch (KeyBoard_Info.S.Status)
+ 708              		.loc 1 322 3 is_stmt 1 view .LVU238
+ 709              		.loc 1 322 26 is_stmt 0 view .LVU239
+ 710 0014 237D     		ldrb	r3, [r4, #20]	@ zero_extendqisi2
+ 711              		.loc 1 322 3 view .LVU240
+ 712 0016 012B     		cmp	r3, #1
+ 713 0018 03D0     		beq	.L48
+ 714 001a 022B     		cmp	r3, #2
+ 715 001c 03D1     		bne	.L49
+ 323:Components/Device/Src/remote_control.c ****   {
+ 324:Components/Device/Src/remote_control.c ****     case UP:
+ 325:Components/Device/Src/remote_control.c ****     break;
+ 326:Components/Device/Src/remote_control.c **** 
+ 327:Components/Device/Src/remote_control.c ****     case PRESS:
+ 328:Components/Device/Src/remote_control.c ****     break;
+ 329:Components/Device/Src/remote_control.c **** 
+ 330:Components/Device/Src/remote_control.c ****     case SHORT_DOWN:
+ 331:Components/Device/Src/remote_control.c ****      res = true;
+ 332:Components/Device/Src/remote_control.c ****     break;
+ 333:Components/Device/Src/remote_control.c **** 
+ 334:Components/Device/Src/remote_control.c ****     case DOWN:
+ 335:Components/Device/Src/remote_control.c ****      res = true;
+ 716              		.loc 1 335 10 view .LVU241
+ 717 001e 0120     		movs	r0, #1
+ 718              	.L47:
+ 719              	.LVL22:
+ 336:Components/Device/Src/remote_control.c ****     break;
+ 337:Components/Device/Src/remote_control.c **** 
+ 338:Components/Device/Src/remote_control.c ****     case RELAX:
+ 339:Components/Device/Src/remote_control.c ****     break;
+ 340:Components/Device/Src/remote_control.c **** 
+ 341:Components/Device/Src/remote_control.c ****     default:break;
+ 342:Components/Device/Src/remote_control.c ****   }
+ 343:Components/Device/Src/remote_control.c ****   return res;
+ 720              		.loc 1 343 3 is_stmt 1 view .LVU242
+ 344:Components/Device/Src/remote_control.c **** }
+ 721              		.loc 1 344 1 is_stmt 0 view .LVU243
+ 722 0020 10BD     		pop	{r4, pc}
+ 723              	.LVL23:
+ 724              	.L48:
+ 331:Components/Device/Src/remote_control.c ****     break;
+ 725              		.loc 1 331 10 view .LVU244
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 22
+
+
+ 726 0022 0120     		movs	r0, #1
+ 727 0024 FCE7     		b	.L47
+ 728              	.L49:
+ 322:Components/Device/Src/remote_control.c ****   {
+ 729              		.loc 1 322 3 view .LVU245
+ 730 0026 0020     		movs	r0, #0
+ 731 0028 FAE7     		b	.L47
+ 732              	.L52:
+ 733 002a 00BF     		.align	2
+ 734              	.L51:
+ 735 002c 00000000 		.word	.LANCHOR0
+ 736 0030 00000000 		.word	.LANCHOR1
+ 737              		.cfi_endproc
+ 738              	.LFE7:
+ 740              		.section	.text.Key_Q,"ax",%progbits
+ 741              		.align	1
+ 742              		.global	Key_Q
+ 743              		.syntax unified
+ 744              		.thumb
+ 745              		.thumb_func
+ 747              	Key_Q:
+ 748              	.LFB8:
+ 345:Components/Device/Src/remote_control.c **** 
+ 346:Components/Device/Src/remote_control.c **** bool Key_Q(void)
+ 347:Components/Device/Src/remote_control.c **** {
+ 749              		.loc 1 347 1 is_stmt 1 view -0
+ 750              		.cfi_startproc
+ 751              		@ args = 0, pretend = 0, frame = 0
+ 752              		@ frame_needed = 0, uses_anonymous_args = 0
+ 753 0000 10B5     		push	{r4, lr}
+ 754              	.LCFI6:
+ 755              		.cfi_def_cfa_offset 8
+ 756              		.cfi_offset 4, -8
+ 757              		.cfi_offset 14, -4
+ 348:Components/Device/Src/remote_control.c ****   static bool dirction = false;
+ 758              		.loc 1 348 3 view .LVU247
+ 349:Components/Device/Src/remote_control.c **** 
+ 350:Components/Device/Src/remote_control.c ****   /* update the key status */
+ 351:Components/Device/Src/remote_control.c ****   Key_Status_Update(&KeyBoard_Info.Q,KeyBoard_Q);
+ 759              		.loc 1 351 3 view .LVU248
+ 760              		.loc 1 351 38 is_stmt 0 view .LVU249
+ 761 0002 0B4B     		ldr	r3, .L57
+ 762 0004 197D     		ldrb	r1, [r3, #20]	@ zero_extendqisi2
+ 763              		.loc 1 351 3 view .LVU250
+ 764 0006 0B4C     		ldr	r4, .L57+4
+ 765 0008 C1F38011 		ubfx	r1, r1, #6, #1
+ 766 000c 04F13000 		add	r0, r4, #48
+ 767 0010 FFF7FEFF 		bl	Key_Status_Update
+ 768              	.LVL24:
+ 352:Components/Device/Src/remote_control.c **** 
+ 353:Components/Device/Src/remote_control.c ****   switch (KeyBoard_Info.Q.Status)
+ 769              		.loc 1 353 3 is_stmt 1 view .LVU251
+ 770              		.loc 1 353 26 is_stmt 0 view .LVU252
+ 771 0014 94F83230 		ldrb	r3, [r4, #50]	@ zero_extendqisi2
+ 772              		.loc 1 353 3 view .LVU253
+ 773 0018 032B     		cmp	r3, #3
+ 774 001a 02D0     		beq	.L56
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 23
+
+
+ 775              	.L54:
+ 354:Components/Device/Src/remote_control.c ****   {
+ 355:Components/Device/Src/remote_control.c ****     case UP:
+ 356:Components/Device/Src/remote_control.c ****     break;
+ 357:Components/Device/Src/remote_control.c **** 
+ 358:Components/Device/Src/remote_control.c ****     case PRESS:
+ 359:Components/Device/Src/remote_control.c ****       dirction = !dirction;
+ 360:Components/Device/Src/remote_control.c ****     break;
+ 361:Components/Device/Src/remote_control.c **** 
+ 362:Components/Device/Src/remote_control.c ****     case SHORT_DOWN:
+ 363:Components/Device/Src/remote_control.c ****     break;
+ 364:Components/Device/Src/remote_control.c **** 
+ 365:Components/Device/Src/remote_control.c ****     case DOWN:
+ 366:Components/Device/Src/remote_control.c ****     break;
+ 367:Components/Device/Src/remote_control.c **** 
+ 368:Components/Device/Src/remote_control.c ****     case RELAX:
+ 369:Components/Device/Src/remote_control.c ****     break;
+ 370:Components/Device/Src/remote_control.c **** 
+ 371:Components/Device/Src/remote_control.c ****     default:break;
+ 372:Components/Device/Src/remote_control.c ****   }
+ 373:Components/Device/Src/remote_control.c ****   return dirction;
+ 776              		.loc 1 373 3 is_stmt 1 view .LVU254
+ 374:Components/Device/Src/remote_control.c **** }
+ 777              		.loc 1 374 1 is_stmt 0 view .LVU255
+ 778 001c 064B     		ldr	r3, .L57+8
+ 779 001e 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+ 780 0020 10BD     		pop	{r4, pc}
+ 781              	.L56:
+ 359:Components/Device/Src/remote_control.c ****     break;
+ 782              		.loc 1 359 7 is_stmt 1 view .LVU256
+ 783 0022 054A     		ldr	r2, .L57+8
+ 784 0024 1378     		ldrb	r3, [r2]	@ zero_extendqisi2
+ 785 0026 83F00103 		eor	r3, r3, #1
+ 359:Components/Device/Src/remote_control.c ****     break;
+ 786              		.loc 1 359 16 is_stmt 0 view .LVU257
+ 787 002a 1370     		strb	r3, [r2]
+ 360:Components/Device/Src/remote_control.c **** 
+ 788              		.loc 1 360 5 is_stmt 1 view .LVU258
+ 789 002c F6E7     		b	.L54
+ 790              	.L58:
+ 791 002e 00BF     		.align	2
+ 792              	.L57:
+ 793 0030 00000000 		.word	.LANCHOR0
+ 794 0034 00000000 		.word	.LANCHOR1
+ 795 0038 00000000 		.word	.LANCHOR2
+ 796              		.cfi_endproc
+ 797              	.LFE8:
+ 799              		.section	.text.Key_F,"ax",%progbits
+ 800              		.align	1
+ 801              		.global	Key_F
+ 802              		.syntax unified
+ 803              		.thumb
+ 804              		.thumb_func
+ 806              	Key_F:
+ 807              	.LFB9:
+ 375:Components/Device/Src/remote_control.c **** 
+ 376:Components/Device/Src/remote_control.c **** bool Key_F(void)
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 24
+
+
+ 377:Components/Device/Src/remote_control.c **** {
+ 808              		.loc 1 377 1 view -0
+ 809              		.cfi_startproc
+ 810              		@ args = 0, pretend = 0, frame = 0
+ 811              		@ frame_needed = 0, uses_anonymous_args = 0
+ 812 0000 10B5     		push	{r4, lr}
+ 813              	.LCFI7:
+ 814              		.cfi_def_cfa_offset 8
+ 815              		.cfi_offset 4, -8
+ 816              		.cfi_offset 14, -4
+ 378:Components/Device/Src/remote_control.c ****   static bool slip = false;
+ 817              		.loc 1 378 3 view .LVU260
+ 379:Components/Device/Src/remote_control.c **** 
+ 380:Components/Device/Src/remote_control.c ****   /* update the key status */
+ 381:Components/Device/Src/remote_control.c ****   Key_Status_Update(&KeyBoard_Info.F,KeyBoard_F);
+ 818              		.loc 1 381 3 view .LVU261
+ 819              		.loc 1 381 38 is_stmt 0 view .LVU262
+ 820 0002 0B4B     		ldr	r3, .L63
+ 821 0004 597D     		ldrb	r1, [r3, #21]	@ zero_extendqisi2
+ 822              		.loc 1 381 3 view .LVU263
+ 823 0006 0B4C     		ldr	r4, .L63+4
+ 824 0008 C1F34001 		ubfx	r1, r1, #1, #1
+ 825 000c 04F14200 		add	r0, r4, #66
+ 826 0010 FFF7FEFF 		bl	Key_Status_Update
+ 827              	.LVL25:
+ 382:Components/Device/Src/remote_control.c **** 
+ 383:Components/Device/Src/remote_control.c ****   switch (KeyBoard_Info.F.Status)
+ 828              		.loc 1 383 3 is_stmt 1 view .LVU264
+ 829              		.loc 1 383 26 is_stmt 0 view .LVU265
+ 830 0014 94F84430 		ldrb	r3, [r4, #68]	@ zero_extendqisi2
+ 831              		.loc 1 383 3 view .LVU266
+ 832 0018 032B     		cmp	r3, #3
+ 833 001a 02D0     		beq	.L62
+ 834              	.L60:
+ 384:Components/Device/Src/remote_control.c ****   {
+ 385:Components/Device/Src/remote_control.c ****     case UP:
+ 386:Components/Device/Src/remote_control.c ****     break;
+ 387:Components/Device/Src/remote_control.c **** 
+ 388:Components/Device/Src/remote_control.c ****     case PRESS:
+ 389:Components/Device/Src/remote_control.c ****       slip = !slip;
+ 390:Components/Device/Src/remote_control.c ****     break;
+ 391:Components/Device/Src/remote_control.c **** 
+ 392:Components/Device/Src/remote_control.c ****     case SHORT_DOWN:
+ 393:Components/Device/Src/remote_control.c ****     break;
+ 394:Components/Device/Src/remote_control.c **** 
+ 395:Components/Device/Src/remote_control.c ****     case DOWN:
+ 396:Components/Device/Src/remote_control.c ****     break;
+ 397:Components/Device/Src/remote_control.c **** 
+ 398:Components/Device/Src/remote_control.c ****     case RELAX:
+ 399:Components/Device/Src/remote_control.c ****     break;
+ 400:Components/Device/Src/remote_control.c **** 
+ 401:Components/Device/Src/remote_control.c ****     default:break;
+ 402:Components/Device/Src/remote_control.c ****   }
+ 403:Components/Device/Src/remote_control.c ****   return slip;
+ 835              		.loc 1 403 3 is_stmt 1 view .LVU267
+ 404:Components/Device/Src/remote_control.c **** }
+ 836              		.loc 1 404 1 is_stmt 0 view .LVU268
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 25
+
+
+ 837 001c 064B     		ldr	r3, .L63+8
+ 838 001e 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+ 839 0020 10BD     		pop	{r4, pc}
+ 840              	.L62:
+ 389:Components/Device/Src/remote_control.c ****     break;
+ 841              		.loc 1 389 7 is_stmt 1 view .LVU269
+ 842 0022 054A     		ldr	r2, .L63+8
+ 843 0024 1378     		ldrb	r3, [r2]	@ zero_extendqisi2
+ 844 0026 83F00103 		eor	r3, r3, #1
+ 389:Components/Device/Src/remote_control.c ****     break;
+ 845              		.loc 1 389 12 is_stmt 0 view .LVU270
+ 846 002a 1370     		strb	r3, [r2]
+ 390:Components/Device/Src/remote_control.c **** 
+ 847              		.loc 1 390 5 is_stmt 1 view .LVU271
+ 848 002c F6E7     		b	.L60
+ 849              	.L64:
+ 850 002e 00BF     		.align	2
+ 851              	.L63:
+ 852 0030 00000000 		.word	.LANCHOR0
+ 853 0034 00000000 		.word	.LANCHOR1
+ 854 0038 00000000 		.word	.LANCHOR3
+ 855              		.cfi_endproc
+ 856              	.LFE9:
+ 858              		.section	.text.Key_C,"ax",%progbits
+ 859              		.align	1
+ 860              		.global	Key_C
+ 861              		.syntax unified
+ 862              		.thumb
+ 863              		.thumb_func
+ 865              	Key_C:
+ 866              	.LFB10:
+ 405:Components/Device/Src/remote_control.c **** 
+ 406:Components/Device/Src/remote_control.c **** bool Key_C(void)
+ 407:Components/Device/Src/remote_control.c **** {
+ 867              		.loc 1 407 1 view -0
+ 868              		.cfi_startproc
+ 869              		@ args = 0, pretend = 0, frame = 0
+ 870              		@ frame_needed = 0, uses_anonymous_args = 0
+ 871 0000 10B5     		push	{r4, lr}
+ 872              	.LCFI8:
+ 873              		.cfi_def_cfa_offset 8
+ 874              		.cfi_offset 4, -8
+ 875              		.cfi_offset 14, -4
+ 408:Components/Device/Src/remote_control.c ****   bool disable = false;
+ 876              		.loc 1 408 3 view .LVU273
+ 877              	.LVL26:
+ 409:Components/Device/Src/remote_control.c **** 
+ 410:Components/Device/Src/remote_control.c ****   /* update the key status */
+ 411:Components/Device/Src/remote_control.c ****   Key_Status_Update(&KeyBoard_Info.C,KeyBoard_C);
+ 878              		.loc 1 411 3 view .LVU274
+ 879              		.loc 1 411 38 is_stmt 0 view .LVU275
+ 880 0002 0A4B     		ldr	r3, .L70
+ 881 0004 597D     		ldrb	r1, [r3, #21]	@ zero_extendqisi2
+ 882              		.loc 1 411 3 view .LVU276
+ 883 0006 0A4C     		ldr	r4, .L70+4
+ 884 0008 C1F34011 		ubfx	r1, r1, #5, #1
+ 885 000c 04F15A00 		add	r0, r4, #90
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 26
+
+
+ 886 0010 FFF7FEFF 		bl	Key_Status_Update
+ 887              	.LVL27:
+ 412:Components/Device/Src/remote_control.c **** 
+ 413:Components/Device/Src/remote_control.c ****   switch (KeyBoard_Info.C.Status)
+ 888              		.loc 1 413 3 is_stmt 1 view .LVU277
+ 889              		.loc 1 413 26 is_stmt 0 view .LVU278
+ 890 0014 94F85C30 		ldrb	r3, [r4, #92]	@ zero_extendqisi2
+ 891              		.loc 1 413 3 view .LVU279
+ 892 0018 012B     		cmp	r3, #1
+ 893 001a 03D0     		beq	.L67
+ 894 001c 022B     		cmp	r3, #2
+ 895 001e 03D1     		bne	.L68
+ 414:Components/Device/Src/remote_control.c ****   {
+ 415:Components/Device/Src/remote_control.c ****     case UP:
+ 416:Components/Device/Src/remote_control.c ****     break;
+ 417:Components/Device/Src/remote_control.c **** 
+ 418:Components/Device/Src/remote_control.c ****     case PRESS:
+ 419:Components/Device/Src/remote_control.c ****     break;
+ 420:Components/Device/Src/remote_control.c **** 
+ 421:Components/Device/Src/remote_control.c ****     case SHORT_DOWN:
+ 422:Components/Device/Src/remote_control.c ****       disable = true;
+ 423:Components/Device/Src/remote_control.c ****     break;
+ 424:Components/Device/Src/remote_control.c **** 
+ 425:Components/Device/Src/remote_control.c ****     case DOWN:
+ 426:Components/Device/Src/remote_control.c ****       disable = true;
+ 896              		.loc 1 426 15 view .LVU280
+ 897 0020 0120     		movs	r0, #1
+ 898              	.L66:
+ 899              	.LVL28:
+ 427:Components/Device/Src/remote_control.c ****     break;
+ 428:Components/Device/Src/remote_control.c **** 
+ 429:Components/Device/Src/remote_control.c ****     case RELAX:
+ 430:Components/Device/Src/remote_control.c ****     break;
+ 431:Components/Device/Src/remote_control.c **** 
+ 432:Components/Device/Src/remote_control.c ****     default:break;
+ 433:Components/Device/Src/remote_control.c ****   }
+ 434:Components/Device/Src/remote_control.c ****   return disable;
+ 900              		.loc 1 434 3 is_stmt 1 view .LVU281
+ 435:Components/Device/Src/remote_control.c **** }
+ 901              		.loc 1 435 1 is_stmt 0 view .LVU282
+ 902 0022 10BD     		pop	{r4, pc}
+ 903              	.LVL29:
+ 904              	.L67:
+ 422:Components/Device/Src/remote_control.c ****     break;
+ 905              		.loc 1 422 15 view .LVU283
+ 906 0024 0120     		movs	r0, #1
+ 907 0026 FCE7     		b	.L66
+ 908              	.L68:
+ 413:Components/Device/Src/remote_control.c ****   {
+ 909              		.loc 1 413 3 view .LVU284
+ 910 0028 0020     		movs	r0, #0
+ 911 002a FAE7     		b	.L66
+ 912              	.L71:
+ 913              		.align	2
+ 914              	.L70:
+ 915 002c 00000000 		.word	.LANCHOR0
+ 916 0030 00000000 		.word	.LANCHOR1
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 27
+
+
+ 917              		.cfi_endproc
+ 918              	.LFE10:
+ 920              		.section	.text.Key_Z,"ax",%progbits
+ 921              		.align	1
+ 922              		.global	Key_Z
+ 923              		.syntax unified
+ 924              		.thumb
+ 925              		.thumb_func
+ 927              	Key_Z:
+ 928              	.LFB11:
+ 436:Components/Device/Src/remote_control.c **** 
+ 437:Components/Device/Src/remote_control.c **** bool Key_Z(void)
+ 438:Components/Device/Src/remote_control.c **** {
+ 929              		.loc 1 438 1 is_stmt 1 view -0
+ 930              		.cfi_startproc
+ 931              		@ args = 0, pretend = 0, frame = 0
+ 932              		@ frame_needed = 0, uses_anonymous_args = 0
+ 933 0000 10B5     		push	{r4, lr}
+ 934              	.LCFI9:
+ 935              		.cfi_def_cfa_offset 8
+ 936              		.cfi_offset 4, -8
+ 937              		.cfi_offset 14, -4
+ 439:Components/Device/Src/remote_control.c ****   bool momentum_init = false;
+ 938              		.loc 1 439 3 view .LVU286
+ 939              	.LVL30:
+ 440:Components/Device/Src/remote_control.c **** 
+ 441:Components/Device/Src/remote_control.c ****   /* update the key status */
+ 442:Components/Device/Src/remote_control.c ****   Key_Status_Update(&KeyBoard_Info.Z,KeyBoard_Z);
+ 940              		.loc 1 442 3 view .LVU287
+ 941              		.loc 1 442 38 is_stmt 0 view .LVU288
+ 942 0002 0A4B     		ldr	r3, .L77
+ 943 0004 597D     		ldrb	r1, [r3, #21]	@ zero_extendqisi2
+ 944              		.loc 1 442 3 view .LVU289
+ 945 0006 0A4C     		ldr	r4, .L77+4
+ 946 0008 C1F3C001 		ubfx	r1, r1, #3, #1
+ 947 000c 04F14E00 		add	r0, r4, #78
+ 948 0010 FFF7FEFF 		bl	Key_Status_Update
+ 949              	.LVL31:
+ 443:Components/Device/Src/remote_control.c **** 
+ 444:Components/Device/Src/remote_control.c ****   switch (KeyBoard_Info.Z.Status)
+ 950              		.loc 1 444 3 is_stmt 1 view .LVU290
+ 951              		.loc 1 444 26 is_stmt 0 view .LVU291
+ 952 0014 94F85030 		ldrb	r3, [r4, #80]	@ zero_extendqisi2
+ 953              		.loc 1 444 3 view .LVU292
+ 954 0018 012B     		cmp	r3, #1
+ 955 001a 03D0     		beq	.L74
+ 956 001c 022B     		cmp	r3, #2
+ 957 001e 03D1     		bne	.L75
+ 445:Components/Device/Src/remote_control.c ****   {
+ 446:Components/Device/Src/remote_control.c ****     case UP:
+ 447:Components/Device/Src/remote_control.c ****     break;
+ 448:Components/Device/Src/remote_control.c **** 
+ 449:Components/Device/Src/remote_control.c ****     case PRESS:
+ 450:Components/Device/Src/remote_control.c ****     break;
+ 451:Components/Device/Src/remote_control.c **** 
+ 452:Components/Device/Src/remote_control.c ****     case SHORT_DOWN:
+ 453:Components/Device/Src/remote_control.c ****       momentum_init = true;
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 28
+
+
+ 454:Components/Device/Src/remote_control.c ****     break;
+ 455:Components/Device/Src/remote_control.c **** 
+ 456:Components/Device/Src/remote_control.c ****     case DOWN:
+ 457:Components/Device/Src/remote_control.c ****       momentum_init = true;
+ 958              		.loc 1 457 21 view .LVU293
+ 959 0020 0120     		movs	r0, #1
+ 960              	.L73:
+ 961              	.LVL32:
+ 458:Components/Device/Src/remote_control.c ****     break;
+ 459:Components/Device/Src/remote_control.c **** 
+ 460:Components/Device/Src/remote_control.c ****     case RELAX:
+ 461:Components/Device/Src/remote_control.c ****     break;
+ 462:Components/Device/Src/remote_control.c **** 
+ 463:Components/Device/Src/remote_control.c ****     default:break;
+ 464:Components/Device/Src/remote_control.c ****   }
+ 465:Components/Device/Src/remote_control.c ****   return momentum_init;
+ 962              		.loc 1 465 3 is_stmt 1 view .LVU294
+ 466:Components/Device/Src/remote_control.c **** }
+ 963              		.loc 1 466 1 is_stmt 0 view .LVU295
+ 964 0022 10BD     		pop	{r4, pc}
+ 965              	.LVL33:
+ 966              	.L74:
+ 453:Components/Device/Src/remote_control.c ****     break;
+ 967              		.loc 1 453 21 view .LVU296
+ 968 0024 0120     		movs	r0, #1
+ 969 0026 FCE7     		b	.L73
+ 970              	.L75:
+ 444:Components/Device/Src/remote_control.c ****   {
+ 971              		.loc 1 444 3 view .LVU297
+ 972 0028 0020     		movs	r0, #0
+ 973 002a FAE7     		b	.L73
+ 974              	.L78:
+ 975              		.align	2
+ 976              	.L77:
+ 977 002c 00000000 		.word	.LANCHOR0
+ 978 0030 00000000 		.word	.LANCHOR1
+ 979              		.cfi_endproc
+ 980              	.LFE11:
+ 982              		.section	.text.Key_Shift,"ax",%progbits
+ 983              		.align	1
+ 984              		.global	Key_Shift
+ 985              		.syntax unified
+ 986              		.thumb
+ 987              		.thumb_func
+ 989              	Key_Shift:
+ 990              	.LFB12:
+ 467:Components/Device/Src/remote_control.c **** 
+ 468:Components/Device/Src/remote_control.c **** bool Key_Shift(void)
+ 469:Components/Device/Src/remote_control.c **** {
+ 991              		.loc 1 469 1 is_stmt 1 view -0
+ 992              		.cfi_startproc
+ 993              		@ args = 0, pretend = 0, frame = 0
+ 994              		@ frame_needed = 0, uses_anonymous_args = 0
+ 995 0000 10B5     		push	{r4, lr}
+ 996              	.LCFI10:
+ 997              		.cfi_def_cfa_offset 8
+ 998              		.cfi_offset 4, -8
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 29
+
+
+ 999              		.cfi_offset 14, -4
+ 470:Components/Device/Src/remote_control.c ****   bool res = false;
+ 1000              		.loc 1 470 3 view .LVU299
+ 1001              	.LVL34:
+ 471:Components/Device/Src/remote_control.c **** 
+ 472:Components/Device/Src/remote_control.c ****   /* update the key status */
+ 473:Components/Device/Src/remote_control.c ****   Key_Status_Update(&KeyBoard_Info.SHIFT,KeyBoard_SHIFT);
+ 1002              		.loc 1 473 3 view .LVU300
+ 1003              		.loc 1 473 42 is_stmt 0 view .LVU301
+ 1004 0002 0A4B     		ldr	r3, .L84
+ 1005 0004 197D     		ldrb	r1, [r3, #20]	@ zero_extendqisi2
+ 1006              		.loc 1 473 3 view .LVU302
+ 1007 0006 0A4C     		ldr	r4, .L84+4
+ 1008 0008 C1F30011 		ubfx	r1, r1, #4, #1
+ 1009 000c 04F12400 		add	r0, r4, #36
+ 1010 0010 FFF7FEFF 		bl	Key_Status_Update
+ 1011              	.LVL35:
+ 474:Components/Device/Src/remote_control.c **** 
+ 475:Components/Device/Src/remote_control.c ****   switch (KeyBoard_Info.SHIFT.Status)
+ 1012              		.loc 1 475 3 is_stmt 1 view .LVU303
+ 1013              		.loc 1 475 30 is_stmt 0 view .LVU304
+ 1014 0014 94F82630 		ldrb	r3, [r4, #38]	@ zero_extendqisi2
+ 1015              		.loc 1 475 3 view .LVU305
+ 1016 0018 012B     		cmp	r3, #1
+ 1017 001a 03D0     		beq	.L81
+ 1018 001c 022B     		cmp	r3, #2
+ 1019 001e 03D1     		bne	.L82
+ 476:Components/Device/Src/remote_control.c ****   {
+ 477:Components/Device/Src/remote_control.c ****     case UP:
+ 478:Components/Device/Src/remote_control.c ****     break;
+ 479:Components/Device/Src/remote_control.c **** 
+ 480:Components/Device/Src/remote_control.c ****     case PRESS:
+ 481:Components/Device/Src/remote_control.c ****     break;
+ 482:Components/Device/Src/remote_control.c **** 
+ 483:Components/Device/Src/remote_control.c ****     case SHORT_DOWN:
+ 484:Components/Device/Src/remote_control.c ****      res = true;
+ 485:Components/Device/Src/remote_control.c ****     break;
+ 486:Components/Device/Src/remote_control.c **** 
+ 487:Components/Device/Src/remote_control.c ****     case DOWN:
+ 488:Components/Device/Src/remote_control.c ****      res = true;
+ 1020              		.loc 1 488 10 view .LVU306
+ 1021 0020 0120     		movs	r0, #1
+ 1022              	.L80:
+ 1023              	.LVL36:
+ 489:Components/Device/Src/remote_control.c ****     break;
+ 490:Components/Device/Src/remote_control.c **** 
+ 491:Components/Device/Src/remote_control.c ****     case RELAX:
+ 492:Components/Device/Src/remote_control.c ****     break;
+ 493:Components/Device/Src/remote_control.c **** 
+ 494:Components/Device/Src/remote_control.c ****     default:break;
+ 495:Components/Device/Src/remote_control.c ****   }
+ 496:Components/Device/Src/remote_control.c ****   return res;
+ 1024              		.loc 1 496 3 is_stmt 1 view .LVU307
+ 497:Components/Device/Src/remote_control.c **** }
+ 1025              		.loc 1 497 1 is_stmt 0 view .LVU308
+ 1026 0022 10BD     		pop	{r4, pc}
+ 1027              	.LVL37:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 30
+
+
+ 1028              	.L81:
+ 484:Components/Device/Src/remote_control.c ****     break;
+ 1029              		.loc 1 484 10 view .LVU309
+ 1030 0024 0120     		movs	r0, #1
+ 1031 0026 FCE7     		b	.L80
+ 1032              	.L82:
+ 475:Components/Device/Src/remote_control.c ****   {
+ 1033              		.loc 1 475 3 view .LVU310
+ 1034 0028 0020     		movs	r0, #0
+ 1035 002a FAE7     		b	.L80
+ 1036              	.L85:
+ 1037              		.align	2
+ 1038              	.L84:
+ 1039 002c 00000000 		.word	.LANCHOR0
+ 1040 0030 00000000 		.word	.LANCHOR1
+ 1041              		.cfi_endproc
+ 1042              	.LFE12:
+ 1044              		.section	.text.Key_Ctrl,"ax",%progbits
+ 1045              		.align	1
+ 1046              		.global	Key_Ctrl
+ 1047              		.syntax unified
+ 1048              		.thumb
+ 1049              		.thumb_func
+ 1051              	Key_Ctrl:
+ 1052              	.LFB13:
+ 498:Components/Device/Src/remote_control.c **** 
+ 499:Components/Device/Src/remote_control.c **** bool Key_Ctrl(void)
+ 500:Components/Device/Src/remote_control.c **** {
+ 1053              		.loc 1 500 1 is_stmt 1 view -0
+ 1054              		.cfi_startproc
+ 1055              		@ args = 0, pretend = 0, frame = 0
+ 1056              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1057 0000 10B5     		push	{r4, lr}
+ 1058              	.LCFI11:
+ 1059              		.cfi_def_cfa_offset 8
+ 1060              		.cfi_offset 4, -8
+ 1061              		.cfi_offset 14, -4
+ 501:Components/Device/Src/remote_control.c ****   static bool Front_Side = false;
+ 1062              		.loc 1 501 3 view .LVU312
+ 502:Components/Device/Src/remote_control.c **** 
+ 503:Components/Device/Src/remote_control.c ****   /* update the key status */
+ 504:Components/Device/Src/remote_control.c ****   Key_Status_Update(&KeyBoard_Info.CTRL,KeyBoard_CTRL);
+ 1063              		.loc 1 504 3 view .LVU313
+ 1064              		.loc 1 504 41 is_stmt 0 view .LVU314
+ 1065 0002 0B4B     		ldr	r3, .L90
+ 1066 0004 197D     		ldrb	r1, [r3, #20]	@ zero_extendqisi2
+ 1067              		.loc 1 504 3 view .LVU315
+ 1068 0006 0B4C     		ldr	r4, .L90+4
+ 1069 0008 C1F34011 		ubfx	r1, r1, #5, #1
+ 1070 000c 04F12A00 		add	r0, r4, #42
+ 1071 0010 FFF7FEFF 		bl	Key_Status_Update
+ 1072              	.LVL38:
+ 505:Components/Device/Src/remote_control.c **** 
+ 506:Components/Device/Src/remote_control.c ****   switch (KeyBoard_Info.CTRL.Status)
+ 1073              		.loc 1 506 3 is_stmt 1 view .LVU316
+ 1074              		.loc 1 506 29 is_stmt 0 view .LVU317
+ 1075 0014 94F82C30 		ldrb	r3, [r4, #44]	@ zero_extendqisi2
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 31
+
+
+ 1076              		.loc 1 506 3 view .LVU318
+ 1077 0018 032B     		cmp	r3, #3
+ 1078 001a 02D0     		beq	.L89
+ 1079              	.L87:
+ 507:Components/Device/Src/remote_control.c ****   {
+ 508:Components/Device/Src/remote_control.c ****     case UP:
+ 509:Components/Device/Src/remote_control.c ****     break;
+ 510:Components/Device/Src/remote_control.c **** 
+ 511:Components/Device/Src/remote_control.c ****     case PRESS:
+ 512:Components/Device/Src/remote_control.c ****       Front_Side = !Front_Side;
+ 513:Components/Device/Src/remote_control.c ****     break;
+ 514:Components/Device/Src/remote_control.c **** 
+ 515:Components/Device/Src/remote_control.c ****     case SHORT_DOWN:
+ 516:Components/Device/Src/remote_control.c ****     break;
+ 517:Components/Device/Src/remote_control.c **** 
+ 518:Components/Device/Src/remote_control.c ****     case DOWN:
+ 519:Components/Device/Src/remote_control.c ****     break;
+ 520:Components/Device/Src/remote_control.c **** 
+ 521:Components/Device/Src/remote_control.c ****     case RELAX:
+ 522:Components/Device/Src/remote_control.c ****     break;
+ 523:Components/Device/Src/remote_control.c **** 
+ 524:Components/Device/Src/remote_control.c ****     default:break;
+ 525:Components/Device/Src/remote_control.c ****   }
+ 526:Components/Device/Src/remote_control.c ****   return Front_Side;
+ 1080              		.loc 1 526 3 is_stmt 1 view .LVU319
+ 527:Components/Device/Src/remote_control.c **** }
+ 1081              		.loc 1 527 1 is_stmt 0 view .LVU320
+ 1082 001c 064B     		ldr	r3, .L90+8
+ 1083 001e 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+ 1084 0020 10BD     		pop	{r4, pc}
+ 1085              	.L89:
+ 512:Components/Device/Src/remote_control.c ****     break;
+ 1086              		.loc 1 512 7 is_stmt 1 view .LVU321
+ 1087 0022 054A     		ldr	r2, .L90+8
+ 1088 0024 1378     		ldrb	r3, [r2]	@ zero_extendqisi2
+ 1089 0026 83F00103 		eor	r3, r3, #1
+ 512:Components/Device/Src/remote_control.c ****     break;
+ 1090              		.loc 1 512 18 is_stmt 0 view .LVU322
+ 1091 002a 1370     		strb	r3, [r2]
+ 513:Components/Device/Src/remote_control.c **** 
+ 1092              		.loc 1 513 5 is_stmt 1 view .LVU323
+ 1093 002c F6E7     		b	.L87
+ 1094              	.L91:
+ 1095 002e 00BF     		.align	2
+ 1096              	.L90:
+ 1097 0030 00000000 		.word	.LANCHOR0
+ 1098 0034 00000000 		.word	.LANCHOR1
+ 1099 0038 00000000 		.word	.LANCHOR4
+ 1100              		.cfi_endproc
+ 1101              	.LFE13:
+ 1103              		.global	KeyBoard_Info
+ 1104              		.global	SBUS_MultiRx_Buf
+ 1105              		.global	remote_ctrl
+ 1106              		.section	.bss.Front_Side.0,"aw",%nobits
+ 1107              		.set	.LANCHOR4,. + 0
+ 1110              	Front_Side.0:
+ 1111 0000 00       		.space	1
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 32
+
+
+ 1112              		.section	.bss.KeyBoard_Info,"aw",%nobits
+ 1113              		.align	2
+ 1114              		.set	.LANCHOR1,. + 0
+ 1117              	KeyBoard_Info:
+ 1118 0000 00000000 		.space	108
+ 1118      00000000 
+ 1118      00000000 
+ 1118      00000000 
+ 1118      00000000 
+ 1119              		.section	.bss.SBUS_MultiRx_Buf,"aw",%nobits
+ 1120              		.align	2
+ 1123              	SBUS_MultiRx_Buf:
+ 1124 0000 00000000 		.space	72
+ 1124      00000000 
+ 1124      00000000 
+ 1124      00000000 
+ 1124      00000000 
+ 1125              		.section	.bss.dirction.2,"aw",%nobits
+ 1126              		.set	.LANCHOR2,. + 0
+ 1129              	dirction.2:
+ 1130 0000 00       		.space	1
+ 1131              		.section	.bss.slip.1,"aw",%nobits
+ 1132              		.set	.LANCHOR3,. + 0
+ 1135              	slip.1:
+ 1136 0000 00       		.space	1
+ 1137              		.section	.data.remote_ctrl,"aw"
+ 1138              		.align	2
+ 1139              		.set	.LANCHOR0,. + 0
+ 1142              	remote_ctrl:
+ 1143 0000 00000000 		.space	22
+ 1143      00000000 
+ 1143      00000000 
+ 1143      00000000 
+ 1143      00000000 
+ 1144 0016 01       		.byte	1
+ 1145 0017 FA       		.byte	-6
+ 1146              		.text
+ 1147              	.Letext0:
+ 1148              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 1149              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 1150              		.file 4 "Components/Device/Inc/remote_control.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s 			page 33
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 remote_control.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:20     .text.Key_Status_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:25     .text.Key_Status_Update:00000000 Key_Status_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:166    .text.SBUS_TO_RC:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:172    .text.SBUS_TO_RC:00000000 SBUS_TO_RC
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:361    .text.Remote_Info_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:367    .text.Remote_Info_Update:00000000 Remote_Info_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:441    .text.Remote_Message_Moniter:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:447    .text.Remote_Message_Moniter:00000000 Remote_Message_Moniter
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:493    .text.Key_W:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:499    .text.Key_W:00000000 Key_W
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:549    .text.Key_W:0000002c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:555    .text.Key_A:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:561    .text.Key_A:00000000 Key_A
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:611    .text.Key_A:0000002c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:617    .text.Key_D:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:623    .text.Key_D:00000000 Key_D
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:673    .text.Key_D:0000002c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:679    .text.Key_S:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:685    .text.Key_S:00000000 Key_S
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:735    .text.Key_S:0000002c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:741    .text.Key_Q:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:747    .text.Key_Q:00000000 Key_Q
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:793    .text.Key_Q:00000030 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:800    .text.Key_F:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:806    .text.Key_F:00000000 Key_F
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:852    .text.Key_F:00000030 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:859    .text.Key_C:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:865    .text.Key_C:00000000 Key_C
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:915    .text.Key_C:0000002c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:921    .text.Key_Z:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:927    .text.Key_Z:00000000 Key_Z
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:977    .text.Key_Z:0000002c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:983    .text.Key_Shift:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:989    .text.Key_Shift:00000000 Key_Shift
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1039   .text.Key_Shift:0000002c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1045   .text.Key_Ctrl:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1051   .text.Key_Ctrl:00000000 Key_Ctrl
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1097   .text.Key_Ctrl:00000030 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1117   .bss.KeyBoard_Info:00000000 KeyBoard_Info
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1123   .bss.SBUS_MultiRx_Buf:00000000 SBUS_MultiRx_Buf
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1142   .data.remote_ctrl:00000000 remote_ctrl
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1110   .bss.Front_Side.0:00000000 Front_Side.0
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1111   .bss.Front_Side.0:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1113   .bss.KeyBoard_Info:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1120   .bss.SBUS_MultiRx_Buf:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1129   .bss.dirction.2:00000000 dirction.2
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1130   .bss.dirction.2:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1135   .bss.slip.1:00000000 slip.1
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1136   .bss.slip.1:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccDxXTvS.s:1138   .data.remote_ctrl:00000000 $d
+
+NO UNDEFINED SYMBOLS

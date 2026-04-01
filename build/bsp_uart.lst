@@ -1,0 +1,1040 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"bsp_uart.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.USART_RxDMA_MultiBufferStart,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	USART_RxDMA_MultiBufferStart:
+  26              	.LVL0:
+  27              	.LFB134:
+  28              		.file 1 "Bsp/Src/bsp_uart.c"
+   1:Bsp/Src/bsp_uart.c **** /* USER CODE BEGIN Header */
+   2:Bsp/Src/bsp_uart.c **** /**
+   3:Bsp/Src/bsp_uart.c ****  ******************************************************************************
+   4:Bsp/Src/bsp_uart.c ****  * @file           : bsp_uart.c
+   5:Bsp/Src/bsp_uart.c ****  * @brief          : bsp uart functions
+   6:Bsp/Src/bsp_uart.c ****  * @author         : Yan Yuanbin
+   7:Bsp/Src/bsp_uart.c ****  * @date           : 2023/04/27
+   8:Bsp/Src/bsp_uart.c ****  * @version        : v1.0
+   9:Bsp/Src/bsp_uart.c ****  ******************************************************************************
+  10:Bsp/Src/bsp_uart.c ****  * @attention      : none
+  11:Bsp/Src/bsp_uart.c ****  ******************************************************************************
+  12:Bsp/Src/bsp_uart.c ****  */
+  13:Bsp/Src/bsp_uart.c **** /* USER CODE END Header */
+  14:Bsp/Src/bsp_uart.c **** 
+  15:Bsp/Src/bsp_uart.c **** /* Includes ------------------------------------------------------------------*/
+  16:Bsp/Src/bsp_uart.c **** #include "bsp_uart.h"
+  17:Bsp/Src/bsp_uart.c **** #include "usart.h"
+  18:Bsp/Src/bsp_uart.c **** #include "remote_control.h"
+  19:Bsp/Src/bsp_uart.c **** #include "referee_system.h"
+  20:Bsp/Src/bsp_uart.c **** /* Private variables ---------------------------------------------------------*/
+  21:Bsp/Src/bsp_uart.c **** 
+  22:Bsp/Src/bsp_uart.c **** /* Private function prototypes -----------------------------------------------*/
+  23:Bsp/Src/bsp_uart.c **** /**
+  24:Bsp/Src/bsp_uart.c ****  * @brief  Starts the multi_buffer DMA Transfer with interrupt enabled.
+  25:Bsp/Src/bsp_uart.c ****  */
+  26:Bsp/Src/bsp_uart.c **** static void USART_RxDMA_MultiBufferStart(UART_HandleTypeDef *, uint32_t *, uint32_t *, uint32_t *, 
+  27:Bsp/Src/bsp_uart.c **** 
+  28:Bsp/Src/bsp_uart.c **** /**
+  29:Bsp/Src/bsp_uart.c ****  * @brief  Configures the USART.
+  30:Bsp/Src/bsp_uart.c ****  * @param  None
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 2
+
+
+  31:Bsp/Src/bsp_uart.c ****  * @retval None
+  32:Bsp/Src/bsp_uart.c ****  */
+  33:Bsp/Src/bsp_uart.c **** void BSP_USART_Init(void)
+  34:Bsp/Src/bsp_uart.c **** {
+  35:Bsp/Src/bsp_uart.c ****     /* Starts the remote control multi_buffer DMA Transfer with interrupt enabled. */
+  36:Bsp/Src/bsp_uart.c ****     USART_RxDMA_MultiBufferStart(&huart3, (uint32_t *)&(huart3.Instance->DR), (uint32_t *)SBUS_Mult
+  37:Bsp/Src/bsp_uart.c **** 
+  38:Bsp/Src/bsp_uart.c ****     /* Starts the Referee multi_buffer DMA Transfer with interrupt enabled. */
+  39:Bsp/Src/bsp_uart.c ****     USART_RxDMA_MultiBufferStart(&huart6, (uint32_t *)&(huart6.Instance->DR), (uint32_t *)Referee_S
+  40:Bsp/Src/bsp_uart.c **** }
+  41:Bsp/Src/bsp_uart.c **** //------------------------------------------------------------------------------
+  42:Bsp/Src/bsp_uart.c **** 
+  43:Bsp/Src/bsp_uart.c **** /**
+  44:Bsp/Src/bsp_uart.c ****  * @brief  Starts the multi_buffer DMA Transfer with interrupt enabled.
+  45:Bsp/Src/bsp_uart.c ****  * @param  huart       pointer to a UART_HandleTypeDef structure that contains
+  46:Bsp/Src/bsp_uart.c ****  *                     the configuration information for the specified USART Stream.
+  47:Bsp/Src/bsp_uart.c ****  * @param  SrcAddress pointer to The source memory Buffer address
+  48:Bsp/Src/bsp_uart.c ****  * @param  DstAddress pointer to The destination memory Buffer address
+  49:Bsp/Src/bsp_uart.c ****  * @param  SecondMemAddress pointer to The second memory Buffer address in case of multi buffer Tra
+  50:Bsp/Src/bsp_uart.c ****  * @param  DataLength The length of data to be transferred from source to destination
+  51:Bsp/Src/bsp_uart.c ****  * @retval none
+  52:Bsp/Src/bsp_uart.c ****  */
+  53:Bsp/Src/bsp_uart.c **** static void USART_RxDMA_MultiBufferStart(UART_HandleTypeDef *huart, uint32_t *SrcAddress, uint32_t 
+  54:Bsp/Src/bsp_uart.c **** {
+  29              		.loc 1 54 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 4, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		@ link register save eliminated.
+  34              		.loc 1 54 1 is_stmt 0 view .LVU1
+  35 0000 70B4     		push	{r4, r5, r6}
+  36              	.LCFI0:
+  37              		.cfi_def_cfa_offset 12
+  38              		.cfi_offset 4, -12
+  39              		.cfi_offset 5, -8
+  40              		.cfi_offset 6, -4
+  41 0002 039E     		ldr	r6, [sp, #12]
+  55:Bsp/Src/bsp_uart.c ****     /* configuare the huart Reception Type TOIDLE */
+  56:Bsp/Src/bsp_uart.c ****     huart->ReceptionType = HAL_UART_RECEPTION_TOIDLE;
+  42              		.loc 1 56 5 is_stmt 1 view .LVU2
+  43              		.loc 1 56 26 is_stmt 0 view .LVU3
+  44 0004 0124     		movs	r4, #1
+  45 0006 0463     		str	r4, [r0, #48]
+  57:Bsp/Src/bsp_uart.c **** 
+  58:Bsp/Src/bsp_uart.c ****     /* configuare the huart Receicve Size */
+  59:Bsp/Src/bsp_uart.c ****     huart->RxXferSize = DataLength;
+  46              		.loc 1 59 5 is_stmt 1 view .LVU4
+  47              		.loc 1 59 23 is_stmt 0 view .LVU5
+  48 0008 8685     		strh	r6, [r0, #44]	@ movhi
+  60:Bsp/Src/bsp_uart.c **** 
+  61:Bsp/Src/bsp_uart.c ****     /* Enable the DMA transfer for the receiver request */
+  62:Bsp/Src/bsp_uart.c ****     SET_BIT(huart->Instance->CR3, USART_CR3_DMAR);
+  49              		.loc 1 62 5 is_stmt 1 view .LVU6
+  50 000a 0568     		ldr	r5, [r0]
+  51 000c 6C69     		ldr	r4, [r5, #20]
+  52 000e 44F04004 		orr	r4, r4, #64
+  53 0012 6C61     		str	r4, [r5, #20]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 3
+
+
+  63:Bsp/Src/bsp_uart.c **** 
+  64:Bsp/Src/bsp_uart.c ****     /* Enalbe IDLE interrupt */
+  65:Bsp/Src/bsp_uart.c ****     __HAL_UART_ENABLE_IT(huart, UART_IT_IDLE);
+  54              		.loc 1 65 5 view .LVU7
+  55 0014 0568     		ldr	r5, [r0]
+  56 0016 EC68     		ldr	r4, [r5, #12]
+  57 0018 44F01004 		orr	r4, r4, #16
+  58 001c EC60     		str	r4, [r5, #12]
+  59              	.L2:
+  66:Bsp/Src/bsp_uart.c **** 
+  67:Bsp/Src/bsp_uart.c ****     /* Disable DMA */
+  68:Bsp/Src/bsp_uart.c ****     do
+  60              		.loc 1 68 5 discriminator 1 view .LVU8
+  69:Bsp/Src/bsp_uart.c ****     {
+  70:Bsp/Src/bsp_uart.c ****         __HAL_DMA_DISABLE(huart->hdmarx);
+  61              		.loc 1 70 9 discriminator 1 view .LVU9
+  62 001e 846B     		ldr	r4, [r0, #56]
+  63 0020 2568     		ldr	r5, [r4]
+  64 0022 2C68     		ldr	r4, [r5]
+  65 0024 24F00104 		bic	r4, r4, #1
+  66 0028 2C60     		str	r4, [r5]
+  71:Bsp/Src/bsp_uart.c ****     } while (huart->hdmarx->Instance->CR & DMA_SxCR_EN);
+  67              		.loc 1 71 13 discriminator 1 view .LVU10
+  68              		.loc 1 71 19 is_stmt 0 discriminator 1 view .LVU11
+  69 002a 846B     		ldr	r4, [r0, #56]
+  70              		.loc 1 71 27 discriminator 1 view .LVU12
+  71 002c 2468     		ldr	r4, [r4]
+  72              		.loc 1 71 37 discriminator 1 view .LVU13
+  73 002e 2568     		ldr	r5, [r4]
+  74              		.loc 1 71 5 discriminator 1 view .LVU14
+  75 0030 15F0010F 		tst	r5, #1
+  76 0034 F3D1     		bne	.L2
+  72:Bsp/Src/bsp_uart.c **** 
+  73:Bsp/Src/bsp_uart.c ****     /* Configure the source memory Buffer address  */
+  74:Bsp/Src/bsp_uart.c ****     huart->hdmarx->Instance->PAR = (uint32_t)SrcAddress;
+  77              		.loc 1 74 5 is_stmt 1 view .LVU15
+  78              		.loc 1 74 34 is_stmt 0 view .LVU16
+  79 0036 A160     		str	r1, [r4, #8]
+  75:Bsp/Src/bsp_uart.c **** 
+  76:Bsp/Src/bsp_uart.c ****     /* Configure the destination memory Buffer address */
+  77:Bsp/Src/bsp_uart.c ****     huart->hdmarx->Instance->M0AR = (uint32_t)DstAddress;
+  80              		.loc 1 77 5 is_stmt 1 view .LVU17
+  81              		.loc 1 77 10 is_stmt 0 view .LVU18
+  82 0038 816B     		ldr	r1, [r0, #56]
+  83              	.LVL1:
+  84              		.loc 1 77 18 view .LVU19
+  85 003a 0968     		ldr	r1, [r1]
+  86              		.loc 1 77 35 view .LVU20
+  87 003c CA60     		str	r2, [r1, #12]
+  88              	.LVL2:
+  78:Bsp/Src/bsp_uart.c **** 
+  79:Bsp/Src/bsp_uart.c ****     /* Configure DMA Stream destination address */
+  80:Bsp/Src/bsp_uart.c ****     huart->hdmarx->Instance->M1AR = (uint32_t)SecondMemAddress;
+  89              		.loc 1 80 5 is_stmt 1 view .LVU21
+  90              		.loc 1 80 10 is_stmt 0 view .LVU22
+  91 003e 826B     		ldr	r2, [r0, #56]
+  92              	.LVL3:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 4
+
+
+  93              		.loc 1 80 18 view .LVU23
+  94 0040 1268     		ldr	r2, [r2]
+  95              		.loc 1 80 35 view .LVU24
+  96 0042 1361     		str	r3, [r2, #16]
+  97              	.LVL4:
+  81:Bsp/Src/bsp_uart.c **** 
+  82:Bsp/Src/bsp_uart.c ****     /* Configure the length of data to be transferred from source to destination */
+  83:Bsp/Src/bsp_uart.c ****     huart->hdmarx->Instance->NDTR = DataLength;
+  98              		.loc 1 83 5 is_stmt 1 view .LVU25
+  99              		.loc 1 83 10 is_stmt 0 view .LVU26
+ 100 0044 836B     		ldr	r3, [r0, #56]
+ 101              	.LVL5:
+ 102              		.loc 1 83 18 view .LVU27
+ 103 0046 1B68     		ldr	r3, [r3]
+ 104              		.loc 1 83 35 view .LVU28
+ 105 0048 5E60     		str	r6, [r3, #4]
+ 106              	.LVL6:
+  84:Bsp/Src/bsp_uart.c **** 
+  85:Bsp/Src/bsp_uart.c ****     /* Enable double memory buffer */
+  86:Bsp/Src/bsp_uart.c ****     SET_BIT(huart->hdmarx->Instance->CR, DMA_SxCR_DBM);
+ 107              		.loc 1 86 5 is_stmt 1 view .LVU29
+ 108 004a 836B     		ldr	r3, [r0, #56]
+ 109 004c 1A68     		ldr	r2, [r3]
+ 110 004e 1368     		ldr	r3, [r2]
+ 111 0050 43F48023 		orr	r3, r3, #262144
+ 112 0054 1360     		str	r3, [r2]
+  87:Bsp/Src/bsp_uart.c **** 
+  88:Bsp/Src/bsp_uart.c ****     /* Enable DMA */
+  89:Bsp/Src/bsp_uart.c ****     __HAL_DMA_ENABLE(huart->hdmarx);
+ 113              		.loc 1 89 5 view .LVU30
+ 114 0056 836B     		ldr	r3, [r0, #56]
+ 115 0058 1A68     		ldr	r2, [r3]
+ 116 005a 1368     		ldr	r3, [r2]
+ 117 005c 43F00103 		orr	r3, r3, #1
+ 118 0060 1360     		str	r3, [r2]
+  90:Bsp/Src/bsp_uart.c **** }
+ 119              		.loc 1 90 1 is_stmt 0 view .LVU31
+ 120 0062 70BC     		pop	{r4, r5, r6}
+ 121              	.LCFI1:
+ 122              		.cfi_restore 6
+ 123              		.cfi_restore 5
+ 124              		.cfi_restore 4
+ 125              		.cfi_def_cfa_offset 0
+ 126              	.LVL7:
+ 127              		.loc 1 90 1 view .LVU32
+ 128 0064 7047     		bx	lr
+ 129              		.cfi_endproc
+ 130              	.LFE134:
+ 132              		.section	.text.USER_USART6_RxHandler,"ax",%progbits
+ 133              		.align	1
+ 134              		.syntax unified
+ 135              		.thumb
+ 136              		.thumb_func
+ 138              	USER_USART6_RxHandler:
+ 139              	.LVL8:
+ 140              	.LFB136:
+  91:Bsp/Src/bsp_uart.c **** //------------------------------------------------------------------------------
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 5
+
+
+  92:Bsp/Src/bsp_uart.c **** 
+  93:Bsp/Src/bsp_uart.c **** /**
+  94:Bsp/Src/bsp_uart.c ****  * @brief  USER USART3 Reception Event Callback.
+  95:Bsp/Src/bsp_uart.c ****  * @param  huart UART handle
+  96:Bsp/Src/bsp_uart.c ****  * @param  Size  Number of data available in application reception buffer (indicates a position in
+  97:Bsp/Src/bsp_uart.c ****  *               reception buffer until which, data are available)
+  98:Bsp/Src/bsp_uart.c ****  * @retval None
+  99:Bsp/Src/bsp_uart.c ****  */
+ 100:Bsp/Src/bsp_uart.c **** static void USER_USART3_RxHandler(UART_HandleTypeDef *huart, uint16_t Size)
+ 101:Bsp/Src/bsp_uart.c **** {
+ 102:Bsp/Src/bsp_uart.c ****     /* Current memory buffer used is Memory 0 */
+ 103:Bsp/Src/bsp_uart.c ****     if (((((DMA_Stream_TypeDef *)huart->hdmarx->Instance)->CR) & DMA_SxCR_CT) == RESET)
+ 104:Bsp/Src/bsp_uart.c ****     {
+ 105:Bsp/Src/bsp_uart.c ****         // Disable DMA
+ 106:Bsp/Src/bsp_uart.c ****         __HAL_DMA_DISABLE(huart->hdmarx);
+ 107:Bsp/Src/bsp_uart.c **** 
+ 108:Bsp/Src/bsp_uart.c ****         huart->hdmarx->Instance->CR |= DMA_SxCR_CT;
+ 109:Bsp/Src/bsp_uart.c ****         /* reset the receive count */
+ 110:Bsp/Src/bsp_uart.c ****         __HAL_DMA_SET_COUNTER(huart->hdmarx, SBUS_RX_BUF_NUM);
+ 111:Bsp/Src/bsp_uart.c **** 
+ 112:Bsp/Src/bsp_uart.c ****         if (Size == RC_FRAME_LENGTH)
+ 113:Bsp/Src/bsp_uart.c ****         {
+ 114:Bsp/Src/bsp_uart.c ****             SBUS_TO_RC(SBUS_MultiRx_Buf[0], &remote_ctrl);
+ 115:Bsp/Src/bsp_uart.c ****         }
+ 116:Bsp/Src/bsp_uart.c ****     }
+ 117:Bsp/Src/bsp_uart.c ****     /* Current memory buffer used is Memory 1 */
+ 118:Bsp/Src/bsp_uart.c ****     else
+ 119:Bsp/Src/bsp_uart.c ****     {
+ 120:Bsp/Src/bsp_uart.c ****         // Disable DMA
+ 121:Bsp/Src/bsp_uart.c ****         __HAL_DMA_DISABLE(huart->hdmarx);
+ 122:Bsp/Src/bsp_uart.c **** 
+ 123:Bsp/Src/bsp_uart.c ****         huart->hdmarx->Instance->CR &= ~(DMA_SxCR_CT);
+ 124:Bsp/Src/bsp_uart.c **** 
+ 125:Bsp/Src/bsp_uart.c ****         /* reset the receive count */
+ 126:Bsp/Src/bsp_uart.c ****         __HAL_DMA_SET_COUNTER(huart->hdmarx, SBUS_RX_BUF_NUM);
+ 127:Bsp/Src/bsp_uart.c **** 
+ 128:Bsp/Src/bsp_uart.c ****         if (Size == RC_FRAME_LENGTH)
+ 129:Bsp/Src/bsp_uart.c ****         {
+ 130:Bsp/Src/bsp_uart.c ****             SBUS_TO_RC(SBUS_MultiRx_Buf[1], &remote_ctrl);
+ 131:Bsp/Src/bsp_uart.c ****         }
+ 132:Bsp/Src/bsp_uart.c ****     }
+ 133:Bsp/Src/bsp_uart.c **** }
+ 134:Bsp/Src/bsp_uart.c **** ////------------------------------------------------------------------------------
+ 135:Bsp/Src/bsp_uart.c **** 
+ 136:Bsp/Src/bsp_uart.c **** /**
+ 137:Bsp/Src/bsp_uart.c ****  * @brief  USER USART1 Reception Event Callback.
+ 138:Bsp/Src/bsp_uart.c ****  * @param  huart UART handle
+ 139:Bsp/Src/bsp_uart.c ****  * @param  Size  Number of data available in application reception buffer (indicates a position in
+ 140:Bsp/Src/bsp_uart.c ****  *               reception buffer until which, data are available)
+ 141:Bsp/Src/bsp_uart.c ****  * @retval None
+ 142:Bsp/Src/bsp_uart.c ****  */
+ 143:Bsp/Src/bsp_uart.c **** static void USER_USART6_RxHandler(UART_HandleTypeDef *huart, uint16_t Size)
+ 144:Bsp/Src/bsp_uart.c **** {
+ 141              		.loc 1 144 1 is_stmt 1 view -0
+ 142              		.cfi_startproc
+ 143              		@ args = 0, pretend = 0, frame = 0
+ 144              		@ frame_needed = 0, uses_anonymous_args = 0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 6
+
+
+ 145              		.loc 1 144 1 is_stmt 0 view .LVU34
+ 146 0000 38B5     		push	{r3, r4, r5, lr}
+ 147              	.LCFI2:
+ 148              		.cfi_def_cfa_offset 16
+ 149              		.cfi_offset 3, -16
+ 150              		.cfi_offset 4, -12
+ 151              		.cfi_offset 5, -8
+ 152              		.cfi_offset 14, -4
+ 153 0002 0446     		mov	r4, r0
+ 145:Bsp/Src/bsp_uart.c ****     /* Current memory buffer used is Memory 0 */
+ 146:Bsp/Src/bsp_uart.c ****     if (((((DMA_Stream_TypeDef *)huart->hdmarx->Instance)->CR) & DMA_SxCR_CT) == RESET)
+ 154              		.loc 1 146 5 is_stmt 1 view .LVU35
+ 155              		.loc 1 146 39 is_stmt 0 view .LVU36
+ 156 0004 836B     		ldr	r3, [r0, #56]
+ 157              		.loc 1 146 47 view .LVU37
+ 158 0006 1B68     		ldr	r3, [r3]
+ 159              		.loc 1 146 58 view .LVU38
+ 160 0008 1A68     		ldr	r2, [r3]
+ 161              		.loc 1 146 8 view .LVU39
+ 162 000a 12F4002F 		tst	r2, #524288
+ 163 000e 1AD1     		bne	.L5
+ 147:Bsp/Src/bsp_uart.c ****     {
+ 148:Bsp/Src/bsp_uart.c ****         // Disable DMA
+ 149:Bsp/Src/bsp_uart.c ****         __HAL_DMA_DISABLE(huart->hdmarx);
+ 164              		.loc 1 149 9 is_stmt 1 view .LVU40
+ 165 0010 1A68     		ldr	r2, [r3]
+ 166 0012 22F00102 		bic	r2, r2, #1
+ 167 0016 1A60     		str	r2, [r3]
+ 150:Bsp/Src/bsp_uart.c **** 
+ 151:Bsp/Src/bsp_uart.c ****         huart->hdmarx->Instance->CR |= DMA_SxCR_CT;
+ 168              		.loc 1 151 9 view .LVU41
+ 169              		.loc 1 151 14 is_stmt 0 view .LVU42
+ 170 0018 836B     		ldr	r3, [r0, #56]
+ 171              		.loc 1 151 22 view .LVU43
+ 172 001a 1A68     		ldr	r2, [r3]
+ 173              		.loc 1 151 37 view .LVU44
+ 174 001c 1368     		ldr	r3, [r2]
+ 175 001e 43F40023 		orr	r3, r3, #524288
+ 176 0022 1360     		str	r3, [r2]
+ 152:Bsp/Src/bsp_uart.c **** 
+ 153:Bsp/Src/bsp_uart.c ****         if (Size >= 10)
+ 177              		.loc 1 153 9 is_stmt 1 view .LVU45
+ 178              		.loc 1 153 12 is_stmt 0 view .LVU46
+ 179 0024 0929     		cmp	r1, #9
+ 180 0026 00D8     		bhi	.L8
+ 181              	.LVL9:
+ 182              	.L4:
+ 154:Bsp/Src/bsp_uart.c ****         {
+ 155:Bsp/Src/bsp_uart.c ****             Referee_System_Frame_Update(Referee_System_Info_MultiRx_Buf[0]);
+ 156:Bsp/Src/bsp_uart.c ****             memset(Referee_System_Info_MultiRx_Buf[0], 0, REFEREE_RXFRAME_LENGTH);
+ 157:Bsp/Src/bsp_uart.c ****             /* reset the receive count */
+ 158:Bsp/Src/bsp_uart.c ****             __HAL_DMA_SET_COUNTER(huart->hdmarx, REFEREE_RXFRAME_LENGTH * 2);
+ 159:Bsp/Src/bsp_uart.c ****         }
+ 160:Bsp/Src/bsp_uart.c ****     }
+ 161:Bsp/Src/bsp_uart.c ****     /* Current memory buffer used is Memory 1 */
+ 162:Bsp/Src/bsp_uart.c ****     else
+ 163:Bsp/Src/bsp_uart.c ****     {
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 7
+
+
+ 164:Bsp/Src/bsp_uart.c ****         // Disable DMA
+ 165:Bsp/Src/bsp_uart.c ****         __HAL_DMA_DISABLE(huart->hdmarx);
+ 166:Bsp/Src/bsp_uart.c **** 
+ 167:Bsp/Src/bsp_uart.c ****         huart->hdmarx->Instance->CR &= ~(DMA_SxCR_CT);
+ 168:Bsp/Src/bsp_uart.c **** 
+ 169:Bsp/Src/bsp_uart.c ****         if (Size >= 10)
+ 170:Bsp/Src/bsp_uart.c ****         {
+ 171:Bsp/Src/bsp_uart.c ****             Referee_System_Frame_Update(Referee_System_Info_MultiRx_Buf[1]);
+ 172:Bsp/Src/bsp_uart.c ****             memset(Referee_System_Info_MultiRx_Buf[1], 0, REFEREE_RXFRAME_LENGTH);
+ 173:Bsp/Src/bsp_uart.c ****             /* reset the receive count */
+ 174:Bsp/Src/bsp_uart.c ****             __HAL_DMA_SET_COUNTER(huart->hdmarx, REFEREE_RXFRAME_LENGTH * 2);
+ 175:Bsp/Src/bsp_uart.c ****         }
+ 176:Bsp/Src/bsp_uart.c ****     }
+ 177:Bsp/Src/bsp_uart.c **** }
+ 183              		.loc 1 177 1 view .LVU47
+ 184 0028 38BD     		pop	{r3, r4, r5, pc}
+ 185              	.LVL10:
+ 186              	.L8:
+ 155:Bsp/Src/bsp_uart.c ****             memset(Referee_System_Info_MultiRx_Buf[0], 0, REFEREE_RXFRAME_LENGTH);
+ 187              		.loc 1 155 13 is_stmt 1 view .LVU48
+ 188 002a 144D     		ldr	r5, .L9
+ 189 002c 2846     		mov	r0, r5
+ 190              	.LVL11:
+ 155:Bsp/Src/bsp_uart.c ****             memset(Referee_System_Info_MultiRx_Buf[0], 0, REFEREE_RXFRAME_LENGTH);
+ 191              		.loc 1 155 13 is_stmt 0 view .LVU49
+ 192 002e FFF7FEFF 		bl	Referee_System_Frame_Update
+ 193              	.LVL12:
+ 156:Bsp/Src/bsp_uart.c ****             /* reset the receive count */
+ 194              		.loc 1 156 13 is_stmt 1 view .LVU50
+ 195 0032 6422     		movs	r2, #100
+ 196 0034 0021     		movs	r1, #0
+ 197 0036 2846     		mov	r0, r5
+ 198 0038 FFF7FEFF 		bl	memset
+ 199              	.LVL13:
+ 158:Bsp/Src/bsp_uart.c ****         }
+ 200              		.loc 1 158 13 view .LVU51
+ 201 003c A36B     		ldr	r3, [r4, #56]
+ 202 003e 1B68     		ldr	r3, [r3]
+ 203 0040 C822     		movs	r2, #200
+ 204 0042 5A60     		str	r2, [r3, #4]
+ 205 0044 F0E7     		b	.L4
+ 206              	.LVL14:
+ 207              	.L5:
+ 165:Bsp/Src/bsp_uart.c **** 
+ 208              		.loc 1 165 9 view .LVU52
+ 209 0046 1A68     		ldr	r2, [r3]
+ 210 0048 22F00102 		bic	r2, r2, #1
+ 211 004c 1A60     		str	r2, [r3]
+ 167:Bsp/Src/bsp_uart.c **** 
+ 212              		.loc 1 167 9 view .LVU53
+ 167:Bsp/Src/bsp_uart.c **** 
+ 213              		.loc 1 167 14 is_stmt 0 view .LVU54
+ 214 004e 836B     		ldr	r3, [r0, #56]
+ 167:Bsp/Src/bsp_uart.c **** 
+ 215              		.loc 1 167 22 view .LVU55
+ 216 0050 1A68     		ldr	r2, [r3]
+ 167:Bsp/Src/bsp_uart.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 8
+
+
+ 217              		.loc 1 167 37 view .LVU56
+ 218 0052 1368     		ldr	r3, [r2]
+ 219 0054 23F40023 		bic	r3, r3, #524288
+ 220 0058 1360     		str	r3, [r2]
+ 169:Bsp/Src/bsp_uart.c ****         {
+ 221              		.loc 1 169 9 is_stmt 1 view .LVU57
+ 169:Bsp/Src/bsp_uart.c ****         {
+ 222              		.loc 1 169 12 is_stmt 0 view .LVU58
+ 223 005a 0929     		cmp	r1, #9
+ 224 005c E4D9     		bls	.L4
+ 171:Bsp/Src/bsp_uart.c ****             memset(Referee_System_Info_MultiRx_Buf[1], 0, REFEREE_RXFRAME_LENGTH);
+ 225              		.loc 1 171 13 is_stmt 1 view .LVU59
+ 226 005e 084D     		ldr	r5, .L9+4
+ 227 0060 2846     		mov	r0, r5
+ 228              	.LVL15:
+ 171:Bsp/Src/bsp_uart.c ****             memset(Referee_System_Info_MultiRx_Buf[1], 0, REFEREE_RXFRAME_LENGTH);
+ 229              		.loc 1 171 13 is_stmt 0 view .LVU60
+ 230 0062 FFF7FEFF 		bl	Referee_System_Frame_Update
+ 231              	.LVL16:
+ 172:Bsp/Src/bsp_uart.c ****             /* reset the receive count */
+ 232              		.loc 1 172 13 is_stmt 1 view .LVU61
+ 233 0066 6422     		movs	r2, #100
+ 234 0068 0021     		movs	r1, #0
+ 235 006a 2846     		mov	r0, r5
+ 236 006c FFF7FEFF 		bl	memset
+ 237              	.LVL17:
+ 174:Bsp/Src/bsp_uart.c ****         }
+ 238              		.loc 1 174 13 view .LVU62
+ 239 0070 A36B     		ldr	r3, [r4, #56]
+ 240 0072 1B68     		ldr	r3, [r3]
+ 241 0074 C822     		movs	r2, #200
+ 242 0076 5A60     		str	r2, [r3, #4]
+ 243              		.loc 1 177 1 is_stmt 0 view .LVU63
+ 244 0078 D6E7     		b	.L4
+ 245              	.L10:
+ 246 007a 00BF     		.align	2
+ 247              	.L9:
+ 248 007c 00000000 		.word	Referee_System_Info_MultiRx_Buf
+ 249 0080 64000000 		.word	Referee_System_Info_MultiRx_Buf+100
+ 250              		.cfi_endproc
+ 251              	.LFE136:
+ 253              		.section	.text.USER_USART3_RxHandler,"ax",%progbits
+ 254              		.align	1
+ 255              		.syntax unified
+ 256              		.thumb
+ 257              		.thumb_func
+ 259              	USER_USART3_RxHandler:
+ 260              	.LVL18:
+ 261              	.LFB135:
+ 101:Bsp/Src/bsp_uart.c ****     /* Current memory buffer used is Memory 0 */
+ 262              		.loc 1 101 1 is_stmt 1 view -0
+ 263              		.cfi_startproc
+ 264              		@ args = 0, pretend = 0, frame = 0
+ 265              		@ frame_needed = 0, uses_anonymous_args = 0
+ 101:Bsp/Src/bsp_uart.c ****     /* Current memory buffer used is Memory 0 */
+ 266              		.loc 1 101 1 is_stmt 0 view .LVU65
+ 267 0000 08B5     		push	{r3, lr}
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 9
+
+
+ 268              	.LCFI3:
+ 269              		.cfi_def_cfa_offset 8
+ 270              		.cfi_offset 3, -8
+ 271              		.cfi_offset 14, -4
+ 103:Bsp/Src/bsp_uart.c ****     {
+ 272              		.loc 1 103 5 is_stmt 1 view .LVU66
+ 103:Bsp/Src/bsp_uart.c ****     {
+ 273              		.loc 1 103 39 is_stmt 0 view .LVU67
+ 274 0002 836B     		ldr	r3, [r0, #56]
+ 103:Bsp/Src/bsp_uart.c ****     {
+ 275              		.loc 1 103 47 view .LVU68
+ 276 0004 1B68     		ldr	r3, [r3]
+ 103:Bsp/Src/bsp_uart.c ****     {
+ 277              		.loc 1 103 58 view .LVU69
+ 278 0006 1A68     		ldr	r2, [r3]
+ 103:Bsp/Src/bsp_uart.c ****     {
+ 279              		.loc 1 103 8 view .LVU70
+ 280 0008 12F4002F 		tst	r2, #524288
+ 281 000c 15D1     		bne	.L12
+ 106:Bsp/Src/bsp_uart.c **** 
+ 282              		.loc 1 106 9 is_stmt 1 view .LVU71
+ 283 000e 1A68     		ldr	r2, [r3]
+ 284 0010 22F00102 		bic	r2, r2, #1
+ 285 0014 1A60     		str	r2, [r3]
+ 108:Bsp/Src/bsp_uart.c ****         /* reset the receive count */
+ 286              		.loc 1 108 9 view .LVU72
+ 108:Bsp/Src/bsp_uart.c ****         /* reset the receive count */
+ 287              		.loc 1 108 14 is_stmt 0 view .LVU73
+ 288 0016 836B     		ldr	r3, [r0, #56]
+ 108:Bsp/Src/bsp_uart.c ****         /* reset the receive count */
+ 289              		.loc 1 108 22 view .LVU74
+ 290 0018 1A68     		ldr	r2, [r3]
+ 108:Bsp/Src/bsp_uart.c ****         /* reset the receive count */
+ 291              		.loc 1 108 37 view .LVU75
+ 292 001a 1368     		ldr	r3, [r2]
+ 293 001c 43F40023 		orr	r3, r3, #524288
+ 294 0020 1360     		str	r3, [r2]
+ 110:Bsp/Src/bsp_uart.c **** 
+ 295              		.loc 1 110 9 is_stmt 1 view .LVU76
+ 296 0022 836B     		ldr	r3, [r0, #56]
+ 297 0024 1B68     		ldr	r3, [r3]
+ 298 0026 2422     		movs	r2, #36
+ 299 0028 5A60     		str	r2, [r3, #4]
+ 112:Bsp/Src/bsp_uart.c ****         {
+ 300              		.loc 1 112 9 view .LVU77
+ 112:Bsp/Src/bsp_uart.c ****         {
+ 301              		.loc 1 112 12 is_stmt 0 view .LVU78
+ 302 002a 1229     		cmp	r1, #18
+ 303 002c 00D0     		beq	.L15
+ 304              	.LVL19:
+ 305              	.L11:
+ 133:Bsp/Src/bsp_uart.c **** ////------------------------------------------------------------------------------
+ 306              		.loc 1 133 1 view .LVU79
+ 307 002e 08BD     		pop	{r3, pc}
+ 308              	.LVL20:
+ 309              	.L15:
+ 114:Bsp/Src/bsp_uart.c ****         }
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 10
+
+
+ 310              		.loc 1 114 13 is_stmt 1 view .LVU80
+ 311 0030 0C49     		ldr	r1, .L16
+ 312              	.LVL21:
+ 114:Bsp/Src/bsp_uart.c ****         }
+ 313              		.loc 1 114 13 is_stmt 0 view .LVU81
+ 314 0032 0D48     		ldr	r0, .L16+4
+ 315              	.LVL22:
+ 114:Bsp/Src/bsp_uart.c ****         }
+ 316              		.loc 1 114 13 view .LVU82
+ 317 0034 FFF7FEFF 		bl	SBUS_TO_RC
+ 318              	.LVL23:
+ 319 0038 F9E7     		b	.L11
+ 320              	.LVL24:
+ 321              	.L12:
+ 121:Bsp/Src/bsp_uart.c **** 
+ 322              		.loc 1 121 9 is_stmt 1 view .LVU83
+ 323 003a 1A68     		ldr	r2, [r3]
+ 324 003c 22F00102 		bic	r2, r2, #1
+ 325 0040 1A60     		str	r2, [r3]
+ 123:Bsp/Src/bsp_uart.c **** 
+ 326              		.loc 1 123 9 view .LVU84
+ 123:Bsp/Src/bsp_uart.c **** 
+ 327              		.loc 1 123 14 is_stmt 0 view .LVU85
+ 328 0042 836B     		ldr	r3, [r0, #56]
+ 123:Bsp/Src/bsp_uart.c **** 
+ 329              		.loc 1 123 22 view .LVU86
+ 330 0044 1A68     		ldr	r2, [r3]
+ 123:Bsp/Src/bsp_uart.c **** 
+ 331              		.loc 1 123 37 view .LVU87
+ 332 0046 1368     		ldr	r3, [r2]
+ 333 0048 23F40023 		bic	r3, r3, #524288
+ 334 004c 1360     		str	r3, [r2]
+ 126:Bsp/Src/bsp_uart.c **** 
+ 335              		.loc 1 126 9 is_stmt 1 view .LVU88
+ 336 004e 836B     		ldr	r3, [r0, #56]
+ 337 0050 1B68     		ldr	r3, [r3]
+ 338 0052 2422     		movs	r2, #36
+ 339 0054 5A60     		str	r2, [r3, #4]
+ 128:Bsp/Src/bsp_uart.c ****         {
+ 340              		.loc 1 128 9 view .LVU89
+ 128:Bsp/Src/bsp_uart.c ****         {
+ 341              		.loc 1 128 12 is_stmt 0 view .LVU90
+ 342 0056 1229     		cmp	r1, #18
+ 343 0058 E9D1     		bne	.L11
+ 130:Bsp/Src/bsp_uart.c ****         }
+ 344              		.loc 1 130 13 is_stmt 1 view .LVU91
+ 345 005a 0249     		ldr	r1, .L16
+ 346              	.LVL25:
+ 130:Bsp/Src/bsp_uart.c ****         }
+ 347              		.loc 1 130 13 is_stmt 0 view .LVU92
+ 348 005c 0348     		ldr	r0, .L16+8
+ 349              	.LVL26:
+ 130:Bsp/Src/bsp_uart.c ****         }
+ 350              		.loc 1 130 13 view .LVU93
+ 351 005e FFF7FEFF 		bl	SBUS_TO_RC
+ 352              	.LVL27:
+ 133:Bsp/Src/bsp_uart.c **** ////------------------------------------------------------------------------------
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 11
+
+
+ 353              		.loc 1 133 1 view .LVU94
+ 354 0062 E4E7     		b	.L11
+ 355              	.L17:
+ 356              		.align	2
+ 357              	.L16:
+ 358 0064 00000000 		.word	remote_ctrl
+ 359 0068 00000000 		.word	SBUS_MultiRx_Buf
+ 360 006c 24000000 		.word	SBUS_MultiRx_Buf+36
+ 361              		.cfi_endproc
+ 362              	.LFE135:
+ 364              		.section	.text.BSP_USART_Init,"ax",%progbits
+ 365              		.align	1
+ 366              		.global	BSP_USART_Init
+ 367              		.syntax unified
+ 368              		.thumb
+ 369              		.thumb_func
+ 371              	BSP_USART_Init:
+ 372              	.LFB133:
+  34:Bsp/Src/bsp_uart.c ****     /* Starts the remote control multi_buffer DMA Transfer with interrupt enabled. */
+ 373              		.loc 1 34 1 is_stmt 1 view -0
+ 374              		.cfi_startproc
+ 375              		@ args = 0, pretend = 0, frame = 0
+ 376              		@ frame_needed = 0, uses_anonymous_args = 0
+ 377 0000 00B5     		push	{lr}
+ 378              	.LCFI4:
+ 379              		.cfi_def_cfa_offset 4
+ 380              		.cfi_offset 14, -4
+ 381 0002 83B0     		sub	sp, sp, #12
+ 382              	.LCFI5:
+ 383              		.cfi_def_cfa_offset 16
+  36:Bsp/Src/bsp_uart.c **** 
+ 384              		.loc 1 36 5 view .LVU96
+  36:Bsp/Src/bsp_uart.c **** 
+ 385              		.loc 1 36 63 is_stmt 0 view .LVU97
+ 386 0004 0B48     		ldr	r0, .L20
+ 387 0006 0168     		ldr	r1, [r0]
+  36:Bsp/Src/bsp_uart.c **** 
+ 388              		.loc 1 36 5 view .LVU98
+ 389 0008 0B4B     		ldr	r3, .L20+4
+ 390 000a 2422     		movs	r2, #36
+ 391 000c 0092     		str	r2, [sp]
+ 392 000e A3F12402 		sub	r2, r3, #36
+ 393 0012 0431     		adds	r1, r1, #4
+ 394 0014 FFF7FEFF 		bl	USART_RxDMA_MultiBufferStart
+ 395              	.LVL28:
+  39:Bsp/Src/bsp_uart.c **** }
+ 396              		.loc 1 39 5 is_stmt 1 view .LVU99
+  39:Bsp/Src/bsp_uart.c **** }
+ 397              		.loc 1 39 63 is_stmt 0 view .LVU100
+ 398 0018 0848     		ldr	r0, .L20+8
+ 399 001a 0168     		ldr	r1, [r0]
+  39:Bsp/Src/bsp_uart.c **** }
+ 400              		.loc 1 39 5 view .LVU101
+ 401 001c 084B     		ldr	r3, .L20+12
+ 402 001e 6422     		movs	r2, #100
+ 403 0020 0092     		str	r2, [sp]
+ 404 0022 A3F16402 		sub	r2, r3, #100
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 12
+
+
+ 405 0026 0431     		adds	r1, r1, #4
+ 406 0028 FFF7FEFF 		bl	USART_RxDMA_MultiBufferStart
+ 407              	.LVL29:
+  40:Bsp/Src/bsp_uart.c **** //------------------------------------------------------------------------------
+ 408              		.loc 1 40 1 view .LVU102
+ 409 002c 03B0     		add	sp, sp, #12
+ 410              	.LCFI6:
+ 411              		.cfi_def_cfa_offset 4
+ 412              		@ sp needed
+ 413 002e 5DF804FB 		ldr	pc, [sp], #4
+ 414              	.L21:
+ 415 0032 00BF     		.align	2
+ 416              	.L20:
+ 417 0034 00000000 		.word	huart3
+ 418 0038 24000000 		.word	SBUS_MultiRx_Buf+36
+ 419 003c 00000000 		.word	huart6
+ 420 0040 64000000 		.word	Referee_System_Info_MultiRx_Buf+100
+ 421              		.cfi_endproc
+ 422              	.LFE133:
+ 424              		.section	.text.HAL_UARTEx_RxEventCallback,"ax",%progbits
+ 425              		.align	1
+ 426              		.global	HAL_UARTEx_RxEventCallback
+ 427              		.syntax unified
+ 428              		.thumb
+ 429              		.thumb_func
+ 431              	HAL_UARTEx_RxEventCallback:
+ 432              	.LVL30:
+ 433              	.LFB137:
+ 178:Bsp/Src/bsp_uart.c **** 
+ 179:Bsp/Src/bsp_uart.c **** /**
+ 180:Bsp/Src/bsp_uart.c ****  * @brief  Rx Transfer completed callbacks.
+ 181:Bsp/Src/bsp_uart.c ****  * @param  huart  Pointer to a UART_HandleTypeDef structure that contains
+ 182:Bsp/Src/bsp_uart.c ****  *                the configuration information for the specified UART module.
+ 183:Bsp/Src/bsp_uart.c ****  * @retval None
+ 184:Bsp/Src/bsp_uart.c ****  */
+ 185:Bsp/Src/bsp_uart.c **** void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size)
+ 186:Bsp/Src/bsp_uart.c **** {
+ 434              		.loc 1 186 1 is_stmt 1 view -0
+ 435              		.cfi_startproc
+ 436              		@ args = 0, pretend = 0, frame = 0
+ 437              		@ frame_needed = 0, uses_anonymous_args = 0
+ 438              		.loc 1 186 1 is_stmt 0 view .LVU104
+ 439 0000 10B5     		push	{r4, lr}
+ 440              	.LCFI7:
+ 441              		.cfi_def_cfa_offset 8
+ 442              		.cfi_offset 4, -8
+ 443              		.cfi_offset 14, -4
+ 444 0002 0446     		mov	r4, r0
+ 187:Bsp/Src/bsp_uart.c ****     if (huart->Instance == USART6)
+ 445              		.loc 1 187 5 is_stmt 1 view .LVU105
+ 446              		.loc 1 187 14 is_stmt 0 view .LVU106
+ 447 0004 0368     		ldr	r3, [r0]
+ 448              		.loc 1 187 8 view .LVU107
+ 449 0006 0F4A     		ldr	r2, .L28
+ 450 0008 9342     		cmp	r3, r2
+ 451 000a 15D0     		beq	.L26
+ 188:Bsp/Src/bsp_uart.c ****     {
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 13
+
+
+ 189:Bsp/Src/bsp_uart.c **** 
+ 190:Bsp/Src/bsp_uart.c ****         USER_USART6_RxHandler(huart, Size);
+ 191:Bsp/Src/bsp_uart.c ****     }
+ 192:Bsp/Src/bsp_uart.c ****     else if (huart->Instance == USART3)
+ 452              		.loc 1 192 10 is_stmt 1 view .LVU108
+ 453              		.loc 1 192 13 is_stmt 0 view .LVU109
+ 454 000c 0E4A     		ldr	r2, .L28+4
+ 455 000e 9342     		cmp	r3, r2
+ 456 0010 15D0     		beq	.L27
+ 457              	.LVL31:
+ 458              	.L24:
+ 193:Bsp/Src/bsp_uart.c ****     {
+ 194:Bsp/Src/bsp_uart.c **** 
+ 195:Bsp/Src/bsp_uart.c ****         USER_USART3_RxHandler(huart, Size);
+ 196:Bsp/Src/bsp_uart.c ****     }
+ 197:Bsp/Src/bsp_uart.c **** 
+ 198:Bsp/Src/bsp_uart.c ****     /* reset the Reception Type */
+ 199:Bsp/Src/bsp_uart.c ****     huart->ReceptionType = HAL_UART_RECEPTION_TOIDLE;
+ 459              		.loc 1 199 5 is_stmt 1 view .LVU110
+ 460              		.loc 1 199 26 is_stmt 0 view .LVU111
+ 461 0012 0123     		movs	r3, #1
+ 462 0014 2363     		str	r3, [r4, #48]
+ 200:Bsp/Src/bsp_uart.c **** 
+ 201:Bsp/Src/bsp_uart.c ****     /* Enalbe IDLE interrupt */
+ 202:Bsp/Src/bsp_uart.c ****     __HAL_UART_ENABLE_IT(huart, UART_IT_IDLE);
+ 463              		.loc 1 202 5 is_stmt 1 view .LVU112
+ 464 0016 2268     		ldr	r2, [r4]
+ 465 0018 D368     		ldr	r3, [r2, #12]
+ 466 001a 43F01003 		orr	r3, r3, #16
+ 467 001e D360     		str	r3, [r2, #12]
+ 203:Bsp/Src/bsp_uart.c **** 
+ 204:Bsp/Src/bsp_uart.c ****     /* Enable the DMA transfer for the receiver request */
+ 205:Bsp/Src/bsp_uart.c ****     SET_BIT(huart->Instance->CR3, USART_CR3_DMAR);
+ 468              		.loc 1 205 5 view .LVU113
+ 469 0020 2268     		ldr	r2, [r4]
+ 470 0022 5369     		ldr	r3, [r2, #20]
+ 471 0024 43F04003 		orr	r3, r3, #64
+ 472 0028 5361     		str	r3, [r2, #20]
+ 206:Bsp/Src/bsp_uart.c **** 
+ 207:Bsp/Src/bsp_uart.c ****     /* Enable DMA */
+ 208:Bsp/Src/bsp_uart.c ****     __HAL_DMA_ENABLE(huart->hdmarx);
+ 473              		.loc 1 208 5 view .LVU114
+ 474 002a A36B     		ldr	r3, [r4, #56]
+ 475 002c 1A68     		ldr	r2, [r3]
+ 476 002e 1368     		ldr	r3, [r2]
+ 477 0030 43F00103 		orr	r3, r3, #1
+ 478 0034 1360     		str	r3, [r2]
+ 209:Bsp/Src/bsp_uart.c **** }
+ 479              		.loc 1 209 1 is_stmt 0 view .LVU115
+ 480 0036 10BD     		pop	{r4, pc}
+ 481              	.LVL32:
+ 482              	.L26:
+ 190:Bsp/Src/bsp_uart.c ****     }
+ 483              		.loc 1 190 9 is_stmt 1 view .LVU116
+ 484 0038 FFF7FEFF 		bl	USER_USART6_RxHandler
+ 485              	.LVL33:
+ 190:Bsp/Src/bsp_uart.c ****     }
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 14
+
+
+ 486              		.loc 1 190 9 is_stmt 0 view .LVU117
+ 487 003c E9E7     		b	.L24
+ 488              	.LVL34:
+ 489              	.L27:
+ 195:Bsp/Src/bsp_uart.c ****     }
+ 490              		.loc 1 195 9 is_stmt 1 view .LVU118
+ 491 003e FFF7FEFF 		bl	USER_USART3_RxHandler
+ 492              	.LVL35:
+ 195:Bsp/Src/bsp_uart.c ****     }
+ 493              		.loc 1 195 9 is_stmt 0 view .LVU119
+ 494 0042 E6E7     		b	.L24
+ 495              	.L29:
+ 496              		.align	2
+ 497              	.L28:
+ 498 0044 00140140 		.word	1073812480
+ 499 0048 00480040 		.word	1073760256
+ 500              		.cfi_endproc
+ 501              	.LFE137:
+ 503              		.section	.text.Vofa_UART_Transmit,"ax",%progbits
+ 504              		.align	1
+ 505              		.global	Vofa_UART_Transmit
+ 506              		.syntax unified
+ 507              		.thumb
+ 508              		.thumb_func
+ 510              	Vofa_UART_Transmit:
+ 511              	.LVL36:
+ 512              	.LFB138:
+ 210:Bsp/Src/bsp_uart.c **** //------------------------------------------------------------------------------
+ 211:Bsp/Src/bsp_uart.c **** 
+ 212:Bsp/Src/bsp_uart.c **** void Vofa_UART_Transmit(float SendValue1, float SendValue2, float SendValue3, float SendValue4)
+ 213:Bsp/Src/bsp_uart.c **** {
+ 513              		.loc 1 213 1 is_stmt 1 view -0
+ 514              		.cfi_startproc
+ 515              		@ args = 0, pretend = 0, frame = 16
+ 516              		@ frame_needed = 0, uses_anonymous_args = 0
+ 517              		.loc 1 213 1 is_stmt 0 view .LVU121
+ 518 0000 00B5     		push	{lr}
+ 519              	.LCFI8:
+ 520              		.cfi_def_cfa_offset 4
+ 521              		.cfi_offset 14, -4
+ 522 0002 85B0     		sub	sp, sp, #20
+ 523              	.LCFI9:
+ 524              		.cfi_def_cfa_offset 24
+ 525 0004 8DED000A 		vstr.32	s0, [sp]
+ 526 0008 CDED010A 		vstr.32	s1, [sp, #4]
+ 527 000c 8DED021A 		vstr.32	s2, [sp, #8]
+ 528 0010 CDED031A 		vstr.32	s3, [sp, #12]
+ 214:Bsp/Src/bsp_uart.c **** 
+ 215:Bsp/Src/bsp_uart.c ****     static uint8_t Tx_Buf[20];
+ 529              		.loc 1 215 5 is_stmt 1 view .LVU122
+ 216:Bsp/Src/bsp_uart.c ****     uint8_t *SendValue1_Pointer, *SendValue2_Pointer, *SendValue3_Pointer, *SendValue4_Pointer;
+ 530              		.loc 1 216 5 view .LVU123
+ 217:Bsp/Src/bsp_uart.c **** 
+ 218:Bsp/Src/bsp_uart.c ****     SendValue1_Pointer = (uint8_t *)&SendValue1;
+ 531              		.loc 1 218 5 view .LVU124
+ 532              	.LVL37:
+ 219:Bsp/Src/bsp_uart.c ****     SendValue2_Pointer = (uint8_t *)&SendValue2;
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 15
+
+
+ 533              		.loc 1 219 5 view .LVU125
+ 220:Bsp/Src/bsp_uart.c ****     SendValue3_Pointer = (uint8_t *)&SendValue3;
+ 534              		.loc 1 220 5 view .LVU126
+ 221:Bsp/Src/bsp_uart.c ****     SendValue4_Pointer = (uint8_t *)&SendValue4;
+ 535              		.loc 1 221 5 view .LVU127
+ 222:Bsp/Src/bsp_uart.c ****     Tx_Buf[0] = *SendValue1_Pointer;
+ 536              		.loc 1 222 5 view .LVU128
+ 537              		.loc 1 222 17 is_stmt 0 view .LVU129
+ 538 0014 009B     		ldr	r3, [sp]
+ 539              		.loc 1 222 15 view .LVU130
+ 540 0016 1D49     		ldr	r1, .L32
+ 541 0018 0B70     		strb	r3, [r1]
+ 223:Bsp/Src/bsp_uart.c ****     Tx_Buf[1] = *(SendValue1_Pointer + 1);
+ 542              		.loc 1 223 5 is_stmt 1 view .LVU131
+ 543              		.loc 1 223 15 is_stmt 0 view .LVU132
+ 544 001a C3F30722 		ubfx	r2, r3, #8, #8
+ 545 001e 4A70     		strb	r2, [r1, #1]
+ 224:Bsp/Src/bsp_uart.c ****     Tx_Buf[2] = *(SendValue1_Pointer + 2);
+ 546              		.loc 1 224 5 is_stmt 1 view .LVU133
+ 547              		.loc 1 224 15 is_stmt 0 view .LVU134
+ 548 0020 C3F30742 		ubfx	r2, r3, #16, #8
+ 549 0024 8A70     		strb	r2, [r1, #2]
+ 225:Bsp/Src/bsp_uart.c ****     Tx_Buf[3] = *(SendValue1_Pointer + 3);
+ 550              		.loc 1 225 5 is_stmt 1 view .LVU135
+ 551              		.loc 1 225 15 is_stmt 0 view .LVU136
+ 552 0026 C3F30763 		ubfx	r3, r3, #24, #8
+ 553 002a CB70     		strb	r3, [r1, #3]
+ 226:Bsp/Src/bsp_uart.c ****     Tx_Buf[4] = *SendValue2_Pointer;
+ 554              		.loc 1 226 5 is_stmt 1 view .LVU137
+ 555              		.loc 1 226 17 is_stmt 0 view .LVU138
+ 556 002c 019B     		ldr	r3, [sp, #4]
+ 557              		.loc 1 226 15 view .LVU139
+ 558 002e 0B71     		strb	r3, [r1, #4]
+ 227:Bsp/Src/bsp_uart.c ****     Tx_Buf[5] = *(SendValue2_Pointer + 1);
+ 559              		.loc 1 227 5 is_stmt 1 view .LVU140
+ 560              		.loc 1 227 15 is_stmt 0 view .LVU141
+ 561 0030 C3F30722 		ubfx	r2, r3, #8, #8
+ 562 0034 4A71     		strb	r2, [r1, #5]
+ 228:Bsp/Src/bsp_uart.c ****     Tx_Buf[6] = *(SendValue2_Pointer + 2);
+ 563              		.loc 1 228 5 is_stmt 1 view .LVU142
+ 564              		.loc 1 228 15 is_stmt 0 view .LVU143
+ 565 0036 C3F30742 		ubfx	r2, r3, #16, #8
+ 566 003a 8A71     		strb	r2, [r1, #6]
+ 229:Bsp/Src/bsp_uart.c ****     Tx_Buf[7] = *(SendValue2_Pointer + 3);
+ 567              		.loc 1 229 5 is_stmt 1 view .LVU144
+ 568              		.loc 1 229 15 is_stmt 0 view .LVU145
+ 569 003c C3F30763 		ubfx	r3, r3, #24, #8
+ 570 0040 CB71     		strb	r3, [r1, #7]
+ 230:Bsp/Src/bsp_uart.c ****     Tx_Buf[8] = *SendValue3_Pointer;
+ 571              		.loc 1 230 5 is_stmt 1 view .LVU146
+ 572              		.loc 1 230 17 is_stmt 0 view .LVU147
+ 573 0042 029B     		ldr	r3, [sp, #8]
+ 574              		.loc 1 230 15 view .LVU148
+ 575 0044 0B72     		strb	r3, [r1, #8]
+ 231:Bsp/Src/bsp_uart.c ****     Tx_Buf[9] = *(SendValue3_Pointer + 1);
+ 576              		.loc 1 231 5 is_stmt 1 view .LVU149
+ 577              		.loc 1 231 15 is_stmt 0 view .LVU150
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 16
+
+
+ 578 0046 C3F30722 		ubfx	r2, r3, #8, #8
+ 579 004a 4A72     		strb	r2, [r1, #9]
+ 232:Bsp/Src/bsp_uart.c ****     Tx_Buf[10] = *(SendValue3_Pointer + 2);
+ 580              		.loc 1 232 5 is_stmt 1 view .LVU151
+ 581              		.loc 1 232 16 is_stmt 0 view .LVU152
+ 582 004c C3F30742 		ubfx	r2, r3, #16, #8
+ 583 0050 8A72     		strb	r2, [r1, #10]
+ 233:Bsp/Src/bsp_uart.c ****     Tx_Buf[11] = *(SendValue3_Pointer + 3);
+ 584              		.loc 1 233 5 is_stmt 1 view .LVU153
+ 585              		.loc 1 233 16 is_stmt 0 view .LVU154
+ 586 0052 C3F30763 		ubfx	r3, r3, #24, #8
+ 587 0056 CB72     		strb	r3, [r1, #11]
+ 234:Bsp/Src/bsp_uart.c ****     Tx_Buf[12] = *SendValue4_Pointer;
+ 588              		.loc 1 234 5 is_stmt 1 view .LVU155
+ 589              		.loc 1 234 18 is_stmt 0 view .LVU156
+ 590 0058 039B     		ldr	r3, [sp, #12]
+ 591              		.loc 1 234 16 view .LVU157
+ 592 005a 0B73     		strb	r3, [r1, #12]
+ 235:Bsp/Src/bsp_uart.c ****     Tx_Buf[13] = *(SendValue4_Pointer + 1);
+ 593              		.loc 1 235 5 is_stmt 1 view .LVU158
+ 594              		.loc 1 235 16 is_stmt 0 view .LVU159
+ 595 005c C3F30722 		ubfx	r2, r3, #8, #8
+ 596 0060 4A73     		strb	r2, [r1, #13]
+ 236:Bsp/Src/bsp_uart.c ****     Tx_Buf[14] = *(SendValue4_Pointer + 2);
+ 597              		.loc 1 236 5 is_stmt 1 view .LVU160
+ 598              		.loc 1 236 16 is_stmt 0 view .LVU161
+ 599 0062 C3F30742 		ubfx	r2, r3, #16, #8
+ 600 0066 8A73     		strb	r2, [r1, #14]
+ 237:Bsp/Src/bsp_uart.c ****     Tx_Buf[15] = *(SendValue4_Pointer + 3);
+ 601              		.loc 1 237 5 is_stmt 1 view .LVU162
+ 602              		.loc 1 237 16 is_stmt 0 view .LVU163
+ 603 0068 C3F30763 		ubfx	r3, r3, #24, #8
+ 604 006c CB73     		strb	r3, [r1, #15]
+ 238:Bsp/Src/bsp_uart.c ****     Tx_Buf[16] = 0x00;
+ 605              		.loc 1 238 5 is_stmt 1 view .LVU164
+ 606              		.loc 1 238 16 is_stmt 0 view .LVU165
+ 607 006e 0023     		movs	r3, #0
+ 608 0070 0B74     		strb	r3, [r1, #16]
+ 239:Bsp/Src/bsp_uart.c ****     Tx_Buf[17] = 0x00;
+ 609              		.loc 1 239 5 is_stmt 1 view .LVU166
+ 610              		.loc 1 239 16 is_stmt 0 view .LVU167
+ 611 0072 4B74     		strb	r3, [r1, #17]
+ 240:Bsp/Src/bsp_uart.c ****     Tx_Buf[18] = 0x80;
+ 612              		.loc 1 240 5 is_stmt 1 view .LVU168
+ 613              		.loc 1 240 16 is_stmt 0 view .LVU169
+ 614 0074 8023     		movs	r3, #128
+ 615 0076 8B74     		strb	r3, [r1, #18]
+ 241:Bsp/Src/bsp_uart.c ****     Tx_Buf[19] = 0x7F;
+ 616              		.loc 1 241 5 is_stmt 1 view .LVU170
+ 617              		.loc 1 241 16 is_stmt 0 view .LVU171
+ 618 0078 7F23     		movs	r3, #127
+ 619 007a CB74     		strb	r3, [r1, #19]
+ 242:Bsp/Src/bsp_uart.c ****     HAL_UART_Transmit_DMA(&huart1, Tx_Buf, sizeof(Tx_Buf));
+ 620              		.loc 1 242 5 is_stmt 1 view .LVU172
+ 621 007c 1422     		movs	r2, #20
+ 622 007e 0448     		ldr	r0, .L32+4
+ 623 0080 FFF7FEFF 		bl	HAL_UART_Transmit_DMA
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 17
+
+
+ 624              	.LVL38:
+ 243:Bsp/Src/bsp_uart.c **** }
+ 625              		.loc 1 243 1 is_stmt 0 view .LVU173
+ 626 0084 05B0     		add	sp, sp, #20
+ 627              	.LCFI10:
+ 628              		.cfi_def_cfa_offset 4
+ 629              	.LVL39:
+ 630              		.loc 1 243 1 view .LVU174
+ 631              		@ sp needed
+ 632 0086 5DF804FB 		ldr	pc, [sp], #4
+ 633              	.LVL40:
+ 634              	.L33:
+ 635              		.loc 1 243 1 view .LVU175
+ 636 008a 00BF     		.align	2
+ 637              	.L32:
+ 638 008c 00000000 		.word	.LANCHOR0
+ 639 0090 00000000 		.word	huart1
+ 640              		.cfi_endproc
+ 641              	.LFE138:
+ 643              		.section	.bss.Tx_Buf.0,"aw",%nobits
+ 644              		.align	2
+ 645              		.set	.LANCHOR0,. + 0
+ 648              	Tx_Buf.0:
+ 649 0000 00000000 		.space	20
+ 649      00000000 
+ 649      00000000 
+ 649      00000000 
+ 649      00000000 
+ 650              		.text
+ 651              	.Letext0:
+ 652              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 653              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 654              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 655              		.file 5 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h"
+ 656              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 657              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 658              		.file 8 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h"
+ 659              		.file 9 "Core/Inc/usart.h"
+ 660              		.file 10 "Components/Device/Inc/remote_control.h"
+ 661              		.file 11 "Components/Device/Inc/referee_system.h"
+ 662              		.file 12 "<built-in>"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s 			page 18
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 bsp_uart.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:20     .text.USART_RxDMA_MultiBufferStart:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:25     .text.USART_RxDMA_MultiBufferStart:00000000 USART_RxDMA_MultiBufferStart
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:133    .text.USER_USART6_RxHandler:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:138    .text.USER_USART6_RxHandler:00000000 USER_USART6_RxHandler
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:248    .text.USER_USART6_RxHandler:0000007c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:254    .text.USER_USART3_RxHandler:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:259    .text.USER_USART3_RxHandler:00000000 USER_USART3_RxHandler
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:358    .text.USER_USART3_RxHandler:00000064 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:365    .text.BSP_USART_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:371    .text.BSP_USART_Init:00000000 BSP_USART_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:417    .text.BSP_USART_Init:00000034 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:425    .text.HAL_UARTEx_RxEventCallback:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:431    .text.HAL_UARTEx_RxEventCallback:00000000 HAL_UARTEx_RxEventCallback
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:498    .text.HAL_UARTEx_RxEventCallback:00000044 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:504    .text.Vofa_UART_Transmit:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:510    .text.Vofa_UART_Transmit:00000000 Vofa_UART_Transmit
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:638    .text.Vofa_UART_Transmit:0000008c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:644    .bss.Tx_Buf.0:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccbrU4lj.s:648    .bss.Tx_Buf.0:00000000 Tx_Buf.0
+
+UNDEFINED SYMBOLS
+Referee_System_Frame_Update
+memset
+Referee_System_Info_MultiRx_Buf
+SBUS_TO_RC
+remote_ctrl
+SBUS_MultiRx_Buf
+huart3
+huart6
+HAL_UART_Transmit_DMA
+huart1

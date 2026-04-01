@@ -1,0 +1,1848 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"referee_system.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.bit8TObit32,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	bit8TObit32:
+  26              	.LVL0:
+  27              	.LFB2:
+  28              		.file 1 "Components/Device/Src/referee_system.c"
+   1:Components/Device/Src/referee_system.c **** /* USER CODE BEGIN Header */
+   2:Components/Device/Src/referee_system.c **** /**
+   3:Components/Device/Src/referee_system.c ****  ******************************************************************************
+   4:Components/Device/Src/referee_system.c ****  * @file           : Referee_System_Info.c
+   5:Components/Device/Src/referee_system.c ****  * @brief          : Referee_System_Info interfaces functions
+   6:Components/Device/Src/referee_system.c ****  * @author         : GrassFan Wang
+   7:Components/Device/Src/referee_system.c ****  * @date           : 2025/1/22
+   8:Components/Device/Src/referee_system.c ****  * @version        : v1.0
+   9:Components/Device/Src/referee_system.c ****  ******************************************************************************
+  10:Components/Device/Src/referee_system.c ****  * @attention      : to be tested
+  11:Components/Device/Src/referee_system.c ****  ******************************************************************************
+  12:Components/Device/Src/referee_system.c ****  */
+  13:Components/Device/Src/referee_system.c **** /* USER CODE END Header */
+  14:Components/Device/Src/referee_system.c **** 
+  15:Components/Device/Src/referee_system.c **** /* Includes ------------------------------------------------------------------*/
+  16:Components/Device/Src/referee_system.c **** #include "Referee_System.h"
+  17:Components/Device/Src/referee_system.c **** #include "crc.h"
+  18:Components/Device/Src/referee_system.c **** #include "string.h"
+  19:Components/Device/Src/referee_system.c **** 
+  20:Components/Device/Src/referee_system.c **** /* Exported variables ---------------------------------------------------------*/
+  21:Components/Device/Src/referee_system.c **** /**
+  22:Components/Device/Src/referee_system.c ****  * @brief Referee_System_Info_RxDMA MultiBuffer
+  23:Components/Device/Src/referee_system.c ****  */
+  24:Components/Device/Src/referee_system.c **** uint8_t Referee_System_Info_MultiRx_Buf[2][REFEREE_RXFRAME_LENGTH];
+  25:Components/Device/Src/referee_system.c **** 
+  26:Components/Device/Src/referee_system.c **** /**
+  27:Components/Device/Src/referee_system.c ****  * @brief Referee structure variable
+  28:Components/Device/Src/referee_system.c ****  */
+  29:Components/Device/Src/referee_system.c **** Referee_System_Info_TypeDef Referee_System_Info;
+  30:Components/Device/Src/referee_system.c **** /* Private function prototypes -----------------------------------------------*/
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 2
+
+
+  31:Components/Device/Src/referee_system.c **** static uint32_t bit8TObit32(uint8_t change_info[4]);
+  32:Components/Device/Src/referee_system.c **** static uint32_t bit8TObit64(uint8_t change_info[8]);
+  33:Components/Device/Src/referee_system.c **** static float bit8TOfloat32(uint8_t change_info[4]);
+  34:Components/Device/Src/referee_system.c **** static uint8_t bit32TObit8(uint8_t Index_need, uint32_t bit32);
+  35:Components/Device/Src/referee_system.c **** static int16_t bit8TObit16(uint8_t change_info[2]);
+  36:Components/Device/Src/referee_system.c **** static uint8_t bit16TObit8(uint8_t Index_need, int16_t bit16);
+  37:Components/Device/Src/referee_system.c **** 
+  38:Components/Device/Src/referee_system.c **** static void Referee_System_Info_Update(uint8_t *Buff, Referee_System_Info_TypeDef *Referee_System_I
+  39:Components/Device/Src/referee_system.c **** 
+  40:Components/Device/Src/referee_system.c **** void Referee_System_Frame_Update(uint8_t *Buff)
+  41:Components/Device/Src/referee_system.c **** {
+  42:Components/Device/Src/referee_system.c ****   Referee_System_Info.Index = 0;
+  43:Components/Device/Src/referee_system.c ****   Referee_System_Info.DataLength = 0;
+  44:Components/Device/Src/referee_system.c **** 
+  45:Components/Device/Src/referee_system.c ****   while (Buff[Referee_System_Info.Index] == 0xA5)
+  46:Components/Device/Src/referee_system.c ****   {
+  47:Components/Device/Src/referee_system.c ****     if (verify_CRC8_check_sum(&Buff[Referee_System_Info.Index], FrameHeader_Length) == true)
+  48:Components/Device/Src/referee_system.c ****     {
+  49:Components/Device/Src/referee_system.c ****       Referee_System_Info.DataLength = (uint16_t)(Buff[Referee_System_Info.Index + 2] << 8 | Buff[R
+  50:Components/Device/Src/referee_system.c **** 
+  51:Components/Device/Src/referee_system.c ****       if (verify_CRC16_check_sum(&Buff[Referee_System_Info.Index], Referee_System_Info.DataLength) 
+  52:Components/Device/Src/referee_system.c ****       {
+  53:Components/Device/Src/referee_system.c ****         Referee_System_Info_Update(Buff, &Referee_System_Info);
+  54:Components/Device/Src/referee_system.c ****       }
+  55:Components/Device/Src/referee_system.c ****     }
+  56:Components/Device/Src/referee_system.c ****     else
+  57:Components/Device/Src/referee_system.c ****     {
+  58:Components/Device/Src/referee_system.c **** 
+  59:Components/Device/Src/referee_system.c ****       break;
+  60:Components/Device/Src/referee_system.c ****     }
+  61:Components/Device/Src/referee_system.c ****     Referee_System_Info.Index += Referee_System_Info.DataLength;
+  62:Components/Device/Src/referee_system.c ****   }
+  63:Components/Device/Src/referee_system.c **** }
+  64:Components/Device/Src/referee_system.c **** 
+  65:Components/Device/Src/referee_system.c **** static void Referee_System_Info_Update(uint8_t *Buff, Referee_System_Info_TypeDef *Referee_System_I
+  66:Components/Device/Src/referee_system.c **** {
+  67:Components/Device/Src/referee_system.c ****   switch (bit8TObit16(&Buff[Referee_System_Info->Index + FrameHeader_Length]))
+  68:Components/Device/Src/referee_system.c ****   {
+  69:Components/Device/Src/referee_system.c **** #ifdef GAME_STATUS_ID
+  70:Components/Device/Src/referee_system.c ****   case GAME_STATUS_ID:
+  71:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.game_type = Buff[Referee_System_Info->Index + FrameHeader_Leng
+  72:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.game_progress = (Buff[Referee_System_Info->Index + FrameHeader
+  73:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.stage_remain_time = bit8TObit16(&Buff[Referee_System_Info->Ind
+  74:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.SyncTimeStamp = bit8TObit64(&Buff[Referee_System_Info->Index +
+  75:Components/Device/Src/referee_system.c ****     break;
+  76:Components/Device/Src/referee_system.c **** #endif
+  77:Components/Device/Src/referee_system.c **** 
+  78:Components/Device/Src/referee_system.c **** #ifdef GAME_RESULT_ID
+  79:Components/Device/Src/referee_system.c ****   case GAME_RESULT_ID:
+  80:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_result.winner = Buff[Referee_System_Info->Index + FrameHeader_Length 
+  81:Components/Device/Src/referee_system.c ****     break;
+  82:Components/Device/Src/referee_system.c **** #endif
+  83:Components/Device/Src/referee_system.c **** 
+  84:Components/Device/Src/referee_system.c **** #ifdef GAME_ROBOTHP_ID
+  85:Components/Device/Src/referee_system.c ****   case GAME_ROBOTHP_ID:
+  86:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_1_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+  87:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_2_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 3
+
+
+  88:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_3_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+  89:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_4_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+  90:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_7_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+  91:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_outpost_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+  92:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_base_HP = bit8TObit16(&Buff[Referee_System_Info->Index +
+  93:Components/Device/Src/referee_system.c **** 
+  94:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_1_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+  95:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_2_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+  96:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_3_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+  97:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_4_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+  98:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_7_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+  99:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_outpost_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 100:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_base_HP = bit8TObit16(&Buff[Referee_System_Info->Index 
+ 101:Components/Device/Src/referee_system.c ****     break;
+ 102:Components/Device/Src/referee_system.c **** #endif
+ 103:Components/Device/Src/referee_system.c **** 
+ 104:Components/Device/Src/referee_system.c **** #ifdef EVENE_DATA_ID
+ 105:Components/Device/Src/referee_system.c ****   case EVENE_DATA_ID:
+ 106:Components/Device/Src/referee_system.c ****     Referee_System_Info->event_data.event_data = bit8TObit32(&Buff[Referee_System_Info->Index + Fra
+ 107:Components/Device/Src/referee_system.c ****     break;
+ 108:Components/Device/Src/referee_system.c **** #endif
+ 109:Components/Device/Src/referee_system.c **** 
+ 110:Components/Device/Src/referee_system.c **** #ifdef REFEREE_WARNING_ID
+ 111:Components/Device/Src/referee_system.c ****   case REFEREE_WARNING_ID:
+ 112:Components/Device/Src/referee_system.c ****     Referee_System_Info->referee_warning.level = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 113:Components/Device/Src/referee_system.c ****     Referee_System_Info->referee_warning.offending_robot_id = Buff[Referee_System_Info->Index + Fra
+ 114:Components/Device/Src/referee_system.c ****     Referee_System_Info->referee_warning.count = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 115:Components/Device/Src/referee_system.c ****     break;
+ 116:Components/Device/Src/referee_system.c **** #endif
+ 117:Components/Device/Src/referee_system.c **** 
+ 118:Components/Device/Src/referee_system.c **** #ifdef DART_INFO_ID
+ 119:Components/Device/Src/referee_system.c ****   case DART_INFO_ID:
+ 120:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_info.dart_remaining_time = Buff[Referee_System_Info->Index + FrameHea
+ 121:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_info.dart_info = bit8TObit16(&Buff[Referee_System_Info->Index + Frame
+ 122:Components/Device/Src/referee_system.c ****     break;
+ 123:Components/Device/Src/referee_system.c **** #endif
+ 124:Components/Device/Src/referee_system.c **** 
+ 125:Components/Device/Src/referee_system.c **** #ifdef ROBOT_STATUS_ID
+ 126:Components/Device/Src/referee_system.c ****   case ROBOT_STATUS_ID:
+ 127:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.robot_id = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 128:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.robot_level = Buff[Referee_System_Info->Index + FrameHeader_L
+ 129:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.current_HP = bit8TObit16(&Buff[Referee_System_Info->Index + F
+ 130:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.maximum_HP = bit8TObit16(&Buff[Referee_System_Info->Index + F
+ 131:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.shooter_barrel_cooling_value = bit8TObit16(&Buff[Referee_Syst
+ 132:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.shooter_barrel_heat_limit = bit8TObit16(&Buff[Referee_System_
+ 133:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.chassis_power_limit = bit8TObit16(&Buff[Referee_System_Info->
+ 134:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_gimbal_output = (Buff[Referee_System_Info->Index 
+ 135:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_chassis_output = (Buff[Referee_System_Info->Index
+ 136:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_shooter_output = (Buff[Referee_System_Info->Index
+ 137:Components/Device/Src/referee_system.c ****     break;
+ 138:Components/Device/Src/referee_system.c **** #endif
+ 139:Components/Device/Src/referee_system.c **** 
+ 140:Components/Device/Src/referee_system.c **** #ifdef POWER_HEAT_ID
+ 141:Components/Device/Src/referee_system.c ****   case POWER_HEAT_ID:
+ 142:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.buffer_energy = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 143:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_17mm_1_barrel_heat = bit8TObit16(&Buff[Referee_Sys
+ 144:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_17mm_2_barrel_heat = bit8TObit16(&Buff[Referee_Sys
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 4
+
+
+ 145:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_42mm_barrel_heat = bit8TObit16(&Buff[Referee_Syste
+ 146:Components/Device/Src/referee_system.c ****     break;
+ 147:Components/Device/Src/referee_system.c **** #endif
+ 148:Components/Device/Src/referee_system.c **** 
+ 149:Components/Device/Src/referee_system.c **** #ifdef ROBOT_POSITION_ID
+ 150:Components/Device/Src/referee_system.c ****   case ROBOT_POSITION_ID:
+ 151:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.x = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHeader
+ 152:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.y = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHeader
+ 153:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.angle = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHe
+ 154:Components/Device/Src/referee_system.c ****     break;
+ 155:Components/Device/Src/referee_system.c **** #endif
+ 156:Components/Device/Src/referee_system.c **** 
+ 157:Components/Device/Src/referee_system.c **** #ifdef ROBOT_BUFF_ID
+ 158:Components/Device/Src/referee_system.c ****   case ROBOT_BUFF_ID:
+ 159:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.recovery_buff = Buff[Referee_System_Info->Index + FrameHeader_Length 
+ 160:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.cooling_buff = Buff[Referee_System_Info->Index + FrameHeader_Length +
+ 161:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.defence_buff = Buff[Referee_System_Info->Index + FrameHeader_Length +
+ 162:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.vulnerability_buff = Buff[Referee_System_Info->Index + FrameHeader_Le
+ 163:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.attack_buff = bit8TObit16(&Buff[Referee_System_Info->Index + FrameHea
+ 164:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.remaining_energy = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 165:Components/Device/Src/referee_system.c ****     break;
+ 166:Components/Device/Src/referee_system.c **** #endif
+ 167:Components/Device/Src/referee_system.c **** 
+ 168:Components/Device/Src/referee_system.c **** #ifdef ROBOT_HURT_ID
+ 169:Components/Device/Src/referee_system.c ****   case ROBOT_HURT_ID:
+ 170:Components/Device/Src/referee_system.c ****     Referee_System_Info->hurt_data.armor_id = Buff[Referee_System_Info->Index + FrameHeader_Length 
+ 171:Components/Device/Src/referee_system.c ****     Referee_System_Info->hurt_data.HP_deduction_reason = (Buff[Referee_System_Info->Index + FrameHe
+ 172:Components/Device/Src/referee_system.c ****     break;
+ 173:Components/Device/Src/referee_system.c **** #endif
+ 174:Components/Device/Src/referee_system.c **** 
+ 175:Components/Device/Src/referee_system.c **** #ifdef SHOOT_DATA_ID
+ 176:Components/Device/Src/referee_system.c ****   case SHOOT_DATA_ID:
+ 177:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.bullet_type = Buff[Referee_System_Info->Index + FrameHeader_Len
+ 178:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.shooter_number = Buff[Referee_System_Info->Index + FrameHeader_
+ 179:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.launching_frequency = Buff[Referee_System_Info->Index + FrameHe
+ 180:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.initial_speed = bit8TOfloat32(&Buff[Referee_System_Info->Index 
+ 181:Components/Device/Src/referee_system.c ****     break;
+ 182:Components/Device/Src/referee_system.c **** #endif
+ 183:Components/Device/Src/referee_system.c **** 
+ 184:Components/Device/Src/referee_system.c **** #ifdef PROJECTILE_ALLOWANCE_ID
+ 185:Components/Device/Src/referee_system.c ****   case PROJECTILE_ALLOWANCE_ID:
+ 186:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.projectile_allowance_17mm = bit8TObit16(&Buff[Referee
+ 187:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.projectile_allowance_42mm = bit8TObit16(&Buff[Referee
+ 188:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.remaining_gold_coin = bit8TObit16(&Buff[Referee_Syste
+ 189:Components/Device/Src/referee_system.c ****     break;
+ 190:Components/Device/Src/referee_system.c **** #endif
+ 191:Components/Device/Src/referee_system.c **** 
+ 192:Components/Device/Src/referee_system.c **** #ifdef RFID_STATUS_ID
+ 193:Components/Device/Src/referee_system.c ****   case RFID_STATUS_ID:
+ 194:Components/Device/Src/referee_system.c ****     Referee_System_Info->rfid_status.rfid_status = bit8TObit32(&Buff[Referee_System_Info->Index + F
+ 195:Components/Device/Src/referee_system.c ****     break;
+ 196:Components/Device/Src/referee_system.c **** #endif
+ 197:Components/Device/Src/referee_system.c **** 
+ 198:Components/Device/Src/referee_system.c **** #ifdef DART_CLIENT_CMD_ID
+ 199:Components/Device/Src/referee_system.c ****   case DART_CLIENT_CMD_ID:
+ 200:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.dart_launch_opening_status = Buff[Referee_System_Info->Ind
+ 201:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.reserved = Buff[Referee_System_Info->Index + FrameHeader_L
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 5
+
+
+ 202:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.target_change_time = bit8TObit16(&Buff[Referee_System_Info
+ 203:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.latest_launch_cmd_time = bit8TObit16(&Buff[Referee_System_
+ 204:Components/Device/Src/referee_system.c ****     break;
+ 205:Components/Device/Src/referee_system.c **** #endif
+ 206:Components/Device/Src/referee_system.c **** 
+ 207:Components/Device/Src/referee_system.c **** #ifdef GROUND_ROBOT_POSITION_ID
+ 208:Components/Device/Src/referee_system.c ****   case GROUND_ROBOT_POSITION_ID:
+ 209:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.hero_x = bit8TOfloat32(&Buff[Referee_System_Info->In
+ 210:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.hero_y = bit8TOfloat32(&Buff[Referee_System_Info->In
+ 211:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.engineer_x = bit8TOfloat32(&Buff[Referee_System_Info
+ 212:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.engineer_y = bit8TOfloat32(&Buff[Referee_System_Info
+ 213:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_3_x = bit8TOfloat32(&Buff[Referee_System_In
+ 214:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_3_y = bit8TOfloat32(&Buff[Referee_System_In
+ 215:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_4_x = bit8TOfloat32(&Buff[Referee_System_In
+ 216:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_4_y = bit8TOfloat32(&Buff[Referee_System_In
+ 217:Components/Device/Src/referee_system.c ****     break;
+ 218:Components/Device/Src/referee_system.c **** #endif
+ 219:Components/Device/Src/referee_system.c **** 
+ 220:Components/Device/Src/referee_system.c **** #ifdef RADAR_MARAKING_DATA_ID
+ 221:Components/Device/Src/referee_system.c ****   case RADAR_MARAKING_DATA_ID:
+ 222:Components/Device/Src/referee_system.c ****     Referee_System_Info->radar_mark_data.mark_progress = Buff[Referee_System_Info->Index + FrameHea
+ 223:Components/Device/Src/referee_system.c **** 
+ 224:Components/Device/Src/referee_system.c ****     break;
+ 225:Components/Device/Src/referee_system.c **** #endif
+ 226:Components/Device/Src/referee_system.c **** 
+ 227:Components/Device/Src/referee_system.c **** #ifdef SENTRY_INFO_ID
+ 228:Components/Device/Src/referee_system.c ****   case SENTRY_INFO_ID:
+ 229:Components/Device/Src/referee_system.c ****     Referee_System_Info->sentry_info.sentry_info = bit8TObit32(&Buff[Referee_System_Info->Index + F
+ 230:Components/Device/Src/referee_system.c ****     Referee_System_Info->sentry_info.sentry_info_2 = bit8TObit16(&Buff[Referee_System_Info->Index +
+ 231:Components/Device/Src/referee_system.c **** 
+ 232:Components/Device/Src/referee_system.c ****     break;
+ 233:Components/Device/Src/referee_system.c **** #endif
+ 234:Components/Device/Src/referee_system.c **** #ifdef RADAR_INFO_ID
+ 235:Components/Device/Src/referee_system.c ****   case RADAR_INFO_ID:
+ 236:Components/Device/Src/referee_system.c ****     Referee_System_Info->radar_info.radar_info = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 237:Components/Device/Src/referee_system.c ****     break;
+ 238:Components/Device/Src/referee_system.c **** #endif
+ 239:Components/Device/Src/referee_system.c **** 
+ 240:Components/Device/Src/referee_system.c ****   default:
+ 241:Components/Device/Src/referee_system.c ****     break;
+ 242:Components/Device/Src/referee_system.c ****   }
+ 243:Components/Device/Src/referee_system.c **** }
+ 244:Components/Device/Src/referee_system.c **** 
+ 245:Components/Device/Src/referee_system.c **** /**
+ 246:Components/Device/Src/referee_system.c ****  * @brief  transform the bit8 to bit32
+ 247:Components/Device/Src/referee_system.c ****  */
+ 248:Components/Device/Src/referee_system.c **** static uint32_t bit8TObit32(uint8_t change_info[4])
+ 249:Components/Device/Src/referee_system.c **** {
+  29              		.loc 1 249 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		@ link register save eliminated.
+  34              		.loc 1 249 1 is_stmt 0 view .LVU1
+  35 0000 0346     		mov	r3, r0
+ 250:Components/Device/Src/referee_system.c ****   union
+  36              		.loc 1 250 3 is_stmt 1 view .LVU2
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 6
+
+
+ 251:Components/Device/Src/referee_system.c ****   {
+ 252:Components/Device/Src/referee_system.c ****     uint32_t bit32;
+ 253:Components/Device/Src/referee_system.c ****     uint8_t byte[4];
+ 254:Components/Device/Src/referee_system.c ****   } u32val;
+ 255:Components/Device/Src/referee_system.c **** 
+ 256:Components/Device/Src/referee_system.c ****   u32val.byte[0] = change_info[0];
+  37              		.loc 1 256 3 view .LVU3
+  38              		.loc 1 256 31 is_stmt 0 view .LVU4
+  39 0002 0278     		ldrb	r2, [r0]	@ zero_extendqisi2
+  40              		.loc 1 256 18 view .LVU5
+  41 0004 0020     		movs	r0, #0
+  42              	.LVL1:
+  43              		.loc 1 256 18 view .LVU6
+  44 0006 62F30700 		bfi	r0, r2, #0, #8
+  45              	.LVL2:
+ 257:Components/Device/Src/referee_system.c ****   u32val.byte[1] = change_info[1];
+  46              		.loc 1 257 3 is_stmt 1 view .LVU7
+  47              		.loc 1 257 18 is_stmt 0 view .LVU8
+  48 000a 5A78     		ldrb	r2, [r3, #1]	@ zero_extendqisi2
+  49 000c 62F30F20 		bfi	r0, r2, #8, #8
+ 258:Components/Device/Src/referee_system.c ****   u32val.byte[2] = change_info[2];
+  50              		.loc 1 258 3 is_stmt 1 view .LVU9
+  51              		.loc 1 258 18 is_stmt 0 view .LVU10
+  52 0010 9A78     		ldrb	r2, [r3, #2]	@ zero_extendqisi2
+  53 0012 62F31740 		bfi	r0, r2, #16, #8
+ 259:Components/Device/Src/referee_system.c ****   u32val.byte[3] = change_info[3];
+  54              		.loc 1 259 3 is_stmt 1 view .LVU11
+  55              		.loc 1 259 18 is_stmt 0 view .LVU12
+  56 0016 DB78     		ldrb	r3, [r3, #3]	@ zero_extendqisi2
+  57              	.LVL3:
+  58              		.loc 1 259 18 view .LVU13
+  59 0018 63F31F60 		bfi	r0, r3, #24, #8
+ 260:Components/Device/Src/referee_system.c **** 
+ 261:Components/Device/Src/referee_system.c ****   return u32val.bit32;
+  60              		.loc 1 261 3 is_stmt 1 view .LVU14
+  61              	.LVL4:
+ 262:Components/Device/Src/referee_system.c **** }
+  62              		.loc 1 262 1 is_stmt 0 view .LVU15
+  63 001c 7047     		bx	lr
+  64              		.cfi_endproc
+  65              	.LFE2:
+  67              		.section	.text.bit8TObit64,"ax",%progbits
+  68              		.align	1
+  69              		.syntax unified
+  70              		.thumb
+  71              		.thumb_func
+  73              	bit8TObit64:
+  74              	.LVL5:
+  75              	.LFB3:
+ 263:Components/Device/Src/referee_system.c **** //------------------------------------------------------------------------------
+ 264:Components/Device/Src/referee_system.c **** static uint32_t bit8TObit64(uint8_t change_info[8])
+ 265:Components/Device/Src/referee_system.c **** {
+  76              		.loc 1 265 1 is_stmt 1 view -0
+  77              		.cfi_startproc
+  78              		@ args = 0, pretend = 0, frame = 0
+  79              		@ frame_needed = 0, uses_anonymous_args = 0
+  80              		@ link register save eliminated.
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 7
+
+
+  81              		.loc 1 265 1 is_stmt 0 view .LVU17
+  82 0000 0346     		mov	r3, r0
+ 266:Components/Device/Src/referee_system.c ****   union
+  83              		.loc 1 266 3 is_stmt 1 view .LVU18
+ 267:Components/Device/Src/referee_system.c ****   {
+ 268:Components/Device/Src/referee_system.c ****     uint64_t bit32;
+ 269:Components/Device/Src/referee_system.c ****     uint8_t byte[4];
+ 270:Components/Device/Src/referee_system.c ****   } u64val;
+ 271:Components/Device/Src/referee_system.c **** 
+ 272:Components/Device/Src/referee_system.c ****   u64val.byte[0] = change_info[0];
+  84              		.loc 1 272 3 view .LVU19
+  85              		.loc 1 272 31 is_stmt 0 view .LVU20
+  86 0002 0278     		ldrb	r2, [r0]	@ zero_extendqisi2
+  87              		.loc 1 272 18 view .LVU21
+  88 0004 0020     		movs	r0, #0
+  89              	.LVL6:
+  90              		.loc 1 272 18 view .LVU22
+  91 0006 62F30700 		bfi	r0, r2, #0, #8
+ 273:Components/Device/Src/referee_system.c ****   u64val.byte[1] = change_info[1];
+  92              		.loc 1 273 3 is_stmt 1 view .LVU23
+  93              		.loc 1 273 18 is_stmt 0 view .LVU24
+  94 000a 5A78     		ldrb	r2, [r3, #1]	@ zero_extendqisi2
+  95 000c 62F30F20 		bfi	r0, r2, #8, #8
+ 274:Components/Device/Src/referee_system.c ****   u64val.byte[2] = change_info[2];
+  96              		.loc 1 274 3 is_stmt 1 view .LVU25
+  97              		.loc 1 274 18 is_stmt 0 view .LVU26
+  98 0010 9A78     		ldrb	r2, [r3, #2]	@ zero_extendqisi2
+  99 0012 62F31740 		bfi	r0, r2, #16, #8
+ 275:Components/Device/Src/referee_system.c ****   u64val.byte[3] = change_info[3];
+ 100              		.loc 1 275 3 is_stmt 1 view .LVU27
+ 101              		.loc 1 275 18 is_stmt 0 view .LVU28
+ 102 0016 DB78     		ldrb	r3, [r3, #3]	@ zero_extendqisi2
+ 103              	.LVL7:
+ 104              		.loc 1 275 18 view .LVU29
+ 105 0018 63F31F60 		bfi	r0, r3, #24, #8
+ 276:Components/Device/Src/referee_system.c **** 
+ 277:Components/Device/Src/referee_system.c ****   return u64val.bit32;
+ 106              		.loc 1 277 3 is_stmt 1 view .LVU30
+ 278:Components/Device/Src/referee_system.c **** }
+ 107              		.loc 1 278 1 is_stmt 0 view .LVU31
+ 108 001c 7047     		bx	lr
+ 109              		.cfi_endproc
+ 110              	.LFE3:
+ 112              		.section	.text.bit8TOfloat32,"ax",%progbits
+ 113              		.align	1
+ 114              		.syntax unified
+ 115              		.thumb
+ 116              		.thumb_func
+ 118              	bit8TOfloat32:
+ 119              	.LVL8:
+ 120              	.LFB4:
+ 279:Components/Device/Src/referee_system.c **** /**
+ 280:Components/Device/Src/referee_system.c ****  * @brief  transform the bit8 to float32
+ 281:Components/Device/Src/referee_system.c ****  */
+ 282:Components/Device/Src/referee_system.c **** static float bit8TOfloat32(uint8_t change_info[4])
+ 283:Components/Device/Src/referee_system.c **** {
+ 121              		.loc 1 283 1 is_stmt 1 view -0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 8
+
+
+ 122              		.cfi_startproc
+ 123              		@ args = 0, pretend = 0, frame = 0
+ 124              		@ frame_needed = 0, uses_anonymous_args = 0
+ 125              		@ link register save eliminated.
+ 284:Components/Device/Src/referee_system.c ****   union
+ 126              		.loc 1 284 3 view .LVU33
+ 285:Components/Device/Src/referee_system.c ****   {
+ 286:Components/Device/Src/referee_system.c ****     float float32;
+ 287:Components/Device/Src/referee_system.c ****     uint8_t byte[4];
+ 288:Components/Device/Src/referee_system.c ****   } u32val;
+ 289:Components/Device/Src/referee_system.c **** 
+ 290:Components/Device/Src/referee_system.c ****   u32val.byte[0] = change_info[0];
+ 127              		.loc 1 290 3 view .LVU34
+ 128              		.loc 1 290 31 is_stmt 0 view .LVU35
+ 129 0000 0278     		ldrb	r2, [r0]	@ zero_extendqisi2
+ 130              		.loc 1 290 18 view .LVU36
+ 131 0002 0023     		movs	r3, #0
+ 132              	.LVL9:
+ 133              		.loc 1 290 18 view .LVU37
+ 134 0004 62F30703 		bfi	r3, r2, #0, #8
+ 135              	.LVL10:
+ 291:Components/Device/Src/referee_system.c ****   u32val.byte[1] = change_info[1];
+ 136              		.loc 1 291 3 is_stmt 1 view .LVU38
+ 137              		.loc 1 291 18 is_stmt 0 view .LVU39
+ 138 0008 4278     		ldrb	r2, [r0, #1]	@ zero_extendqisi2
+ 139 000a 62F30F23 		bfi	r3, r2, #8, #8
+ 292:Components/Device/Src/referee_system.c ****   u32val.byte[2] = change_info[2];
+ 140              		.loc 1 292 3 is_stmt 1 view .LVU40
+ 141              		.loc 1 292 18 is_stmt 0 view .LVU41
+ 142 000e 8278     		ldrb	r2, [r0, #2]	@ zero_extendqisi2
+ 143 0010 62F31743 		bfi	r3, r2, #16, #8
+ 293:Components/Device/Src/referee_system.c ****   u32val.byte[3] = change_info[3];
+ 144              		.loc 1 293 3 is_stmt 1 view .LVU42
+ 145              		.loc 1 293 18 is_stmt 0 view .LVU43
+ 146 0014 C278     		ldrb	r2, [r0, #3]	@ zero_extendqisi2
+ 147 0016 62F31F63 		bfi	r3, r2, #24, #8
+ 294:Components/Device/Src/referee_system.c **** 
+ 295:Components/Device/Src/referee_system.c ****   return u32val.float32;
+ 148              		.loc 1 295 3 is_stmt 1 view .LVU44
+ 149              		.loc 1 295 16 is_stmt 0 view .LVU45
+ 150 001a 00EE103A 		vmov	s0, r3
+ 296:Components/Device/Src/referee_system.c **** }
+ 151              		.loc 1 296 1 view .LVU46
+ 152 001e 7047     		bx	lr
+ 153              		.cfi_endproc
+ 154              	.LFE4:
+ 156              		.section	.text.bit8TObit16,"ax",%progbits
+ 157              		.align	1
+ 158              		.syntax unified
+ 159              		.thumb
+ 160              		.thumb_func
+ 162              	bit8TObit16:
+ 163              	.LVL11:
+ 164              	.LFB6:
+ 297:Components/Device/Src/referee_system.c **** //------------------------------------------------------------------------------
+ 298:Components/Device/Src/referee_system.c **** 
+ 299:Components/Device/Src/referee_system.c **** /**
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 9
+
+
+ 300:Components/Device/Src/referee_system.c ****  * @brief  transform the bit32 to bit8
+ 301:Components/Device/Src/referee_system.c ****  */
+ 302:Components/Device/Src/referee_system.c **** static uint8_t bit32TObit8(uint8_t Index_need, uint32_t bit32)
+ 303:Components/Device/Src/referee_system.c **** {
+ 304:Components/Device/Src/referee_system.c ****   union
+ 305:Components/Device/Src/referee_system.c ****   {
+ 306:Components/Device/Src/referee_system.c ****     uint32_t bit32;
+ 307:Components/Device/Src/referee_system.c ****     uint8_t byte[4];
+ 308:Components/Device/Src/referee_system.c ****   } u32val;
+ 309:Components/Device/Src/referee_system.c **** 
+ 310:Components/Device/Src/referee_system.c ****   u32val.bit32 = bit32;
+ 311:Components/Device/Src/referee_system.c **** 
+ 312:Components/Device/Src/referee_system.c ****   return u32val.byte[Index_need];
+ 313:Components/Device/Src/referee_system.c **** }
+ 314:Components/Device/Src/referee_system.c **** //------------------------------------------------------------------------------
+ 315:Components/Device/Src/referee_system.c **** 
+ 316:Components/Device/Src/referee_system.c **** /**
+ 317:Components/Device/Src/referee_system.c ****  * @brief  transform the bit8 to bit16
+ 318:Components/Device/Src/referee_system.c ****  */
+ 319:Components/Device/Src/referee_system.c **** static int16_t bit8TObit16(uint8_t change_info[2])
+ 320:Components/Device/Src/referee_system.c **** {
+ 165              		.loc 1 320 1 is_stmt 1 view -0
+ 166              		.cfi_startproc
+ 167              		@ args = 0, pretend = 0, frame = 0
+ 168              		@ frame_needed = 0, uses_anonymous_args = 0
+ 169              		@ link register save eliminated.
+ 321:Components/Device/Src/referee_system.c ****   union
+ 170              		.loc 1 321 3 view .LVU48
+ 322:Components/Device/Src/referee_system.c ****   {
+ 323:Components/Device/Src/referee_system.c ****     int16_t bit16;
+ 324:Components/Device/Src/referee_system.c ****     uint8_t byte[2];
+ 325:Components/Device/Src/referee_system.c ****   } u16val;
+ 326:Components/Device/Src/referee_system.c **** 
+ 327:Components/Device/Src/referee_system.c ****   u16val.byte[0] = change_info[0];
+ 171              		.loc 1 327 3 view .LVU49
+ 172              		.loc 1 327 31 is_stmt 0 view .LVU50
+ 173 0000 0278     		ldrb	r2, [r0]	@ zero_extendqisi2
+ 174              		.loc 1 327 18 view .LVU51
+ 175 0002 4FF00003 		mov	r3, #0	@ movhi
+ 176              	.LVL12:
+ 177              		.loc 1 327 18 view .LVU52
+ 178 0006 62F30703 		bfi	r3, r2, #0, #8
+ 179              	.LVL13:
+ 328:Components/Device/Src/referee_system.c ****   u16val.byte[1] = change_info[1];
+ 180              		.loc 1 328 3 is_stmt 1 view .LVU53
+ 181              		.loc 1 328 18 is_stmt 0 view .LVU54
+ 182 000a 4278     		ldrb	r2, [r0, #1]	@ zero_extendqisi2
+ 183 000c 62F30F23 		bfi	r3, r2, #8, #8
+ 329:Components/Device/Src/referee_system.c **** 
+ 330:Components/Device/Src/referee_system.c ****   return u16val.bit16;
+ 184              		.loc 1 330 3 is_stmt 1 view .LVU55
+ 331:Components/Device/Src/referee_system.c **** }
+ 185              		.loc 1 331 1 is_stmt 0 view .LVU56
+ 186 0010 18B2     		sxth	r0, r3
+ 187              	.LVL14:
+ 188              		.loc 1 331 1 view .LVU57
+ 189 0012 7047     		bx	lr
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 10
+
+
+ 190              		.cfi_endproc
+ 191              	.LFE6:
+ 193              		.section	.text.Referee_System_Info_Update,"ax",%progbits
+ 194              		.align	1
+ 195              		.syntax unified
+ 196              		.thumb
+ 197              		.thumb_func
+ 199              	Referee_System_Info_Update:
+ 200              	.LVL15:
+ 201              	.LFB1:
+  66:Components/Device/Src/referee_system.c ****   switch (bit8TObit16(&Buff[Referee_System_Info->Index + FrameHeader_Length]))
+ 202              		.loc 1 66 1 is_stmt 1 view -0
+ 203              		.cfi_startproc
+ 204              		@ args = 0, pretend = 0, frame = 0
+ 205              		@ frame_needed = 0, uses_anonymous_args = 0
+  66:Components/Device/Src/referee_system.c ****   switch (bit8TObit16(&Buff[Referee_System_Info->Index + FrameHeader_Length]))
+ 206              		.loc 1 66 1 is_stmt 0 view .LVU59
+ 207 0000 F8B5     		push	{r3, r4, r5, r6, r7, lr}
+ 208              	.LCFI0:
+ 209              		.cfi_def_cfa_offset 24
+ 210              		.cfi_offset 3, -24
+ 211              		.cfi_offset 4, -20
+ 212              		.cfi_offset 5, -16
+ 213              		.cfi_offset 6, -12
+ 214              		.cfi_offset 7, -8
+ 215              		.cfi_offset 14, -4
+ 216 0002 0546     		mov	r5, r0
+ 217 0004 0C46     		mov	r4, r1
+  67:Components/Device/Src/referee_system.c ****   {
+ 218              		.loc 1 67 3 is_stmt 1 view .LVU60
+  67:Components/Device/Src/referee_system.c ****   {
+ 219              		.loc 1 67 48 is_stmt 0 view .LVU61
+ 220 0006 0E78     		ldrb	r6, [r1]	@ zero_extendqisi2
+  67:Components/Device/Src/referee_system.c ****   {
+ 221              		.loc 1 67 28 view .LVU62
+ 222 0008 701D     		adds	r0, r6, #5
+ 223              	.LVL16:
+  67:Components/Device/Src/referee_system.c ****   {
+ 224              		.loc 1 67 11 view .LVU63
+ 225 000a 2844     		add	r0, r0, r5
+ 226 000c FFF7FEFF 		bl	bit8TObit16
+ 227              	.LVL17:
+  67:Components/Device/Src/referee_system.c ****   {
+ 228              		.loc 1 67 3 view .LVU64
+ 229 0010 40F20E23 		movw	r3, #526
+ 230 0014 9842     		cmp	r0, r3
+ 231 0016 00F3BA80 		bgt	.L5
+ 232 001a B0F5007F 		cmp	r0, #512
+ 233 001e 14DD     		ble	.L30
+ 234 0020 A0F20123 		subw	r3, r0, #513
+ 235 0024 0D2B     		cmp	r3, #13
+ 236 0026 00F2B280 		bhi	.L5
+ 237 002a DFE813F0 		tbh	[pc, r3, lsl #1]
+ 238              	.L14:
+ 239 002e C700     		.2byte	(.L26-.L14)/2
+ 240 0030 0C01     		.2byte	(.L25-.L14)/2
+ 241 0032 2901     		.2byte	(.L24-.L14)/2
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 11
+
+
+ 242 0034 4401     		.2byte	(.L23-.L14)/2
+ 243 0036 B000     		.2byte	(.L5-.L14)/2
+ 244 0038 5C01     		.2byte	(.L22-.L14)/2
+ 245 003a 6D01     		.2byte	(.L21-.L14)/2
+ 246 003c 8001     		.2byte	(.L20-.L14)/2
+ 247 003e 9501     		.2byte	(.L19-.L14)/2
+ 248 0040 9C01     		.2byte	(.L18-.L14)/2
+ 249 0042 B201     		.2byte	(.L17-.L14)/2
+ 250 0044 F701     		.2byte	(.L16-.L14)/2
+ 251 0046 FC01     		.2byte	(.L15-.L14)/2
+ 252 0048 0A02     		.2byte	(.L13-.L14)/2
+ 253              		.p2align 1
+ 254              	.L30:
+ 255 004a 40F20113 		movw	r3, #257
+ 256 004e 9842     		cmp	r0, r3
+ 257 0050 00F0A280 		beq	.L8
+ 258 0054 B0F5817F 		cmp	r0, #258
+ 259 0058 14DB     		blt	.L31
+ 260 005a B0F5827F 		cmp	r0, #260
+ 261 005e 00F0A280 		beq	.L27
+ 262 0062 40F20513 		movw	r3, #261
+ 263 0066 9842     		cmp	r0, r3
+ 264 0068 40F09180 		bne	.L5
+ 120:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_info.dart_info = bit8TObit16(&Buff[Referee_System_Info->Index + Frame
+ 265              		.loc 1 120 5 is_stmt 1 view .LVU65
+ 120:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_info.dart_info = bit8TObit16(&Buff[Referee_System_Info->Index + Frame
+ 266              		.loc 1 120 62 is_stmt 0 view .LVU66
+ 267 006c AB19     		adds	r3, r5, r6
+ 268 006e DB79     		ldrb	r3, [r3, #7]	@ zero_extendqisi2
+ 120:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_info.dart_info = bit8TObit16(&Buff[Referee_System_Info->Index + Frame
+ 269              		.loc 1 120 56 view .LVU67
+ 270 0070 84F83630 		strb	r3, [r4, #54]
+ 121:Components/Device/Src/referee_system.c ****     break;
+ 271              		.loc 1 121 5 is_stmt 1 view .LVU68
+ 121:Components/Device/Src/referee_system.c ****     break;
+ 272              		.loc 1 121 65 is_stmt 0 view .LVU69
+ 273 0074 06F10800 		add	r0, r6, #8
+ 121:Components/Device/Src/referee_system.c ****     break;
+ 274              		.loc 1 121 48 view .LVU70
+ 275 0078 2844     		add	r0, r0, r5
+ 276 007a FFF7FEFF 		bl	bit8TObit16
+ 277              	.LVL18:
+ 121:Components/Device/Src/referee_system.c ****     break;
+ 278              		.loc 1 121 46 view .LVU71
+ 279 007e A4F83700 		strh	r0, [r4, #55]	@ unaligned
+ 122:Components/Device/Src/referee_system.c **** #endif
+ 280              		.loc 1 122 5 is_stmt 1 view .LVU72
+ 281 0082 84E0     		b	.L5
+ 282              	.L31:
+  67:Components/Device/Src/referee_system.c ****   {
+ 283              		.loc 1 67 3 is_stmt 0 view .LVU73
+ 284 0084 0228     		cmp	r0, #2
+ 285 0086 00F08380 		beq	.L10
+ 286 008a 0328     		cmp	r0, #3
+ 287 008c 61D1     		bne	.L32
+  86:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_2_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 288              		.loc 1 86 5 is_stmt 1 view .LVU74
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 12
+
+
+  86:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_2_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 289              		.loc 1 86 74 is_stmt 0 view .LVU75
+ 290 008e F01D     		adds	r0, r6, #7
+  86:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_2_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 291              		.loc 1 86 57 view .LVU76
+ 292 0090 2844     		add	r0, r0, r5
+ 293 0092 FFF7FEFF 		bl	bit8TObit16
+ 294              	.LVL19:
+  86:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_2_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 295              		.loc 1 86 55 view .LVU77
+ 296 0096 A4F80F00 		strh	r0, [r4, #15]	@ unaligned
+  87:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_3_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 297              		.loc 1 87 5 is_stmt 1 view .LVU78
+  87:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_3_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 298              		.loc 1 87 74 is_stmt 0 view .LVU79
+ 299 009a 06F10900 		add	r0, r6, #9
+  87:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_3_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 300              		.loc 1 87 57 view .LVU80
+ 301 009e 2844     		add	r0, r0, r5
+ 302 00a0 FFF7FEFF 		bl	bit8TObit16
+ 303              	.LVL20:
+  87:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_3_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 304              		.loc 1 87 55 view .LVU81
+ 305 00a4 A4F81100 		strh	r0, [r4, #17]	@ unaligned
+  88:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_4_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 306              		.loc 1 88 5 is_stmt 1 view .LVU82
+  88:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_4_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 307              		.loc 1 88 74 is_stmt 0 view .LVU83
+ 308 00a8 06F10B00 		add	r0, r6, #11
+  88:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_4_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 309              		.loc 1 88 57 view .LVU84
+ 310 00ac 2844     		add	r0, r0, r5
+ 311 00ae FFF7FEFF 		bl	bit8TObit16
+ 312              	.LVL21:
+  88:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_4_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 313              		.loc 1 88 55 view .LVU85
+ 314 00b2 A4F81300 		strh	r0, [r4, #19]	@ unaligned
+  89:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_7_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 315              		.loc 1 89 5 is_stmt 1 view .LVU86
+  89:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_7_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 316              		.loc 1 89 74 is_stmt 0 view .LVU87
+ 317 00b6 06F10D00 		add	r0, r6, #13
+  89:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_7_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 318              		.loc 1 89 57 view .LVU88
+ 319 00ba 2844     		add	r0, r0, r5
+ 320 00bc FFF7FEFF 		bl	bit8TObit16
+ 321              	.LVL22:
+  89:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_7_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 322              		.loc 1 89 55 view .LVU89
+ 323 00c0 A4F81500 		strh	r0, [r4, #21]	@ unaligned
+  90:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_outpost_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 324              		.loc 1 90 5 is_stmt 1 view .LVU90
+  90:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_outpost_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 325              		.loc 1 90 74 is_stmt 0 view .LVU91
+ 326 00c4 06F11100 		add	r0, r6, #17
+  90:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_outpost_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 327              		.loc 1 90 57 view .LVU92
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 13
+
+
+ 328 00c8 2844     		add	r0, r0, r5
+ 329 00ca FFF7FEFF 		bl	bit8TObit16
+ 330              	.LVL23:
+  90:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_outpost_HP = bit8TObit16(&Buff[Referee_System_Info->Inde
+ 331              		.loc 1 90 55 view .LVU93
+ 332 00ce A4F81900 		strh	r0, [r4, #25]	@ unaligned
+  91:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_base_HP = bit8TObit16(&Buff[Referee_System_Info->Index +
+ 333              		.loc 1 91 5 is_stmt 1 view .LVU94
+  91:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_base_HP = bit8TObit16(&Buff[Referee_System_Info->Index +
+ 334              		.loc 1 91 74 is_stmt 0 view .LVU95
+ 335 00d2 06F11300 		add	r0, r6, #19
+  91:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_base_HP = bit8TObit16(&Buff[Referee_System_Info->Index +
+ 336              		.loc 1 91 57 view .LVU96
+ 337 00d6 2844     		add	r0, r0, r5
+ 338 00d8 FFF7FEFF 		bl	bit8TObit16
+ 339              	.LVL24:
+  91:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.red_base_HP = bit8TObit16(&Buff[Referee_System_Info->Index +
+ 340              		.loc 1 91 55 view .LVU97
+ 341 00dc A4F81B00 		strh	r0, [r4, #27]	@ unaligned
+  92:Components/Device/Src/referee_system.c **** 
+ 342              		.loc 1 92 5 is_stmt 1 view .LVU98
+  92:Components/Device/Src/referee_system.c **** 
+ 343              		.loc 1 92 71 is_stmt 0 view .LVU99
+ 344 00e0 06F11500 		add	r0, r6, #21
+  92:Components/Device/Src/referee_system.c **** 
+ 345              		.loc 1 92 54 view .LVU100
+ 346 00e4 2844     		add	r0, r0, r5
+ 347 00e6 FFF7FEFF 		bl	bit8TObit16
+ 348              	.LVL25:
+  92:Components/Device/Src/referee_system.c **** 
+ 349              		.loc 1 92 52 view .LVU101
+ 350 00ea A4F81D00 		strh	r0, [r4, #29]	@ unaligned
+  94:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_2_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 351              		.loc 1 94 5 is_stmt 1 view .LVU102
+  94:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_2_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 352              		.loc 1 94 75 is_stmt 0 view .LVU103
+ 353 00ee 06F11700 		add	r0, r6, #23
+  94:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_2_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 354              		.loc 1 94 58 view .LVU104
+ 355 00f2 2844     		add	r0, r0, r5
+ 356 00f4 FFF7FEFF 		bl	bit8TObit16
+ 357              	.LVL26:
+  94:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_2_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 358              		.loc 1 94 56 view .LVU105
+ 359 00f8 A4F81F00 		strh	r0, [r4, #31]	@ unaligned
+  95:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_3_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 360              		.loc 1 95 5 is_stmt 1 view .LVU106
+  95:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_3_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 361              		.loc 1 95 75 is_stmt 0 view .LVU107
+ 362 00fc 06F11900 		add	r0, r6, #25
+  95:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_3_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 363              		.loc 1 95 58 view .LVU108
+ 364 0100 2844     		add	r0, r0, r5
+ 365 0102 FFF7FEFF 		bl	bit8TObit16
+ 366              	.LVL27:
+  95:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_3_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 367              		.loc 1 95 56 view .LVU109
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 14
+
+
+ 368 0106 A4F82100 		strh	r0, [r4, #33]	@ unaligned
+  96:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_4_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 369              		.loc 1 96 5 is_stmt 1 view .LVU110
+  96:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_4_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 370              		.loc 1 96 75 is_stmt 0 view .LVU111
+ 371 010a 06F11B00 		add	r0, r6, #27
+  96:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_4_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 372              		.loc 1 96 58 view .LVU112
+ 373 010e 2844     		add	r0, r0, r5
+ 374 0110 FFF7FEFF 		bl	bit8TObit16
+ 375              	.LVL28:
+  96:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_4_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 376              		.loc 1 96 56 view .LVU113
+ 377 0114 A4F82300 		strh	r0, [r4, #35]	@ unaligned
+  97:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_7_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 378              		.loc 1 97 5 is_stmt 1 view .LVU114
+  97:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_7_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 379              		.loc 1 97 75 is_stmt 0 view .LVU115
+ 380 0118 06F11D00 		add	r0, r6, #29
+  97:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_7_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 381              		.loc 1 97 58 view .LVU116
+ 382 011c 2844     		add	r0, r0, r5
+ 383 011e FFF7FEFF 		bl	bit8TObit16
+ 384              	.LVL29:
+  97:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_7_robot_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 385              		.loc 1 97 56 view .LVU117
+ 386 0122 A4F82500 		strh	r0, [r4, #37]	@ unaligned
+  98:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_outpost_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 387              		.loc 1 98 5 is_stmt 1 view .LVU118
+  98:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_outpost_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 388              		.loc 1 98 75 is_stmt 0 view .LVU119
+ 389 0126 06F12100 		add	r0, r6, #33
+  98:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_outpost_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 390              		.loc 1 98 58 view .LVU120
+ 391 012a 2844     		add	r0, r0, r5
+ 392 012c FFF7FEFF 		bl	bit8TObit16
+ 393              	.LVL30:
+  98:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_outpost_HP = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 394              		.loc 1 98 56 view .LVU121
+ 395 0130 A4F82900 		strh	r0, [r4, #41]	@ unaligned
+  99:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_base_HP = bit8TObit16(&Buff[Referee_System_Info->Index 
+ 396              		.loc 1 99 5 is_stmt 1 view .LVU122
+  99:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_base_HP = bit8TObit16(&Buff[Referee_System_Info->Index 
+ 397              		.loc 1 99 75 is_stmt 0 view .LVU123
+ 398 0134 06F12300 		add	r0, r6, #35
+  99:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_base_HP = bit8TObit16(&Buff[Referee_System_Info->Index 
+ 399              		.loc 1 99 58 view .LVU124
+ 400 0138 2844     		add	r0, r0, r5
+ 401 013a FFF7FEFF 		bl	bit8TObit16
+ 402              	.LVL31:
+  99:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_robot_HP.blue_base_HP = bit8TObit16(&Buff[Referee_System_Info->Index 
+ 403              		.loc 1 99 56 view .LVU125
+ 404 013e A4F82B00 		strh	r0, [r4, #43]	@ unaligned
+ 100:Components/Device/Src/referee_system.c ****     break;
+ 405              		.loc 1 100 5 is_stmt 1 view .LVU126
+ 100:Components/Device/Src/referee_system.c ****     break;
+ 406              		.loc 1 100 72 is_stmt 0 view .LVU127
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 15
+
+
+ 407 0142 06F12500 		add	r0, r6, #37
+ 100:Components/Device/Src/referee_system.c ****     break;
+ 408              		.loc 1 100 55 view .LVU128
+ 409 0146 2844     		add	r0, r0, r5
+ 410 0148 FFF7FEFF 		bl	bit8TObit16
+ 411              	.LVL32:
+ 100:Components/Device/Src/referee_system.c ****     break;
+ 412              		.loc 1 100 53 view .LVU129
+ 413 014c A4F82D00 		strh	r0, [r4, #45]	@ unaligned
+ 101:Components/Device/Src/referee_system.c **** #endif
+ 414              		.loc 1 101 5 is_stmt 1 view .LVU130
+ 415 0150 1DE0     		b	.L5
+ 416              	.L32:
+  67:Components/Device/Src/referee_system.c ****   {
+ 417              		.loc 1 67 3 is_stmt 0 view .LVU131
+ 418 0152 0128     		cmp	r0, #1
+ 419 0154 1BD1     		bne	.L5
+  71:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.game_progress = (Buff[Referee_System_Info->Index + FrameHeader
+ 420              		.loc 1 71 5 is_stmt 1 view .LVU132
+  71:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.game_progress = (Buff[Referee_System_Info->Index + FrameHeader
+ 421              		.loc 1 71 54 is_stmt 0 view .LVU133
+ 422 0156 F31D     		adds	r3, r6, #7
+ 423 0158 E95C     		ldrb	r1, [r5, r3]	@ zero_extendqisi2
+  71:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.game_progress = (Buff[Referee_System_Info->Index + FrameHeader
+ 424              		.loc 1 71 48 view .LVU134
+ 425 015a E278     		ldrb	r2, [r4, #3]	@ zero_extendqisi2
+ 426 015c 61F30302 		bfi	r2, r1, #0, #4
+ 427 0160 E270     		strb	r2, [r4, #3]
+  72:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.stage_remain_time = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 428              		.loc 1 72 5 is_stmt 1 view .LVU135
+  72:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.stage_remain_time = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 429              		.loc 1 72 59 is_stmt 0 view .LVU136
+ 430 0162 EB5C     		ldrb	r3, [r5, r3]	@ zero_extendqisi2
+  72:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.stage_remain_time = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 431              		.loc 1 72 132 view .LVU137
+ 432 0164 1B09     		lsrs	r3, r3, #4
+  72:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.stage_remain_time = bit8TObit16(&Buff[Referee_System_Info->Ind
+ 433              		.loc 1 72 52 view .LVU138
+ 434 0166 D2B2     		uxtb	r2, r2
+ 435 0168 63F30712 		bfi	r2, r3, #4, #4
+ 436 016c E270     		strb	r2, [r4, #3]
+  73:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.SyncTimeStamp = bit8TObit64(&Buff[Referee_System_Info->Index +
+ 437              		.loc 1 73 5 is_stmt 1 view .LVU139
+  73:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.SyncTimeStamp = bit8TObit64(&Buff[Referee_System_Info->Index +
+ 438              		.loc 1 73 75 is_stmt 0 view .LVU140
+ 439 016e 06F10800 		add	r0, r6, #8
+  73:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.SyncTimeStamp = bit8TObit64(&Buff[Referee_System_Info->Index +
+ 440              		.loc 1 73 58 view .LVU141
+ 441 0172 2844     		add	r0, r0, r5
+ 442 0174 FFF7FEFF 		bl	bit8TObit16
+ 443              	.LVL33:
+  73:Components/Device/Src/referee_system.c ****     Referee_System_Info->game_status.SyncTimeStamp = bit8TObit64(&Buff[Referee_System_Info->Index +
+ 444              		.loc 1 73 56 view .LVU142
+ 445 0178 A080     		strh	r0, [r4, #4]	@ unaligned
+  74:Components/Device/Src/referee_system.c ****     break;
+ 446              		.loc 1 74 5 is_stmt 1 view .LVU143
+  74:Components/Device/Src/referee_system.c ****     break;
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 16
+
+
+ 447              		.loc 1 74 71 is_stmt 0 view .LVU144
+ 448 017a 06F10A00 		add	r0, r6, #10
+  74:Components/Device/Src/referee_system.c ****     break;
+ 449              		.loc 1 74 54 view .LVU145
+ 450 017e 2844     		add	r0, r0, r5
+ 451 0180 FFF7FEFF 		bl	bit8TObit64
+ 452              	.LVL34:
+  74:Components/Device/Src/referee_system.c ****     break;
+ 453              		.loc 1 74 52 view .LVU146
+ 454 0184 C4F80600 		str	r0, [r4, #6]	@ unaligned
+ 455 0188 0023     		movs	r3, #0
+ 456 018a C4F80A30 		str	r3, [r4, #10]	@ unaligned
+  75:Components/Device/Src/referee_system.c **** #endif
+ 457              		.loc 1 75 5 is_stmt 1 view .LVU147
+ 458              	.L5:
+ 243:Components/Device/Src/referee_system.c **** 
+ 459              		.loc 1 243 1 is_stmt 0 view .LVU148
+ 460 018e F8BD     		pop	{r3, r4, r5, r6, r7, pc}
+ 461              	.LVL35:
+ 462              	.L10:
+  80:Components/Device/Src/referee_system.c ****     break;
+ 463              		.loc 1 80 5 is_stmt 1 view .LVU149
+  80:Components/Device/Src/referee_system.c ****     break;
+ 464              		.loc 1 80 51 is_stmt 0 view .LVU150
+ 465 0190 A819     		adds	r0, r5, r6
+ 466 0192 C379     		ldrb	r3, [r0, #7]	@ zero_extendqisi2
+  80:Components/Device/Src/referee_system.c ****     break;
+ 467              		.loc 1 80 45 view .LVU151
+ 468 0194 A373     		strb	r3, [r4, #14]
+  81:Components/Device/Src/referee_system.c **** #endif
+ 469              		.loc 1 81 5 is_stmt 1 view .LVU152
+ 470 0196 FAE7     		b	.L5
+ 471              	.L8:
+ 106:Components/Device/Src/referee_system.c ****     break;
+ 472              		.loc 1 106 5 view .LVU153
+ 106:Components/Device/Src/referee_system.c ****     break;
+ 473              		.loc 1 106 67 is_stmt 0 view .LVU154
+ 474 0198 F01D     		adds	r0, r6, #7
+ 106:Components/Device/Src/referee_system.c ****     break;
+ 475              		.loc 1 106 50 view .LVU155
+ 476 019a 2844     		add	r0, r0, r5
+ 477 019c FFF7FEFF 		bl	bit8TObit32
+ 478              	.LVL36:
+ 106:Components/Device/Src/referee_system.c ****     break;
+ 479              		.loc 1 106 48 view .LVU156
+ 480 01a0 C4F82F00 		str	r0, [r4, #47]	@ unaligned
+ 107:Components/Device/Src/referee_system.c **** #endif
+ 481              		.loc 1 107 5 is_stmt 1 view .LVU157
+ 482 01a4 F3E7     		b	.L5
+ 483              	.L27:
+ 112:Components/Device/Src/referee_system.c ****     Referee_System_Info->referee_warning.offending_robot_id = Buff[Referee_System_Info->Index + Fra
+ 484              		.loc 1 112 5 view .LVU158
+ 112:Components/Device/Src/referee_system.c ****     Referee_System_Info->referee_warning.offending_robot_id = Buff[Referee_System_Info->Index + Fra
+ 485              		.loc 1 112 54 is_stmt 0 view .LVU159
+ 486 01a6 A819     		adds	r0, r5, r6
+ 487 01a8 C379     		ldrb	r3, [r0, #7]	@ zero_extendqisi2
+ 112:Components/Device/Src/referee_system.c ****     Referee_System_Info->referee_warning.offending_robot_id = Buff[Referee_System_Info->Index + Fra
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 17
+
+
+ 488              		.loc 1 112 48 view .LVU160
+ 489 01aa 84F83330 		strb	r3, [r4, #51]
+ 113:Components/Device/Src/referee_system.c ****     Referee_System_Info->referee_warning.count = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 490              		.loc 1 113 5 is_stmt 1 view .LVU161
+ 113:Components/Device/Src/referee_system.c ****     Referee_System_Info->referee_warning.count = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 491              		.loc 1 113 67 is_stmt 0 view .LVU162
+ 492 01ae 037A     		ldrb	r3, [r0, #8]	@ zero_extendqisi2
+ 113:Components/Device/Src/referee_system.c ****     Referee_System_Info->referee_warning.count = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 493              		.loc 1 113 61 view .LVU163
+ 494 01b0 84F83430 		strb	r3, [r4, #52]
+ 114:Components/Device/Src/referee_system.c ****     break;
+ 495              		.loc 1 114 5 is_stmt 1 view .LVU164
+ 114:Components/Device/Src/referee_system.c ****     break;
+ 496              		.loc 1 114 54 is_stmt 0 view .LVU165
+ 497 01b4 437A     		ldrb	r3, [r0, #9]	@ zero_extendqisi2
+ 114:Components/Device/Src/referee_system.c ****     break;
+ 498              		.loc 1 114 48 view .LVU166
+ 499 01b6 84F83530 		strb	r3, [r4, #53]
+ 115:Components/Device/Src/referee_system.c **** #endif
+ 500              		.loc 1 115 5 is_stmt 1 view .LVU167
+ 501 01ba E8E7     		b	.L5
+ 502              	.L26:
+ 127:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.robot_level = Buff[Referee_System_Info->Index + FrameHeader_L
+ 503              		.loc 1 127 5 view .LVU168
+ 127:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.robot_level = Buff[Referee_System_Info->Index + FrameHeader_L
+ 504              		.loc 1 127 54 is_stmt 0 view .LVU169
+ 505 01bc AB19     		adds	r3, r5, r6
+ 506 01be DA79     		ldrb	r2, [r3, #7]	@ zero_extendqisi2
+ 127:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.robot_level = Buff[Referee_System_Info->Index + FrameHeader_L
+ 507              		.loc 1 127 48 view .LVU170
+ 508 01c0 84F83920 		strb	r2, [r4, #57]
+ 128:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.current_HP = bit8TObit16(&Buff[Referee_System_Info->Index + F
+ 509              		.loc 1 128 5 is_stmt 1 view .LVU171
+ 128:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.current_HP = bit8TObit16(&Buff[Referee_System_Info->Index + F
+ 510              		.loc 1 128 57 is_stmt 0 view .LVU172
+ 511 01c4 1B7A     		ldrb	r3, [r3, #8]	@ zero_extendqisi2
+ 128:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.current_HP = bit8TObit16(&Buff[Referee_System_Info->Index + F
+ 512              		.loc 1 128 51 view .LVU173
+ 513 01c6 84F83A30 		strb	r3, [r4, #58]
+ 129:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.maximum_HP = bit8TObit16(&Buff[Referee_System_Info->Index + F
+ 514              		.loc 1 129 5 is_stmt 1 view .LVU174
+ 129:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.maximum_HP = bit8TObit16(&Buff[Referee_System_Info->Index + F
+ 515              		.loc 1 129 69 is_stmt 0 view .LVU175
+ 516 01ca 06F10900 		add	r0, r6, #9
+ 129:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.maximum_HP = bit8TObit16(&Buff[Referee_System_Info->Index + F
+ 517              		.loc 1 129 52 view .LVU176
+ 518 01ce 2844     		add	r0, r0, r5
+ 519 01d0 FFF7FEFF 		bl	bit8TObit16
+ 520              	.LVL37:
+ 129:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.maximum_HP = bit8TObit16(&Buff[Referee_System_Info->Index + F
+ 521              		.loc 1 129 50 view .LVU177
+ 522 01d4 A4F83B00 		strh	r0, [r4, #59]	@ unaligned
+ 130:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.shooter_barrel_cooling_value = bit8TObit16(&Buff[Referee_Syst
+ 523              		.loc 1 130 5 is_stmt 1 view .LVU178
+ 130:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.shooter_barrel_cooling_value = bit8TObit16(&Buff[Referee_Syst
+ 524              		.loc 1 130 69 is_stmt 0 view .LVU179
+ 525 01d8 06F10B00 		add	r0, r6, #11
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 18
+
+
+ 130:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.shooter_barrel_cooling_value = bit8TObit16(&Buff[Referee_Syst
+ 526              		.loc 1 130 52 view .LVU180
+ 527 01dc 2844     		add	r0, r0, r5
+ 528 01de FFF7FEFF 		bl	bit8TObit16
+ 529              	.LVL38:
+ 130:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.shooter_barrel_cooling_value = bit8TObit16(&Buff[Referee_Syst
+ 530              		.loc 1 130 50 view .LVU181
+ 531 01e2 A4F83D00 		strh	r0, [r4, #61]	@ unaligned
+ 131:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.shooter_barrel_heat_limit = bit8TObit16(&Buff[Referee_System_
+ 532              		.loc 1 131 5 is_stmt 1 view .LVU182
+ 131:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.shooter_barrel_heat_limit = bit8TObit16(&Buff[Referee_System_
+ 533              		.loc 1 131 87 is_stmt 0 view .LVU183
+ 534 01e6 06F10D00 		add	r0, r6, #13
+ 131:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.shooter_barrel_heat_limit = bit8TObit16(&Buff[Referee_System_
+ 535              		.loc 1 131 70 view .LVU184
+ 536 01ea 2844     		add	r0, r0, r5
+ 537 01ec FFF7FEFF 		bl	bit8TObit16
+ 538              	.LVL39:
+ 131:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.shooter_barrel_heat_limit = bit8TObit16(&Buff[Referee_System_
+ 539              		.loc 1 131 68 view .LVU185
+ 540 01f0 A4F83F00 		strh	r0, [r4, #63]	@ unaligned
+ 132:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.chassis_power_limit = bit8TObit16(&Buff[Referee_System_Info->
+ 541              		.loc 1 132 5 is_stmt 1 view .LVU186
+ 132:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.chassis_power_limit = bit8TObit16(&Buff[Referee_System_Info->
+ 542              		.loc 1 132 84 is_stmt 0 view .LVU187
+ 543 01f4 06F10F00 		add	r0, r6, #15
+ 132:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.chassis_power_limit = bit8TObit16(&Buff[Referee_System_Info->
+ 544              		.loc 1 132 67 view .LVU188
+ 545 01f8 2844     		add	r0, r0, r5
+ 546 01fa FFF7FEFF 		bl	bit8TObit16
+ 547              	.LVL40:
+ 132:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.chassis_power_limit = bit8TObit16(&Buff[Referee_System_Info->
+ 548              		.loc 1 132 65 view .LVU189
+ 549 01fe A4F84100 		strh	r0, [r4, #65]	@ unaligned
+ 133:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_gimbal_output = (Buff[Referee_System_Info->Index 
+ 550              		.loc 1 133 5 is_stmt 1 view .LVU190
+ 133:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_gimbal_output = (Buff[Referee_System_Info->Index 
+ 551              		.loc 1 133 78 is_stmt 0 view .LVU191
+ 552 0202 06F11100 		add	r0, r6, #17
+ 133:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_gimbal_output = (Buff[Referee_System_Info->Index 
+ 553              		.loc 1 133 61 view .LVU192
+ 554 0206 2844     		add	r0, r0, r5
+ 555 0208 FFF7FEFF 		bl	bit8TObit16
+ 556              	.LVL41:
+ 133:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_gimbal_output = (Buff[Referee_System_Info->Index 
+ 557              		.loc 1 133 59 view .LVU193
+ 558 020c A4F84300 		strh	r0, [r4, #67]	@ unaligned
+ 134:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_chassis_output = (Buff[Referee_System_Info->Index
+ 559              		.loc 1 134 5 is_stmt 1 view .LVU194
+ 134:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_chassis_output = (Buff[Referee_System_Info->Index
+ 560              		.loc 1 134 72 is_stmt 0 view .LVU195
+ 561 0210 06F11300 		add	r0, r6, #19
+ 562 0214 2A5C     		ldrb	r2, [r5, r0]	@ zero_extendqisi2
+ 134:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_chassis_output = (Buff[Referee_System_Info->Index
+ 563              		.loc 1 134 65 view .LVU196
+ 564 0216 94F84530 		ldrb	r3, [r4, #69]	@ zero_extendqisi2
+ 565 021a 62F30003 		bfi	r3, r2, #0, #1
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 19
+
+
+ 566 021e 84F84530 		strb	r3, [r4, #69]
+ 135:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_shooter_output = (Buff[Referee_System_Info->Index
+ 567              		.loc 1 135 5 is_stmt 1 view .LVU197
+ 135:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_shooter_output = (Buff[Referee_System_Info->Index
+ 568              		.loc 1 135 73 is_stmt 0 view .LVU198
+ 569 0222 2B5C     		ldrb	r3, [r5, r0]	@ zero_extendqisi2
+ 135:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_shooter_output = (Buff[Referee_System_Info->Index
+ 570              		.loc 1 135 151 view .LVU199
+ 571 0224 C3F34003 		ubfx	r3, r3, #1, #1
+ 135:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_status.mains_power_shooter_output = (Buff[Referee_System_Info->Index
+ 572              		.loc 1 135 66 view .LVU200
+ 573 0228 94F84520 		ldrb	r2, [r4, #69]	@ zero_extendqisi2
+ 574 022c 63F34102 		bfi	r2, r3, #1, #1
+ 575 0230 84F84520 		strb	r2, [r4, #69]
+ 136:Components/Device/Src/referee_system.c ****     break;
+ 576              		.loc 1 136 5 is_stmt 1 view .LVU201
+ 136:Components/Device/Src/referee_system.c ****     break;
+ 577              		.loc 1 136 73 is_stmt 0 view .LVU202
+ 578 0234 2B5C     		ldrb	r3, [r5, r0]	@ zero_extendqisi2
+ 136:Components/Device/Src/referee_system.c ****     break;
+ 579              		.loc 1 136 151 view .LVU203
+ 580 0236 C3F38003 		ubfx	r3, r3, #2, #1
+ 136:Components/Device/Src/referee_system.c ****     break;
+ 581              		.loc 1 136 66 view .LVU204
+ 582 023a D2B2     		uxtb	r2, r2
+ 583 023c 63F38202 		bfi	r2, r3, #2, #1
+ 584 0240 84F84520 		strb	r2, [r4, #69]
+ 137:Components/Device/Src/referee_system.c **** #endif
+ 585              		.loc 1 137 5 is_stmt 1 view .LVU205
+ 586 0244 A3E7     		b	.L5
+ 587              	.L25:
+ 142:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_17mm_1_barrel_heat = bit8TObit16(&Buff[Referee_Sys
+ 588              		.loc 1 142 5 view .LVU206
+ 142:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_17mm_1_barrel_heat = bit8TObit16(&Buff[Referee_Sys
+ 589              		.loc 1 142 75 is_stmt 0 view .LVU207
+ 590 0246 06F10F00 		add	r0, r6, #15
+ 142:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_17mm_1_barrel_heat = bit8TObit16(&Buff[Referee_Sys
+ 591              		.loc 1 142 58 view .LVU208
+ 592 024a 2844     		add	r0, r0, r5
+ 593 024c FFF7FEFF 		bl	bit8TObit16
+ 594              	.LVL42:
+ 142:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_17mm_1_barrel_heat = bit8TObit16(&Buff[Referee_Sys
+ 595              		.loc 1 142 56 view .LVU209
+ 596 0250 A4F84600 		strh	r0, [r4, #70]	@ unaligned
+ 143:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_17mm_2_barrel_heat = bit8TObit16(&Buff[Referee_Sys
+ 597              		.loc 1 143 5 is_stmt 1 view .LVU210
+ 143:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_17mm_2_barrel_heat = bit8TObit16(&Buff[Referee_Sys
+ 598              		.loc 1 143 88 is_stmt 0 view .LVU211
+ 599 0254 06F11100 		add	r0, r6, #17
+ 143:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_17mm_2_barrel_heat = bit8TObit16(&Buff[Referee_Sys
+ 600              		.loc 1 143 71 view .LVU212
+ 601 0258 2844     		add	r0, r0, r5
+ 602 025a FFF7FEFF 		bl	bit8TObit16
+ 603              	.LVL43:
+ 143:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_17mm_2_barrel_heat = bit8TObit16(&Buff[Referee_Sys
+ 604              		.loc 1 143 69 view .LVU213
+ 605 025e A4F84800 		strh	r0, [r4, #72]	@ unaligned
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 20
+
+
+ 144:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_42mm_barrel_heat = bit8TObit16(&Buff[Referee_Syste
+ 606              		.loc 1 144 5 is_stmt 1 view .LVU214
+ 144:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_42mm_barrel_heat = bit8TObit16(&Buff[Referee_Syste
+ 607              		.loc 1 144 88 is_stmt 0 view .LVU215
+ 608 0262 06F11300 		add	r0, r6, #19
+ 144:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_42mm_barrel_heat = bit8TObit16(&Buff[Referee_Syste
+ 609              		.loc 1 144 71 view .LVU216
+ 610 0266 2844     		add	r0, r0, r5
+ 611 0268 FFF7FEFF 		bl	bit8TObit16
+ 612              	.LVL44:
+ 144:Components/Device/Src/referee_system.c ****     Referee_System_Info->power_heat_data.shooter_42mm_barrel_heat = bit8TObit16(&Buff[Referee_Syste
+ 613              		.loc 1 144 69 view .LVU217
+ 614 026c A4F84A00 		strh	r0, [r4, #74]	@ unaligned
+ 145:Components/Device/Src/referee_system.c ****     break;
+ 615              		.loc 1 145 5 is_stmt 1 view .LVU218
+ 145:Components/Device/Src/referee_system.c ****     break;
+ 616              		.loc 1 145 86 is_stmt 0 view .LVU219
+ 617 0270 06F11500 		add	r0, r6, #21
+ 145:Components/Device/Src/referee_system.c ****     break;
+ 618              		.loc 1 145 69 view .LVU220
+ 619 0274 2844     		add	r0, r0, r5
+ 620 0276 FFF7FEFF 		bl	bit8TObit16
+ 621              	.LVL45:
+ 145:Components/Device/Src/referee_system.c ****     break;
+ 622              		.loc 1 145 67 view .LVU221
+ 623 027a A4F84C00 		strh	r0, [r4, #76]	@ unaligned
+ 146:Components/Device/Src/referee_system.c **** #endif
+ 624              		.loc 1 146 5 is_stmt 1 view .LVU222
+ 625 027e 86E7     		b	.L5
+ 626              	.L24:
+ 151:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.y = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHeader
+ 627              		.loc 1 151 5 view .LVU223
+ 151:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.y = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHeader
+ 628              		.loc 1 151 59 is_stmt 0 view .LVU224
+ 629 0280 F01D     		adds	r0, r6, #7
+ 151:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.y = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHeader
+ 630              		.loc 1 151 40 view .LVU225
+ 631 0282 2844     		add	r0, r0, r5
+ 632 0284 FFF7FEFF 		bl	bit8TOfloat32
+ 633              	.LVL46:
+ 151:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.y = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHeader
+ 634              		.loc 1 151 38 view .LVU226
+ 635 0288 10EE103A 		vmov	r3, s0
+ 636 028c C4F84E30 		str	r3, [r4, #78]	@ unaligned
+ 152:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.angle = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHe
+ 637              		.loc 1 152 5 is_stmt 1 view .LVU227
+ 152:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.angle = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHe
+ 638              		.loc 1 152 59 is_stmt 0 view .LVU228
+ 639 0290 06F10B00 		add	r0, r6, #11
+ 152:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.angle = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHe
+ 640              		.loc 1 152 40 view .LVU229
+ 641 0294 2844     		add	r0, r0, r5
+ 642 0296 FFF7FEFF 		bl	bit8TOfloat32
+ 643              	.LVL47:
+ 152:Components/Device/Src/referee_system.c ****     Referee_System_Info->robot_pos.angle = bit8TOfloat32(&Buff[Referee_System_Info->Index + FrameHe
+ 644              		.loc 1 152 38 view .LVU230
+ 645 029a 10EE103A 		vmov	r3, s0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 21
+
+
+ 646 029e C4F85230 		str	r3, [r4, #82]	@ unaligned
+ 153:Components/Device/Src/referee_system.c ****     break;
+ 647              		.loc 1 153 5 is_stmt 1 view .LVU231
+ 153:Components/Device/Src/referee_system.c ****     break;
+ 648              		.loc 1 153 63 is_stmt 0 view .LVU232
+ 649 02a2 06F10F00 		add	r0, r6, #15
+ 153:Components/Device/Src/referee_system.c ****     break;
+ 650              		.loc 1 153 44 view .LVU233
+ 651 02a6 2844     		add	r0, r0, r5
+ 652 02a8 FFF7FEFF 		bl	bit8TOfloat32
+ 653              	.LVL48:
+ 153:Components/Device/Src/referee_system.c ****     break;
+ 654              		.loc 1 153 42 view .LVU234
+ 655 02ac 10EE103A 		vmov	r3, s0
+ 656 02b0 C4F85630 		str	r3, [r4, #86]	@ unaligned
+ 154:Components/Device/Src/referee_system.c **** #endif
+ 657              		.loc 1 154 5 is_stmt 1 view .LVU235
+ 658 02b4 6BE7     		b	.L5
+ 659              	.L23:
+ 159:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.cooling_buff = Buff[Referee_System_Info->Index + FrameHeader_Length +
+ 660              		.loc 1 159 5 view .LVU236
+ 159:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.cooling_buff = Buff[Referee_System_Info->Index + FrameHeader_Length +
+ 661              		.loc 1 159 51 is_stmt 0 view .LVU237
+ 662 02b6 AF19     		adds	r7, r5, r6
+ 663 02b8 FB79     		ldrb	r3, [r7, #7]	@ zero_extendqisi2
+ 159:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.cooling_buff = Buff[Referee_System_Info->Index + FrameHeader_Length +
+ 664              		.loc 1 159 45 view .LVU238
+ 665 02ba 84F85A30 		strb	r3, [r4, #90]
+ 160:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.defence_buff = Buff[Referee_System_Info->Index + FrameHeader_Length +
+ 666              		.loc 1 160 5 is_stmt 1 view .LVU239
+ 160:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.defence_buff = Buff[Referee_System_Info->Index + FrameHeader_Length +
+ 667              		.loc 1 160 50 is_stmt 0 view .LVU240
+ 668 02be 3B7A     		ldrb	r3, [r7, #8]	@ zero_extendqisi2
+ 160:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.defence_buff = Buff[Referee_System_Info->Index + FrameHeader_Length +
+ 669              		.loc 1 160 44 view .LVU241
+ 670 02c0 84F85A30 		strb	r3, [r4, #90]
+ 161:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.vulnerability_buff = Buff[Referee_System_Info->Index + FrameHeader_Le
+ 671              		.loc 1 161 5 is_stmt 1 view .LVU242
+ 161:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.vulnerability_buff = Buff[Referee_System_Info->Index + FrameHeader_Le
+ 672              		.loc 1 161 50 is_stmt 0 view .LVU243
+ 673 02c4 7B7A     		ldrb	r3, [r7, #9]	@ zero_extendqisi2
+ 161:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.vulnerability_buff = Buff[Referee_System_Info->Index + FrameHeader_Le
+ 674              		.loc 1 161 44 view .LVU244
+ 675 02c6 84F85A30 		strb	r3, [r4, #90]
+ 162:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.attack_buff = bit8TObit16(&Buff[Referee_System_Info->Index + FrameHea
+ 676              		.loc 1 162 5 is_stmt 1 view .LVU245
+ 162:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.attack_buff = bit8TObit16(&Buff[Referee_System_Info->Index + FrameHea
+ 677              		.loc 1 162 56 is_stmt 0 view .LVU246
+ 678 02ca BB7A     		ldrb	r3, [r7, #10]	@ zero_extendqisi2
+ 162:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.attack_buff = bit8TObit16(&Buff[Referee_System_Info->Index + FrameHea
+ 679              		.loc 1 162 50 view .LVU247
+ 680 02cc 84F85A30 		strb	r3, [r4, #90]
+ 163:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.remaining_energy = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 681              		.loc 1 163 5 is_stmt 1 view .LVU248
+ 163:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.remaining_energy = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 682              		.loc 1 163 62 is_stmt 0 view .LVU249
+ 683 02d0 06F10B00 		add	r0, r6, #11
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 22
+
+
+ 163:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.remaining_energy = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 684              		.loc 1 163 45 view .LVU250
+ 685 02d4 2844     		add	r0, r0, r5
+ 686 02d6 FFF7FEFF 		bl	bit8TObit16
+ 687              	.LVL49:
+ 163:Components/Device/Src/referee_system.c ****     Referee_System_Info->buff.remaining_energy = Buff[Referee_System_Info->Index + FrameHeader_Leng
+ 688              		.loc 1 163 43 view .LVU251
+ 689 02da A4F85A00 		strh	r0, [r4, #90]	@ unaligned
+ 164:Components/Device/Src/referee_system.c ****     break;
+ 690              		.loc 1 164 5 is_stmt 1 view .LVU252
+ 164:Components/Device/Src/referee_system.c ****     break;
+ 691              		.loc 1 164 54 is_stmt 0 view .LVU253
+ 692 02de 3B7B     		ldrb	r3, [r7, #12]	@ zero_extendqisi2
+ 164:Components/Device/Src/referee_system.c ****     break;
+ 693              		.loc 1 164 48 view .LVU254
+ 694 02e0 84F85A30 		strb	r3, [r4, #90]
+ 165:Components/Device/Src/referee_system.c **** #endif
+ 695              		.loc 1 165 5 is_stmt 1 view .LVU255
+ 696 02e4 53E7     		b	.L5
+ 697              	.L22:
+ 170:Components/Device/Src/referee_system.c ****     Referee_System_Info->hurt_data.HP_deduction_reason = (Buff[Referee_System_Info->Index + FrameHe
+ 698              		.loc 1 170 5 view .LVU256
+ 170:Components/Device/Src/referee_system.c ****     Referee_System_Info->hurt_data.HP_deduction_reason = (Buff[Referee_System_Info->Index + FrameHe
+ 699              		.loc 1 170 51 is_stmt 0 view .LVU257
+ 700 02e6 F01D     		adds	r0, r6, #7
+ 701 02e8 2A5C     		ldrb	r2, [r5, r0]	@ zero_extendqisi2
+ 170:Components/Device/Src/referee_system.c ****     Referee_System_Info->hurt_data.HP_deduction_reason = (Buff[Referee_System_Info->Index + FrameHe
+ 702              		.loc 1 170 45 view .LVU258
+ 703 02ea 94F85C30 		ldrb	r3, [r4, #92]	@ zero_extendqisi2
+ 704 02ee 62F30303 		bfi	r3, r2, #0, #4
+ 705 02f2 84F85C30 		strb	r3, [r4, #92]
+ 171:Components/Device/Src/referee_system.c ****     break;
+ 706              		.loc 1 171 5 is_stmt 1 view .LVU259
+ 171:Components/Device/Src/referee_system.c ****     break;
+ 707              		.loc 1 171 63 is_stmt 0 view .LVU260
+ 708 02f6 2B5C     		ldrb	r3, [r5, r0]	@ zero_extendqisi2
+ 171:Components/Device/Src/referee_system.c ****     break;
+ 709              		.loc 1 171 136 view .LVU261
+ 710 02f8 1B09     		lsrs	r3, r3, #4
+ 171:Components/Device/Src/referee_system.c ****     break;
+ 711              		.loc 1 171 56 view .LVU262
+ 712 02fa 94F85C20 		ldrb	r2, [r4, #92]	@ zero_extendqisi2
+ 713 02fe 63F30712 		bfi	r2, r3, #4, #4
+ 714 0302 84F85C20 		strb	r2, [r4, #92]
+ 172:Components/Device/Src/referee_system.c **** #endif
+ 715              		.loc 1 172 5 is_stmt 1 view .LVU263
+ 716 0306 42E7     		b	.L5
+ 717              	.L21:
+ 177:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.shooter_number = Buff[Referee_System_Info->Index + FrameHeader_
+ 718              		.loc 1 177 5 view .LVU264
+ 177:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.shooter_number = Buff[Referee_System_Info->Index + FrameHeader_
+ 719              		.loc 1 177 55 is_stmt 0 view .LVU265
+ 720 0308 AB19     		adds	r3, r5, r6
+ 721 030a DA79     		ldrb	r2, [r3, #7]	@ zero_extendqisi2
+ 177:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.shooter_number = Buff[Referee_System_Info->Index + FrameHeader_
+ 722              		.loc 1 177 49 view .LVU266
+ 723 030c 84F85D20 		strb	r2, [r4, #93]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 23
+
+
+ 178:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.launching_frequency = Buff[Referee_System_Info->Index + FrameHe
+ 724              		.loc 1 178 5 is_stmt 1 view .LVU267
+ 178:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.launching_frequency = Buff[Referee_System_Info->Index + FrameHe
+ 725              		.loc 1 178 58 is_stmt 0 view .LVU268
+ 726 0310 1A7A     		ldrb	r2, [r3, #8]	@ zero_extendqisi2
+ 178:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.launching_frequency = Buff[Referee_System_Info->Index + FrameHe
+ 727              		.loc 1 178 52 view .LVU269
+ 728 0312 84F85E20 		strb	r2, [r4, #94]
+ 179:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.initial_speed = bit8TOfloat32(&Buff[Referee_System_Info->Index 
+ 729              		.loc 1 179 5 is_stmt 1 view .LVU270
+ 179:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.initial_speed = bit8TOfloat32(&Buff[Referee_System_Info->Index 
+ 730              		.loc 1 179 63 is_stmt 0 view .LVU271
+ 731 0316 5B7A     		ldrb	r3, [r3, #9]	@ zero_extendqisi2
+ 179:Components/Device/Src/referee_system.c ****     Referee_System_Info->shoot_data.initial_speed = bit8TOfloat32(&Buff[Referee_System_Info->Index 
+ 732              		.loc 1 179 57 view .LVU272
+ 733 0318 84F85F30 		strb	r3, [r4, #95]
+ 180:Components/Device/Src/referee_system.c ****     break;
+ 734              		.loc 1 180 5 is_stmt 1 view .LVU273
+ 180:Components/Device/Src/referee_system.c ****     break;
+ 735              		.loc 1 180 72 is_stmt 0 view .LVU274
+ 736 031c 06F10A00 		add	r0, r6, #10
+ 180:Components/Device/Src/referee_system.c ****     break;
+ 737              		.loc 1 180 53 view .LVU275
+ 738 0320 2844     		add	r0, r0, r5
+ 739 0322 FFF7FEFF 		bl	bit8TOfloat32
+ 740              	.LVL50:
+ 180:Components/Device/Src/referee_system.c ****     break;
+ 741              		.loc 1 180 51 view .LVU276
+ 742 0326 10EE103A 		vmov	r3, s0
+ 743 032a 2366     		str	r3, [r4, #96]	@ unaligned
+ 181:Components/Device/Src/referee_system.c **** #endif
+ 744              		.loc 1 181 5 is_stmt 1 view .LVU277
+ 745 032c 2FE7     		b	.L5
+ 746              	.L20:
+ 186:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.projectile_allowance_42mm = bit8TObit16(&Buff[Referee
+ 747              		.loc 1 186 5 view .LVU278
+ 186:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.projectile_allowance_42mm = bit8TObit16(&Buff[Referee
+ 748              		.loc 1 186 92 is_stmt 0 view .LVU279
+ 749 032e F01D     		adds	r0, r6, #7
+ 186:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.projectile_allowance_42mm = bit8TObit16(&Buff[Referee
+ 750              		.loc 1 186 75 view .LVU280
+ 751 0330 2844     		add	r0, r0, r5
+ 752 0332 FFF7FEFF 		bl	bit8TObit16
+ 753              	.LVL51:
+ 186:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.projectile_allowance_42mm = bit8TObit16(&Buff[Referee
+ 754              		.loc 1 186 73 view .LVU281
+ 755 0336 A4F86400 		strh	r0, [r4, #100]	@ unaligned
+ 187:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.remaining_gold_coin = bit8TObit16(&Buff[Referee_Syste
+ 756              		.loc 1 187 5 is_stmt 1 view .LVU282
+ 187:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.remaining_gold_coin = bit8TObit16(&Buff[Referee_Syste
+ 757              		.loc 1 187 92 is_stmt 0 view .LVU283
+ 758 033a 06F10900 		add	r0, r6, #9
+ 187:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.remaining_gold_coin = bit8TObit16(&Buff[Referee_Syste
+ 759              		.loc 1 187 75 view .LVU284
+ 760 033e 2844     		add	r0, r0, r5
+ 761 0340 FFF7FEFF 		bl	bit8TObit16
+ 762              	.LVL52:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 24
+
+
+ 187:Components/Device/Src/referee_system.c ****     Referee_System_Info->projectile_allowance.remaining_gold_coin = bit8TObit16(&Buff[Referee_Syste
+ 763              		.loc 1 187 73 view .LVU285
+ 764 0344 A4F86600 		strh	r0, [r4, #102]	@ unaligned
+ 188:Components/Device/Src/referee_system.c ****     break;
+ 765              		.loc 1 188 5 is_stmt 1 view .LVU286
+ 188:Components/Device/Src/referee_system.c ****     break;
+ 766              		.loc 1 188 86 is_stmt 0 view .LVU287
+ 767 0348 06F10B00 		add	r0, r6, #11
+ 188:Components/Device/Src/referee_system.c ****     break;
+ 768              		.loc 1 188 69 view .LVU288
+ 769 034c 2844     		add	r0, r0, r5
+ 770 034e FFF7FEFF 		bl	bit8TObit16
+ 771              	.LVL53:
+ 188:Components/Device/Src/referee_system.c ****     break;
+ 772              		.loc 1 188 67 view .LVU289
+ 773 0352 A4F86800 		strh	r0, [r4, #104]	@ unaligned
+ 189:Components/Device/Src/referee_system.c **** #endif
+ 774              		.loc 1 189 5 is_stmt 1 view .LVU290
+ 775 0356 1AE7     		b	.L5
+ 776              	.L19:
+ 194:Components/Device/Src/referee_system.c ****     break;
+ 777              		.loc 1 194 5 view .LVU291
+ 194:Components/Device/Src/referee_system.c ****     break;
+ 778              		.loc 1 194 69 is_stmt 0 view .LVU292
+ 779 0358 F01D     		adds	r0, r6, #7
+ 194:Components/Device/Src/referee_system.c ****     break;
+ 780              		.loc 1 194 52 view .LVU293
+ 781 035a 2844     		add	r0, r0, r5
+ 782 035c FFF7FEFF 		bl	bit8TObit32
+ 783              	.LVL54:
+ 194:Components/Device/Src/referee_system.c ****     break;
+ 784              		.loc 1 194 50 view .LVU294
+ 785 0360 C4F86A00 		str	r0, [r4, #106]	@ unaligned
+ 195:Components/Device/Src/referee_system.c **** #endif
+ 786              		.loc 1 195 5 is_stmt 1 view .LVU295
+ 787 0364 13E7     		b	.L5
+ 788              	.L18:
+ 200:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.reserved = Buff[Referee_System_Info->Index + FrameHeader_L
+ 789              		.loc 1 200 5 view .LVU296
+ 200:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.reserved = Buff[Referee_System_Info->Index + FrameHeader_L
+ 790              		.loc 1 200 75 is_stmt 0 view .LVU297
+ 791 0366 AB19     		adds	r3, r5, r6
+ 792 0368 DA79     		ldrb	r2, [r3, #7]	@ zero_extendqisi2
+ 200:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.reserved = Buff[Referee_System_Info->Index + FrameHeader_L
+ 793              		.loc 1 200 69 view .LVU298
+ 794 036a 84F86E20 		strb	r2, [r4, #110]
+ 201:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.target_change_time = bit8TObit16(&Buff[Referee_System_Info
+ 795              		.loc 1 201 5 is_stmt 1 view .LVU299
+ 201:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.target_change_time = bit8TObit16(&Buff[Referee_System_Info
+ 796              		.loc 1 201 57 is_stmt 0 view .LVU300
+ 797 036e 1B7A     		ldrb	r3, [r3, #8]	@ zero_extendqisi2
+ 201:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.target_change_time = bit8TObit16(&Buff[Referee_System_Info
+ 798              		.loc 1 201 51 view .LVU301
+ 799 0370 84F86F30 		strb	r3, [r4, #111]
+ 202:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.latest_launch_cmd_time = bit8TObit16(&Buff[Referee_System_
+ 800              		.loc 1 202 5 is_stmt 1 view .LVU302
+ 202:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.latest_launch_cmd_time = bit8TObit16(&Buff[Referee_System_
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 25
+
+
+ 801              		.loc 1 202 80 is_stmt 0 view .LVU303
+ 802 0374 06F10900 		add	r0, r6, #9
+ 202:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.latest_launch_cmd_time = bit8TObit16(&Buff[Referee_System_
+ 803              		.loc 1 202 63 view .LVU304
+ 804 0378 2844     		add	r0, r0, r5
+ 805 037a FFF7FEFF 		bl	bit8TObit16
+ 806              	.LVL55:
+ 202:Components/Device/Src/referee_system.c ****     Referee_System_Info->dart_client_cmd.latest_launch_cmd_time = bit8TObit16(&Buff[Referee_System_
+ 807              		.loc 1 202 61 view .LVU305
+ 808 037e A4F87000 		strh	r0, [r4, #112]	@ unaligned
+ 203:Components/Device/Src/referee_system.c ****     break;
+ 809              		.loc 1 203 5 is_stmt 1 view .LVU306
+ 203:Components/Device/Src/referee_system.c ****     break;
+ 810              		.loc 1 203 84 is_stmt 0 view .LVU307
+ 811 0382 06F10B00 		add	r0, r6, #11
+ 203:Components/Device/Src/referee_system.c ****     break;
+ 812              		.loc 1 203 67 view .LVU308
+ 813 0386 2844     		add	r0, r0, r5
+ 814 0388 FFF7FEFF 		bl	bit8TObit16
+ 815              	.LVL56:
+ 203:Components/Device/Src/referee_system.c ****     break;
+ 816              		.loc 1 203 65 view .LVU309
+ 817 038c A4F87200 		strh	r0, [r4, #114]	@ unaligned
+ 204:Components/Device/Src/referee_system.c **** #endif
+ 818              		.loc 1 204 5 is_stmt 1 view .LVU310
+ 819 0390 FDE6     		b	.L5
+ 820              	.L17:
+ 209:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.hero_y = bit8TOfloat32(&Buff[Referee_System_Info->In
+ 821              		.loc 1 209 5 view .LVU311
+ 209:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.hero_y = bit8TOfloat32(&Buff[Referee_System_Info->In
+ 822              		.loc 1 209 76 is_stmt 0 view .LVU312
+ 823 0392 F01D     		adds	r0, r6, #7
+ 209:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.hero_y = bit8TOfloat32(&Buff[Referee_System_Info->In
+ 824              		.loc 1 209 57 view .LVU313
+ 825 0394 2844     		add	r0, r0, r5
+ 826 0396 FFF7FEFF 		bl	bit8TOfloat32
+ 827              	.LVL57:
+ 209:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.hero_y = bit8TOfloat32(&Buff[Referee_System_Info->In
+ 828              		.loc 1 209 55 view .LVU314
+ 829 039a 10EE103A 		vmov	r3, s0
+ 830 039e 6367     		str	r3, [r4, #116]	@ unaligned
+ 210:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.engineer_x = bit8TOfloat32(&Buff[Referee_System_Info
+ 831              		.loc 1 210 5 is_stmt 1 view .LVU315
+ 210:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.engineer_x = bit8TOfloat32(&Buff[Referee_System_Info
+ 832              		.loc 1 210 76 is_stmt 0 view .LVU316
+ 833 03a0 06F10B00 		add	r0, r6, #11
+ 210:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.engineer_x = bit8TOfloat32(&Buff[Referee_System_Info
+ 834              		.loc 1 210 57 view .LVU317
+ 835 03a4 2844     		add	r0, r0, r5
+ 836 03a6 FFF7FEFF 		bl	bit8TOfloat32
+ 837              	.LVL58:
+ 210:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.engineer_x = bit8TOfloat32(&Buff[Referee_System_Info
+ 838              		.loc 1 210 55 view .LVU318
+ 839 03aa 10EE103A 		vmov	r3, s0
+ 840 03ae A367     		str	r3, [r4, #120]	@ unaligned
+ 211:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.engineer_y = bit8TOfloat32(&Buff[Referee_System_Info
+ 841              		.loc 1 211 5 is_stmt 1 view .LVU319
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 26
+
+
+ 211:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.engineer_y = bit8TOfloat32(&Buff[Referee_System_Info
+ 842              		.loc 1 211 80 is_stmt 0 view .LVU320
+ 843 03b0 06F10F00 		add	r0, r6, #15
+ 211:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.engineer_y = bit8TOfloat32(&Buff[Referee_System_Info
+ 844              		.loc 1 211 61 view .LVU321
+ 845 03b4 2844     		add	r0, r0, r5
+ 846 03b6 FFF7FEFF 		bl	bit8TOfloat32
+ 847              	.LVL59:
+ 211:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.engineer_y = bit8TOfloat32(&Buff[Referee_System_Info
+ 848              		.loc 1 211 59 view .LVU322
+ 849 03ba 10EE103A 		vmov	r3, s0
+ 850 03be E367     		str	r3, [r4, #124]	@ unaligned
+ 212:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_3_x = bit8TOfloat32(&Buff[Referee_System_In
+ 851              		.loc 1 212 5 is_stmt 1 view .LVU323
+ 212:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_3_x = bit8TOfloat32(&Buff[Referee_System_In
+ 852              		.loc 1 212 80 is_stmt 0 view .LVU324
+ 853 03c0 06F11300 		add	r0, r6, #19
+ 212:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_3_x = bit8TOfloat32(&Buff[Referee_System_In
+ 854              		.loc 1 212 61 view .LVU325
+ 855 03c4 2844     		add	r0, r0, r5
+ 856 03c6 FFF7FEFF 		bl	bit8TOfloat32
+ 857              	.LVL60:
+ 212:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_3_x = bit8TOfloat32(&Buff[Referee_System_In
+ 858              		.loc 1 212 59 view .LVU326
+ 859 03ca 10EE103A 		vmov	r3, s0
+ 860 03ce C4F88030 		str	r3, [r4, #128]	@ unaligned
+ 213:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_3_y = bit8TOfloat32(&Buff[Referee_System_In
+ 861              		.loc 1 213 5 is_stmt 1 view .LVU327
+ 213:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_3_y = bit8TOfloat32(&Buff[Referee_System_In
+ 862              		.loc 1 213 82 is_stmt 0 view .LVU328
+ 863 03d2 06F11700 		add	r0, r6, #23
+ 213:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_3_y = bit8TOfloat32(&Buff[Referee_System_In
+ 864              		.loc 1 213 63 view .LVU329
+ 865 03d6 2844     		add	r0, r0, r5
+ 866 03d8 FFF7FEFF 		bl	bit8TOfloat32
+ 867              	.LVL61:
+ 213:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_3_y = bit8TOfloat32(&Buff[Referee_System_In
+ 868              		.loc 1 213 61 view .LVU330
+ 869 03dc 10EE103A 		vmov	r3, s0
+ 870 03e0 C4F88430 		str	r3, [r4, #132]	@ unaligned
+ 214:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_4_x = bit8TOfloat32(&Buff[Referee_System_In
+ 871              		.loc 1 214 5 is_stmt 1 view .LVU331
+ 214:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_4_x = bit8TOfloat32(&Buff[Referee_System_In
+ 872              		.loc 1 214 82 is_stmt 0 view .LVU332
+ 873 03e4 06F11B00 		add	r0, r6, #27
+ 214:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_4_x = bit8TOfloat32(&Buff[Referee_System_In
+ 874              		.loc 1 214 63 view .LVU333
+ 875 03e8 2844     		add	r0, r0, r5
+ 876 03ea FFF7FEFF 		bl	bit8TOfloat32
+ 877              	.LVL62:
+ 214:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_4_x = bit8TOfloat32(&Buff[Referee_System_In
+ 878              		.loc 1 214 61 view .LVU334
+ 879 03ee 10EE103A 		vmov	r3, s0
+ 880 03f2 C4F88830 		str	r3, [r4, #136]	@ unaligned
+ 215:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_4_y = bit8TOfloat32(&Buff[Referee_System_In
+ 881              		.loc 1 215 5 is_stmt 1 view .LVU335
+ 215:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_4_y = bit8TOfloat32(&Buff[Referee_System_In
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 27
+
+
+ 882              		.loc 1 215 82 is_stmt 0 view .LVU336
+ 883 03f6 06F11F00 		add	r0, r6, #31
+ 215:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_4_y = bit8TOfloat32(&Buff[Referee_System_In
+ 884              		.loc 1 215 63 view .LVU337
+ 885 03fa 2844     		add	r0, r0, r5
+ 886 03fc FFF7FEFF 		bl	bit8TOfloat32
+ 887              	.LVL63:
+ 215:Components/Device/Src/referee_system.c ****     Referee_System_Info->ground_robot_position.standard_4_y = bit8TOfloat32(&Buff[Referee_System_In
+ 888              		.loc 1 215 61 view .LVU338
+ 889 0400 10EE103A 		vmov	r3, s0
+ 890 0404 C4F88C30 		str	r3, [r4, #140]	@ unaligned
+ 216:Components/Device/Src/referee_system.c ****     break;
+ 891              		.loc 1 216 5 is_stmt 1 view .LVU339
+ 216:Components/Device/Src/referee_system.c ****     break;
+ 892              		.loc 1 216 82 is_stmt 0 view .LVU340
+ 893 0408 06F12300 		add	r0, r6, #35
+ 216:Components/Device/Src/referee_system.c ****     break;
+ 894              		.loc 1 216 63 view .LVU341
+ 895 040c 2844     		add	r0, r0, r5
+ 896 040e FFF7FEFF 		bl	bit8TOfloat32
+ 897              	.LVL64:
+ 216:Components/Device/Src/referee_system.c ****     break;
+ 898              		.loc 1 216 61 view .LVU342
+ 899 0412 10EE103A 		vmov	r3, s0
+ 900 0416 C4F89030 		str	r3, [r4, #144]	@ unaligned
+ 217:Components/Device/Src/referee_system.c **** #endif
+ 901              		.loc 1 217 5 is_stmt 1 view .LVU343
+ 902 041a B8E6     		b	.L5
+ 903              	.L16:
+ 222:Components/Device/Src/referee_system.c **** 
+ 904              		.loc 1 222 5 view .LVU344
+ 222:Components/Device/Src/referee_system.c **** 
+ 905              		.loc 1 222 62 is_stmt 0 view .LVU345
+ 906 041c A819     		adds	r0, r5, r6
+ 907 041e C379     		ldrb	r3, [r0, #7]	@ zero_extendqisi2
+ 222:Components/Device/Src/referee_system.c **** 
+ 908              		.loc 1 222 56 view .LVU346
+ 909 0420 84F89430 		strb	r3, [r4, #148]
+ 224:Components/Device/Src/referee_system.c **** #endif
+ 910              		.loc 1 224 5 is_stmt 1 view .LVU347
+ 911 0424 B3E6     		b	.L5
+ 912              	.L15:
+ 229:Components/Device/Src/referee_system.c ****     Referee_System_Info->sentry_info.sentry_info_2 = bit8TObit16(&Buff[Referee_System_Info->Index +
+ 913              		.loc 1 229 5 view .LVU348
+ 229:Components/Device/Src/referee_system.c ****     Referee_System_Info->sentry_info.sentry_info_2 = bit8TObit16(&Buff[Referee_System_Info->Index +
+ 914              		.loc 1 229 69 is_stmt 0 view .LVU349
+ 915 0426 F01D     		adds	r0, r6, #7
+ 229:Components/Device/Src/referee_system.c ****     Referee_System_Info->sentry_info.sentry_info_2 = bit8TObit16(&Buff[Referee_System_Info->Index +
+ 916              		.loc 1 229 52 view .LVU350
+ 917 0428 2844     		add	r0, r0, r5
+ 918 042a FFF7FEFF 		bl	bit8TObit32
+ 919              	.LVL65:
+ 229:Components/Device/Src/referee_system.c ****     Referee_System_Info->sentry_info.sentry_info_2 = bit8TObit16(&Buff[Referee_System_Info->Index +
+ 920              		.loc 1 229 50 view .LVU351
+ 921 042e C4F89500 		str	r0, [r4, #149]	@ unaligned
+ 230:Components/Device/Src/referee_system.c **** 
+ 922              		.loc 1 230 5 is_stmt 1 view .LVU352
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 28
+
+
+ 230:Components/Device/Src/referee_system.c **** 
+ 923              		.loc 1 230 71 is_stmt 0 view .LVU353
+ 924 0432 06F10B00 		add	r0, r6, #11
+ 230:Components/Device/Src/referee_system.c **** 
+ 925              		.loc 1 230 54 view .LVU354
+ 926 0436 2844     		add	r0, r0, r5
+ 927 0438 FFF7FEFF 		bl	bit8TObit16
+ 928              	.LVL66:
+ 230:Components/Device/Src/referee_system.c **** 
+ 929              		.loc 1 230 52 view .LVU355
+ 930 043c A4F89900 		strh	r0, [r4, #153]	@ unaligned
+ 232:Components/Device/Src/referee_system.c **** #endif
+ 931              		.loc 1 232 5 is_stmt 1 view .LVU356
+ 932 0440 A5E6     		b	.L5
+ 933              	.L13:
+ 236:Components/Device/Src/referee_system.c ****     break;
+ 934              		.loc 1 236 5 view .LVU357
+ 236:Components/Device/Src/referee_system.c ****     break;
+ 935              		.loc 1 236 54 is_stmt 0 view .LVU358
+ 936 0442 A819     		adds	r0, r5, r6
+ 937 0444 C379     		ldrb	r3, [r0, #7]	@ zero_extendqisi2
+ 236:Components/Device/Src/referee_system.c ****     break;
+ 938              		.loc 1 236 48 view .LVU359
+ 939 0446 84F89B30 		strb	r3, [r4, #155]
+ 237:Components/Device/Src/referee_system.c **** #endif
+ 940              		.loc 1 237 5 is_stmt 1 view .LVU360
+ 243:Components/Device/Src/referee_system.c **** 
+ 941              		.loc 1 243 1 is_stmt 0 view .LVU361
+ 942 044a A0E6     		b	.L5
+ 943              		.cfi_endproc
+ 944              	.LFE1:
+ 946              		.section	.text.Referee_System_Frame_Update,"ax",%progbits
+ 947              		.align	1
+ 948              		.global	Referee_System_Frame_Update
+ 949              		.syntax unified
+ 950              		.thumb
+ 951              		.thumb_func
+ 953              	Referee_System_Frame_Update:
+ 954              	.LVL67:
+ 955              	.LFB0:
+  41:Components/Device/Src/referee_system.c ****   Referee_System_Info.Index = 0;
+ 956              		.loc 1 41 1 is_stmt 1 view -0
+ 957              		.cfi_startproc
+ 958              		@ args = 0, pretend = 0, frame = 0
+ 959              		@ frame_needed = 0, uses_anonymous_args = 0
+  41:Components/Device/Src/referee_system.c ****   Referee_System_Info.Index = 0;
+ 960              		.loc 1 41 1 is_stmt 0 view .LVU363
+ 961 0000 10B5     		push	{r4, lr}
+ 962              	.LCFI1:
+ 963              		.cfi_def_cfa_offset 8
+ 964              		.cfi_offset 4, -8
+ 965              		.cfi_offset 14, -4
+ 966 0002 0446     		mov	r4, r0
+  42:Components/Device/Src/referee_system.c ****   Referee_System_Info.DataLength = 0;
+ 967              		.loc 1 42 3 is_stmt 1 view .LVU364
+  42:Components/Device/Src/referee_system.c ****   Referee_System_Info.DataLength = 0;
+ 968              		.loc 1 42 29 is_stmt 0 view .LVU365
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 29
+
+
+ 969 0004 154B     		ldr	r3, .L39
+ 970 0006 0022     		movs	r2, #0
+ 971 0008 1A70     		strb	r2, [r3]
+  43:Components/Device/Src/referee_system.c **** 
+ 972              		.loc 1 43 3 is_stmt 1 view .LVU366
+  43:Components/Device/Src/referee_system.c **** 
+ 973              		.loc 1 43 34 is_stmt 0 view .LVU367
+ 974 000a 5A70     		strb	r2, [r3, #1]
+ 975 000c 9A70     		strb	r2, [r3, #2]
+  45:Components/Device/Src/referee_system.c ****   {
+ 976              		.loc 1 45 3 is_stmt 1 view .LVU368
+  45:Components/Device/Src/referee_system.c ****   {
+ 977              		.loc 1 45 9 is_stmt 0 view .LVU369
+ 978 000e 05E0     		b	.L34
+ 979              	.LVL68:
+ 980              	.L36:
+  61:Components/Device/Src/referee_system.c ****   }
+ 981              		.loc 1 61 5 is_stmt 1 view .LVU370
+  61:Components/Device/Src/referee_system.c ****   }
+ 982              		.loc 1 61 53 is_stmt 0 view .LVU371
+ 983 0010 124B     		ldr	r3, .L39
+ 984 0012 B3F80110 		ldrh	r1, [r3, #1]	@ unaligned
+  61:Components/Device/Src/referee_system.c ****   }
+ 985              		.loc 1 61 31 view .LVU372
+ 986 0016 1A78     		ldrb	r2, [r3]	@ zero_extendqisi2
+ 987 0018 0A44     		add	r2, r2, r1
+ 988 001a 1A70     		strb	r2, [r3]
+ 989              	.L34:
+  45:Components/Device/Src/referee_system.c ****   {
+ 990              		.loc 1 45 9 is_stmt 1 view .LVU373
+  45:Components/Device/Src/referee_system.c ****   {
+ 991              		.loc 1 45 34 is_stmt 0 view .LVU374
+ 992 001c 0F4B     		ldr	r3, .L39
+ 993 001e 1B78     		ldrb	r3, [r3]	@ zero_extendqisi2
+  45:Components/Device/Src/referee_system.c ****   {
+ 994              		.loc 1 45 14 view .LVU375
+ 995 0020 E018     		adds	r0, r4, r3
+ 996 0022 E35C     		ldrb	r3, [r4, r3]	@ zero_extendqisi2
+  45:Components/Device/Src/referee_system.c ****   {
+ 997              		.loc 1 45 9 view .LVU376
+ 998 0024 A52B     		cmp	r3, #165
+ 999 0026 18D1     		bne	.L33
+  47:Components/Device/Src/referee_system.c ****     {
+ 1000              		.loc 1 47 5 is_stmt 1 view .LVU377
+  47:Components/Device/Src/referee_system.c ****     {
+ 1001              		.loc 1 47 9 is_stmt 0 view .LVU378
+ 1002 0028 0521     		movs	r1, #5
+ 1003 002a FFF7FEFF 		bl	verify_CRC8_check_sum
+ 1004              	.LVL69:
+  47:Components/Device/Src/referee_system.c ****     {
+ 1005              		.loc 1 47 8 view .LVU379
+ 1006 002e 0128     		cmp	r0, #1
+ 1007 0030 13D1     		bne	.L33
+  49:Components/Device/Src/referee_system.c **** 
+ 1008              		.loc 1 49 7 is_stmt 1 view .LVU380
+  49:Components/Device/Src/referee_system.c **** 
+ 1009              		.loc 1 49 75 is_stmt 0 view .LVU381
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 30
+
+
+ 1010 0032 0A4B     		ldr	r3, .L39
+ 1011 0034 1878     		ldrb	r0, [r3]	@ zero_extendqisi2
+  49:Components/Device/Src/referee_system.c **** 
+ 1012              		.loc 1 49 55 view .LVU382
+ 1013 0036 2044     		add	r0, r0, r4
+ 1014 0038 8278     		ldrb	r2, [r0, #2]	@ zero_extendqisi2
+  49:Components/Device/Src/referee_system.c **** 
+ 1015              		.loc 1 49 98 view .LVU383
+ 1016 003a 4178     		ldrb	r1, [r0, #1]	@ zero_extendqisi2
+  49:Components/Device/Src/referee_system.c **** 
+ 1017              		.loc 1 49 40 view .LVU384
+ 1018 003c 41EA0221 		orr	r1, r1, r2, lsl #8
+  49:Components/Device/Src/referee_system.c **** 
+ 1019              		.loc 1 49 167 view .LVU385
+ 1020 0040 0931     		adds	r1, r1, #9
+  49:Components/Device/Src/referee_system.c **** 
+ 1021              		.loc 1 49 38 view .LVU386
+ 1022 0042 A3F80110 		strh	r1, [r3, #1]	@ unaligned
+  51:Components/Device/Src/referee_system.c ****       {
+ 1023              		.loc 1 51 7 is_stmt 1 view .LVU387
+  51:Components/Device/Src/referee_system.c ****       {
+ 1024              		.loc 1 51 11 is_stmt 0 view .LVU388
+ 1025 0046 89B2     		uxth	r1, r1
+ 1026 0048 FFF7FEFF 		bl	verify_CRC16_check_sum
+ 1027              	.LVL70:
+  51:Components/Device/Src/referee_system.c ****       {
+ 1028              		.loc 1 51 10 view .LVU389
+ 1029 004c 0128     		cmp	r0, #1
+ 1030 004e DFD1     		bne	.L36
+  53:Components/Device/Src/referee_system.c ****       }
+ 1031              		.loc 1 53 9 is_stmt 1 view .LVU390
+ 1032 0050 0249     		ldr	r1, .L39
+ 1033 0052 2046     		mov	r0, r4
+ 1034 0054 FFF7FEFF 		bl	Referee_System_Info_Update
+ 1035              	.LVL71:
+ 1036 0058 DAE7     		b	.L36
+ 1037              	.L33:
+  63:Components/Device/Src/referee_system.c **** 
+ 1038              		.loc 1 63 1 is_stmt 0 view .LVU391
+ 1039 005a 10BD     		pop	{r4, pc}
+ 1040              	.LVL72:
+ 1041              	.L40:
+  63:Components/Device/Src/referee_system.c **** 
+ 1042              		.loc 1 63 1 view .LVU392
+ 1043              		.align	2
+ 1044              	.L39:
+ 1045 005c 00000000 		.word	.LANCHOR0
+ 1046              		.cfi_endproc
+ 1047              	.LFE0:
+ 1049              		.global	Referee_System_Info
+ 1050              		.global	Referee_System_Info_MultiRx_Buf
+ 1051              		.section	.bss.Referee_System_Info,"aw",%nobits
+ 1052              		.align	2
+ 1053              		.set	.LANCHOR0,. + 0
+ 1056              	Referee_System_Info:
+ 1057 0000 00000000 		.space	156
+ 1057      00000000 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 31
+
+
+ 1057      00000000 
+ 1057      00000000 
+ 1057      00000000 
+ 1058              		.section	.bss.Referee_System_Info_MultiRx_Buf,"aw",%nobits
+ 1059              		.align	2
+ 1062              	Referee_System_Info_MultiRx_Buf:
+ 1063 0000 00000000 		.space	200
+ 1063      00000000 
+ 1063      00000000 
+ 1063      00000000 
+ 1063      00000000 
+ 1064              		.text
+ 1065              	.Letext0:
+ 1066              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 1067              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 1068              		.file 4 "Components/Device/Inc/Referee_System.h"
+ 1069              		.file 5 "Components/Algorithm/Inc/crc.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s 			page 32
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 referee_system.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:20     .text.bit8TObit32:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:25     .text.bit8TObit32:00000000 bit8TObit32
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:68     .text.bit8TObit64:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:73     .text.bit8TObit64:00000000 bit8TObit64
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:113    .text.bit8TOfloat32:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:118    .text.bit8TOfloat32:00000000 bit8TOfloat32
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:157    .text.bit8TObit16:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:162    .text.bit8TObit16:00000000 bit8TObit16
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:194    .text.Referee_System_Info_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:199    .text.Referee_System_Info_Update:00000000 Referee_System_Info_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:239    .text.Referee_System_Info_Update:0000002e $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:253    .text.Referee_System_Info_Update:0000004a $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:947    .text.Referee_System_Frame_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:953    .text.Referee_System_Frame_Update:00000000 Referee_System_Frame_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:1045   .text.Referee_System_Frame_Update:0000005c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:1056   .bss.Referee_System_Info:00000000 Referee_System_Info
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:1062   .bss.Referee_System_Info_MultiRx_Buf:00000000 Referee_System_Info_MultiRx_Buf
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:1052   .bss.Referee_System_Info:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccVapf4N.s:1059   .bss.Referee_System_Info_MultiRx_Buf:00000000 $d
+
+UNDEFINED SYMBOLS
+verify_CRC8_check_sum
+verify_CRC16_check_sum

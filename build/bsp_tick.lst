@@ -1,0 +1,264 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"bsp_tick.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.Haltick,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	Haltick:
+  26              	.LFB130:
+  27              		.file 1 "Bsp/Src/bsp_tick.c"
+   1:Bsp/Src/bsp_tick.c **** /* USER CODE BEGIN Header */
+   2:Bsp/Src/bsp_tick.c **** /**
+   3:Bsp/Src/bsp_tick.c ****  ******************************************************************************
+   4:Bsp/Src/bsp_tick.c ****  * @file           : bsp_tick.c
+   5:Bsp/Src/bsp_tick.c ****  * @brief          : HAL delay functions
+   6:Bsp/Src/bsp_tick.c ****  * @author         : Yan Yuanbin
+   7:Bsp/Src/bsp_tick.c ****  * @date           : 2023/04/27
+   8:Bsp/Src/bsp_tick.c ****  * @version        : v1.0
+   9:Bsp/Src/bsp_tick.c ****  ******************************************************************************
+  10:Bsp/Src/bsp_tick.c ****  * @attention      : use the TIM2 as the HAL TimeBase
+  11:Bsp/Src/bsp_tick.c ****  ******************************************************************************
+  12:Bsp/Src/bsp_tick.c ****  */
+  13:Bsp/Src/bsp_tick.c **** /* USER CODE END Header */
+  14:Bsp/Src/bsp_tick.c **** 
+  15:Bsp/Src/bsp_tick.c **** /* Includes ------------------------------------------------------------------*/
+  16:Bsp/Src/bsp_tick.c **** #include "bsp_tick.h"
+  17:Bsp/Src/bsp_tick.c **** #include "stm32f4xx.h"
+  18:Bsp/Src/bsp_tick.c **** 
+  19:Bsp/Src/bsp_tick.c **** /**
+  20:Bsp/Src/bsp_tick.c ****  * @brief  report the microsecond haltick
+  21:Bsp/Src/bsp_tick.c ****  * @param  none
+  22:Bsp/Src/bsp_tick.c ****  * @note   the cubemx recommended to switch the system time base to a timer other than SysTick,
+  23:Bsp/Src/bsp_tick.c ****  *         so there will be two sets of time bases in the system, 1.SysTick for RTOS 2.HalTick for 
+  24:Bsp/Src/bsp_tick.c ****  *         SysTick uses the SysTick of the cortex-m4 kernel (SysTick->VAL will be updated after sta
+  25:Bsp/Src/bsp_tick.c ****  *         HalTick uses TIM2 in this project (TIM2->CNT can provide microsecond delay)
+  26:Bsp/Src/bsp_tick.c ****  *         # delay_us and delay_ms will not cause task scheduling (blocking type)
+  27:Bsp/Src/bsp_tick.c ****  * @retval haltick
+  28:Bsp/Src/bsp_tick.c ****  */
+  29:Bsp/Src/bsp_tick.c **** static uint32_t Haltick(void)
+  30:Bsp/Src/bsp_tick.c **** {
+  28              		.loc 1 30 1 view -0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s 			page 2
+
+
+  29              		.cfi_startproc
+  30              		@ args = 0, pretend = 0, frame = 0
+  31              		@ frame_needed = 0, uses_anonymous_args = 0
+  32 0000 08B5     		push	{r3, lr}
+  33              	.LCFI0:
+  34              		.cfi_def_cfa_offset 8
+  35              		.cfi_offset 3, -8
+  36              		.cfi_offset 14, -4
+  31:Bsp/Src/bsp_tick.c ****     uint32_t haltick = 0;
+  37              		.loc 1 31 5 view .LVU1
+  38              	.LVL0:
+  32:Bsp/Src/bsp_tick.c ****     register uint32_t ms = 0, us = 0;
+  39              		.loc 1 32 5 view .LVU2
+  33:Bsp/Src/bsp_tick.c **** 
+  34:Bsp/Src/bsp_tick.c ****     ms = HAL_GetTick();
+  40              		.loc 1 34 5 view .LVU3
+  41              		.loc 1 34 10 is_stmt 0 view .LVU4
+  42 0002 FFF7FEFF 		bl	HAL_GetTick
+  43              	.LVL1:
+  35:Bsp/Src/bsp_tick.c ****     // use the TIM2 as the HAL TimeBase
+  36:Bsp/Src/bsp_tick.c ****     // Freq:1MHz => 1Tick = 1us
+  37:Bsp/Src/bsp_tick.c ****     // Period:1ms
+  38:Bsp/Src/bsp_tick.c ****     us = TIM2->CNT;
+  44              		.loc 1 38 5 is_stmt 1 view .LVU5
+  45              		.loc 1 38 8 is_stmt 0 view .LVU6
+  46 0006 4FF08043 		mov	r3, #1073741824
+  47 000a 5B6A     		ldr	r3, [r3, #36]
+  48              	.LVL2:
+  39:Bsp/Src/bsp_tick.c **** 
+  40:Bsp/Src/bsp_tick.c ****     haltick = ms * 1000 + us;
+  49              		.loc 1 40 5 is_stmt 1 view .LVU7
+  41:Bsp/Src/bsp_tick.c **** 
+  42:Bsp/Src/bsp_tick.c ****     return haltick;
+  50              		.loc 1 42 5 view .LVU8
+  43:Bsp/Src/bsp_tick.c **** }
+  51              		.loc 1 43 1 is_stmt 0 view .LVU9
+  52 000c 4FF47A72 		mov	r2, #1000
+  53 0010 02FB0030 		mla	r0, r2, r0, r3
+  54              	.LVL3:
+  55              		.loc 1 43 1 view .LVU10
+  56 0014 08BD     		pop	{r3, pc}
+  57              		.loc 1 43 1 view .LVU11
+  58              		.cfi_endproc
+  59              	.LFE130:
+  61              		.section	.text.Delay_us,"ax",%progbits
+  62              		.align	1
+  63              		.global	Delay_us
+  64              		.syntax unified
+  65              		.thumb
+  66              		.thumb_func
+  68              	Delay_us:
+  69              	.LVL4:
+  70              	.LFB131:
+  44:Bsp/Src/bsp_tick.c **** //------------------------------------------------------------------------------
+  45:Bsp/Src/bsp_tick.c **** 
+  46:Bsp/Src/bsp_tick.c **** /**
+  47:Bsp/Src/bsp_tick.c ****  * @brief  microsecond delay
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s 			page 3
+
+
+  48:Bsp/Src/bsp_tick.c ****  * @param  us: delay microsecond
+  49:Bsp/Src/bsp_tick.c ****  * @retval none
+  50:Bsp/Src/bsp_tick.c ****  */
+  51:Bsp/Src/bsp_tick.c **** void Delay_us(uint32_t us)
+  52:Bsp/Src/bsp_tick.c **** {
+  71              		.loc 1 52 1 is_stmt 1 view -0
+  72              		.cfi_startproc
+  73              		@ args = 0, pretend = 0, frame = 0
+  74              		@ frame_needed = 0, uses_anonymous_args = 0
+  75              		.loc 1 52 1 is_stmt 0 view .LVU13
+  76 0000 38B5     		push	{r3, r4, r5, lr}
+  77              	.LCFI1:
+  78              		.cfi_def_cfa_offset 16
+  79              		.cfi_offset 3, -16
+  80              		.cfi_offset 4, -12
+  81              		.cfi_offset 5, -8
+  82              		.cfi_offset 14, -4
+  83 0002 0546     		mov	r5, r0
+  53:Bsp/Src/bsp_tick.c ****     uint32_t now = Haltick();
+  84              		.loc 1 53 5 is_stmt 1 view .LVU14
+  85              		.loc 1 53 20 is_stmt 0 view .LVU15
+  86 0004 FFF7FEFF 		bl	Haltick
+  87              	.LVL5:
+  88              		.loc 1 53 20 view .LVU16
+  89 0008 0446     		mov	r4, r0
+  90              	.LVL6:
+  54:Bsp/Src/bsp_tick.c **** 
+  55:Bsp/Src/bsp_tick.c ****     while ((Haltick() - now) < us)
+  91              		.loc 1 55 5 is_stmt 1 view .LVU17
+  92              	.L4:
+  56:Bsp/Src/bsp_tick.c ****         ;
+  93              		.loc 1 56 9 discriminator 1 view .LVU18
+  55:Bsp/Src/bsp_tick.c ****         ;
+  94              		.loc 1 55 11 discriminator 1 view .LVU19
+  55:Bsp/Src/bsp_tick.c ****         ;
+  95              		.loc 1 55 13 is_stmt 0 discriminator 1 view .LVU20
+  96 000a FFF7FEFF 		bl	Haltick
+  97              	.LVL7:
+  55:Bsp/Src/bsp_tick.c ****         ;
+  98              		.loc 1 55 23 discriminator 1 view .LVU21
+  99 000e 001B     		subs	r0, r0, r4
+  55:Bsp/Src/bsp_tick.c ****         ;
+ 100              		.loc 1 55 11 discriminator 1 view .LVU22
+ 101 0010 A842     		cmp	r0, r5
+ 102 0012 FAD3     		bcc	.L4
+  57:Bsp/Src/bsp_tick.c **** }
+ 103              		.loc 1 57 1 view .LVU23
+ 104 0014 38BD     		pop	{r3, r4, r5, pc}
+ 105              		.loc 1 57 1 view .LVU24
+ 106              		.cfi_endproc
+ 107              	.LFE131:
+ 109              		.section	.text.Delay_ms,"ax",%progbits
+ 110              		.align	1
+ 111              		.global	Delay_ms
+ 112              		.syntax unified
+ 113              		.thumb
+ 114              		.thumb_func
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s 			page 4
+
+
+ 116              	Delay_ms:
+ 117              	.LVL8:
+ 118              	.LFB132:
+  58:Bsp/Src/bsp_tick.c **** //------------------------------------------------------------------------------
+  59:Bsp/Src/bsp_tick.c **** 
+  60:Bsp/Src/bsp_tick.c **** /**
+  61:Bsp/Src/bsp_tick.c ****  * @brief  millisecond delay
+  62:Bsp/Src/bsp_tick.c ****  * @param  ms: delay millisecond
+  63:Bsp/Src/bsp_tick.c ****  * @retval none
+  64:Bsp/Src/bsp_tick.c ****  */
+  65:Bsp/Src/bsp_tick.c **** void Delay_ms(uint32_t ms)
+  66:Bsp/Src/bsp_tick.c **** {
+ 119              		.loc 1 66 1 is_stmt 1 view -0
+ 120              		.cfi_startproc
+ 121              		@ args = 0, pretend = 0, frame = 0
+ 122              		@ frame_needed = 0, uses_anonymous_args = 0
+ 123              		.loc 1 66 1 is_stmt 0 view .LVU26
+ 124 0000 38B5     		push	{r3, r4, r5, lr}
+ 125              	.LCFI2:
+ 126              		.cfi_def_cfa_offset 16
+ 127              		.cfi_offset 3, -16
+ 128              		.cfi_offset 4, -12
+ 129              		.cfi_offset 5, -8
+ 130              		.cfi_offset 14, -4
+ 131 0002 0546     		mov	r5, r0
+  67:Bsp/Src/bsp_tick.c ****     uint32_t now = HAL_GetTick();
+ 132              		.loc 1 67 5 is_stmt 1 view .LVU27
+ 133              		.loc 1 67 20 is_stmt 0 view .LVU28
+ 134 0004 FFF7FEFF 		bl	HAL_GetTick
+ 135              	.LVL9:
+ 136              		.loc 1 67 20 view .LVU29
+ 137 0008 0446     		mov	r4, r0
+ 138              	.LVL10:
+  68:Bsp/Src/bsp_tick.c **** 
+  69:Bsp/Src/bsp_tick.c ****     while ((HAL_GetTick() - now) < ms)
+ 139              		.loc 1 69 5 is_stmt 1 view .LVU30
+ 140              	.L7:
+  70:Bsp/Src/bsp_tick.c ****         ;
+ 141              		.loc 1 70 9 discriminator 1 view .LVU31
+  69:Bsp/Src/bsp_tick.c ****         ;
+ 142              		.loc 1 69 11 discriminator 1 view .LVU32
+  69:Bsp/Src/bsp_tick.c ****         ;
+ 143              		.loc 1 69 13 is_stmt 0 discriminator 1 view .LVU33
+ 144 000a FFF7FEFF 		bl	HAL_GetTick
+ 145              	.LVL11:
+  69:Bsp/Src/bsp_tick.c ****         ;
+ 146              		.loc 1 69 27 discriminator 1 view .LVU34
+ 147 000e 001B     		subs	r0, r0, r4
+  69:Bsp/Src/bsp_tick.c ****         ;
+ 148              		.loc 1 69 11 discriminator 1 view .LVU35
+ 149 0010 A842     		cmp	r0, r5
+ 150 0012 FAD3     		bcc	.L7
+  71:Bsp/Src/bsp_tick.c **** }
+ 151              		.loc 1 71 1 view .LVU36
+ 152 0014 38BD     		pop	{r3, r4, r5, pc}
+ 153              		.loc 1 71 1 view .LVU37
+ 154              		.cfi_endproc
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s 			page 5
+
+
+ 155              	.LFE132:
+ 157              		.text
+ 158              	.Letext0:
+ 159              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 160              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 161              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f407xx.h"
+ 162              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s 			page 6
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 bsp_tick.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s:20     .text.Haltick:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s:25     .text.Haltick:00000000 Haltick
+C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s:62     .text.Delay_us:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s:68     .text.Delay_us:00000000 Delay_us
+C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s:110    .text.Delay_ms:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccnnBivd.s:116    .text.Delay_ms:00000000 Delay_ms
+
+UNDEFINED SYMBOLS
+HAL_GetTick

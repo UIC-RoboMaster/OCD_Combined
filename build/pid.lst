@@ -1,0 +1,1568 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"pid.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.PID_Param_Init,"ax",%progbits
+  20              		.align	1
+  21              		.syntax unified
+  22              		.thumb
+  23              		.thumb_func
+  25              	PID_Param_Init:
+  26              	.LVL0:
+  27              	.LFB5:
+  28              		.file 1 "Components/Controller/Src/pid.c"
+   1:Components/Controller/Src/pid.c **** /* USER CODE BEGIN Header */
+   2:Components/Controller/Src/pid.c **** /**
+   3:Components/Controller/Src/pid.c ****  ******************************************************************************
+   4:Components/Controller/Src/pid.c ****  * @file           : pid.c
+   5:Components/Controller/Src/pid.c ****  * @brief          : pid functions
+   6:Components/Controller/Src/pid.c ****  * @author         : Yan Yuanbin(update by Gao Xing)
+   7:Components/Controller/Src/pid.c ****  * @date           : 2024/09/23
+   8:Components/Controller/Src/pid.c ****  * @version        : v1.1
+   9:Components/Controller/Src/pid.c ****  ******************************************************************************
+  10:Components/Controller/Src/pid.c ****  * @attention      : To be perfected
+  11:Components/Controller/Src/pid.c ****  ******************************************************************************
+  12:Components/Controller/Src/pid.c ****  */
+  13:Components/Controller/Src/pid.c **** /* USER CODE END Header */
+  14:Components/Controller/Src/pid.c **** 
+  15:Components/Controller/Src/pid.c **** /* Includes ------------------------------------------------------------------*/
+  16:Components/Controller/Src/pid.c **** #include "pid.h"
+  17:Components/Controller/Src/pid.c **** #include "bsp_dwt.h"
+  18:Components/Controller/Src/pid.c **** 
+  19:Components/Controller/Src/pid.c **** /**
+  20:Components/Controller/Src/pid.c ****  * @brief Initializes the PID Parameters.
+  21:Components/Controller/Src/pid.c ****  * @param pid: pointer to a PID_Info_TypeDef structure that
+  22:Components/Controller/Src/pid.c ****  *         contains the information for the PID controller.
+  23:Components/Controller/Src/pid.c ****  * @param para: pointer to a floating-point array that
+  24:Components/Controller/Src/pid.c ****  *         contains the parameters for the PID controller.
+  25:Components/Controller/Src/pid.c ****  * @retval pid error status
+  26:Components/Controller/Src/pid.c ****  */
+  27:Components/Controller/Src/pid.c **** static PID_Status_e PID_Param_Init(PID_Info_TypeDef *pid, float para[PID_PARAMETER_NUM])
+  28:Components/Controller/Src/pid.c **** {
+  29              		.loc 1 28 1 view -0
+  30              		.cfi_startproc
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 2
+
+
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		@ link register save eliminated.
+  29:Components/Controller/Src/pid.c **** 	/* judge the pointer of PID Parameters */
+  30:Components/Controller/Src/pid.c **** 	if (pid->type == PID_Type_None || para == NULL)
+  34              		.loc 1 30 2 view .LVU1
+  35              		.loc 1 30 9 is_stmt 0 view .LVU2
+  36 0000 0378     		ldrb	r3, [r0]	@ zero_extendqisi2
+  37              		.loc 1 30 5 view .LVU3
+  38 0002 CBB1     		cbz	r3, .L3
+  39              		.loc 1 30 33 discriminator 1 view .LVU4
+  40 0004 D1B1     		cbz	r1, .L4
+  31:Components/Controller/Src/pid.c **** 	{
+  32:Components/Controller/Src/pid.c **** 		return PID_FAILED_INIT;
+  33:Components/Controller/Src/pid.c **** 	}
+  34:Components/Controller/Src/pid.c **** 
+  35:Components/Controller/Src/pid.c **** 	/* Initializes the pid Parameters ------------------*/
+  36:Components/Controller/Src/pid.c **** 	pid->param.Kp = para[0];
+  41              		.loc 1 36 2 is_stmt 1 view .LVU5
+  42              		.loc 1 36 22 is_stmt 0 view .LVU6
+  43 0006 0B68     		ldr	r3, [r1]	@ float
+  44              		.loc 1 36 16 view .LVU7
+  45 0008 8364     		str	r3, [r0, #72]	@ float
+  37:Components/Controller/Src/pid.c **** 	pid->param.Ki = para[1];
+  46              		.loc 1 37 2 is_stmt 1 view .LVU8
+  47              		.loc 1 37 16 is_stmt 0 view .LVU9
+  48 000a 4B68     		ldr	r3, [r1, #4]	@ float
+  49 000c C364     		str	r3, [r0, #76]	@ float
+  38:Components/Controller/Src/pid.c **** 	pid->param.Kd = para[2];
+  50              		.loc 1 38 2 is_stmt 1 view .LVU10
+  51              		.loc 1 38 16 is_stmt 0 view .LVU11
+  52 000e 8B68     		ldr	r3, [r1, #8]	@ float
+  53 0010 0365     		str	r3, [r0, #80]	@ float
+  39:Components/Controller/Src/pid.c **** 	pid->param.Deadband = para[3];
+  54              		.loc 1 39 2 is_stmt 1 view .LVU12
+  55              		.loc 1 39 22 is_stmt 0 view .LVU13
+  56 0012 CB68     		ldr	r3, [r1, #12]	@ float
+  57 0014 4365     		str	r3, [r0, #84]	@ float
+  40:Components/Controller/Src/pid.c **** 	pid->param.limitIntegral = para[4];
+  58              		.loc 1 40 2 is_stmt 1 view .LVU14
+  59              		.loc 1 40 27 is_stmt 0 view .LVU15
+  60 0016 0B69     		ldr	r3, [r1, #16]	@ float
+  61 0018 8365     		str	r3, [r0, #88]	@ float
+  41:Components/Controller/Src/pid.c **** 	pid->param.limitOutput = para[5];
+  62              		.loc 1 41 2 is_stmt 1 view .LVU16
+  63              		.loc 1 41 25 is_stmt 0 view .LVU17
+  64 001a 4B69     		ldr	r3, [r1, #20]	@ float
+  65 001c C365     		str	r3, [r0, #92]	@ float
+  42:Components/Controller/Src/pid.c **** 
+  43:Components/Controller/Src/pid.c **** 	pid->param.CoefA = para[6];
+  66              		.loc 1 43 2 is_stmt 1 view .LVU18
+  67              		.loc 1 43 19 is_stmt 0 view .LVU19
+  68 001e 8B69     		ldr	r3, [r1, #24]	@ float
+  69 0020 0366     		str	r3, [r0, #96]	@ float
+  44:Components/Controller/Src/pid.c **** 	pid->param.CoefB = para[7];
+  70              		.loc 1 44 2 is_stmt 1 view .LVU20
+  71              		.loc 1 44 19 is_stmt 0 view .LVU21
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 3
+
+
+  72 0022 CB69     		ldr	r3, [r1, #28]	@ float
+  73 0024 4366     		str	r3, [r0, #100]	@ float
+  45:Components/Controller/Src/pid.c **** 	pid->param.Derivative_LPF_RC = para[8];
+  74              		.loc 1 45 2 is_stmt 1 view .LVU22
+  75              		.loc 1 45 31 is_stmt 0 view .LVU23
+  76 0026 0B6A     		ldr	r3, [r1, #32]	@ float
+  77 0028 C366     		str	r3, [r0, #108]	@ float
+  46:Components/Controller/Src/pid.c **** 	pid->param.Output_LPF_RC = para[9];
+  78              		.loc 1 46 2 is_stmt 1 view .LVU24
+  79              		.loc 1 46 27 is_stmt 0 view .LVU25
+  80 002a 4B6A     		ldr	r3, [r1, #36]	@ float
+  81 002c 8366     		str	r3, [r0, #104]	@ float
+  47:Components/Controller/Src/pid.c **** 
+  48:Components/Controller/Src/pid.c **** 	/* clear the pid error judgement count */
+  49:Components/Controller/Src/pid.c **** 	pid->ERRORHandler.ErrorCount = 0;
+  82              		.loc 1 49 2 is_stmt 1 view .LVU26
+  83              		.loc 1 49 31 is_stmt 0 view .LVU27
+  84 002e 0023     		movs	r3, #0
+  85 0030 A0F87030 		strh	r3, [r0, #112]	@ movhi
+  50:Components/Controller/Src/pid.c **** 
+  51:Components/Controller/Src/pid.c **** 	return PID_ERROR_NONE;
+  86              		.loc 1 51 2 is_stmt 1 view .LVU28
+  87              		.loc 1 51 9 is_stmt 0 view .LVU29
+  88 0034 1846     		mov	r0, r3
+  89              	.LVL1:
+  90              		.loc 1 51 9 view .LVU30
+  91 0036 7047     		bx	lr
+  92              	.LVL2:
+  93              	.L3:
+  32:Components/Controller/Src/pid.c **** 	}
+  94              		.loc 1 32 10 view .LVU31
+  95 0038 0120     		movs	r0, #1
+  96              	.LVL3:
+  32:Components/Controller/Src/pid.c **** 	}
+  97              		.loc 1 32 10 view .LVU32
+  98 003a 7047     		bx	lr
+  99              	.LVL4:
+ 100              	.L4:
+  32:Components/Controller/Src/pid.c **** 	}
+ 101              		.loc 1 32 10 view .LVU33
+ 102 003c 0120     		movs	r0, #1
+ 103              	.LVL5:
+  52:Components/Controller/Src/pid.c **** }
+ 104              		.loc 1 52 1 view .LVU34
+ 105 003e 7047     		bx	lr
+ 106              		.cfi_endproc
+ 107              	.LFE5:
+ 109              		.section	.text.f_Trapezoid_Intergral,"ax",%progbits
+ 110              		.align	1
+ 111              		.syntax unified
+ 112              		.thumb
+ 113              		.thumb_func
+ 115              	f_Trapezoid_Intergral:
+ 116              	.LVL6:
+ 117              	.LFB9:
+  53:Components/Controller/Src/pid.c **** //------------------------------------------------------------------------------
+  54:Components/Controller/Src/pid.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 4
+
+
+  55:Components/Controller/Src/pid.c **** /**
+  56:Components/Controller/Src/pid.c ****  * @brief Clear the Pid Calculation.
+  57:Components/Controller/Src/pid.c ****  * @param pid: pointer to a PID_Info_TypeDef structure that
+  58:Components/Controller/Src/pid.c ****  *         contains the information for the PID controller.
+  59:Components/Controller/Src/pid.c ****  * @retval none
+  60:Components/Controller/Src/pid.c ****  */
+  61:Components/Controller/Src/pid.c **** static void PID_Calc_Clear(PID_Info_TypeDef *pid)
+  62:Components/Controller/Src/pid.c **** {
+  63:Components/Controller/Src/pid.c **** 	memset(pid->Err, 0, sizeof(pid->Err));
+  64:Components/Controller/Src/pid.c **** 	pid->ITerm = 0;
+  65:Components/Controller/Src/pid.c **** 
+  66:Components/Controller/Src/pid.c **** 	pid->Pout = 0;
+  67:Components/Controller/Src/pid.c **** 	pid->Iout = 0;
+  68:Components/Controller/Src/pid.c **** 	pid->Dout = 0;
+  69:Components/Controller/Src/pid.c **** 	pid->Output = 0;
+  70:Components/Controller/Src/pid.c **** }
+  71:Components/Controller/Src/pid.c **** //------------------------------------------------------------------------------
+  72:Components/Controller/Src/pid.c **** 
+  73:Components/Controller/Src/pid.c **** /**
+  74:Components/Controller/Src/pid.c ****  * @brief Initializes the PID Controller.
+  75:Components/Controller/Src/pid.c ****  * @param pid: pointer to a PID_Info_TypeDef structure that
+  76:Components/Controller/Src/pid.c ****  *         contains the information for the PID controller.
+  77:Components/Controller/Src/pid.c ****  * @param type: type of pid controller
+  78:Components/Controller/Src/pid.c ****  * @param para: pointer to a floating-point array that
+  79:Components/Controller/Src/pid.c ****  *         contains the parameters for the PID controller.
+  80:Components/Controller/Src/pid.c ****  * @retval pid error status
+  81:Components/Controller/Src/pid.c ****  */
+  82:Components/Controller/Src/pid.c **** void PID_Init(PID_Info_TypeDef *pid, PID_Type_e type, float para[PID_PARAMETER_NUM], PID_Improvemen
+  83:Components/Controller/Src/pid.c **** {
+  84:Components/Controller/Src/pid.c **** 	pid->type = type;
+  85:Components/Controller/Src/pid.c **** 
+  86:Components/Controller/Src/pid.c **** 	pid->PID_Calc_Clear = PID_Calc_Clear;
+  87:Components/Controller/Src/pid.c **** 	pid->PID_Param_Init = PID_Param_Init;
+  88:Components/Controller/Src/pid.c **** 
+  89:Components/Controller/Src/pid.c **** 	pid->Improve = improve;
+  90:Components/Controller/Src/pid.c **** 
+  91:Components/Controller/Src/pid.c **** 	pid->PID_Calc_Clear(pid);
+  92:Components/Controller/Src/pid.c **** 	pid->ERRORHandler.Status = pid->PID_Param_Init(pid, para);
+  93:Components/Controller/Src/pid.c **** 
+  94:Components/Controller/Src/pid.c **** 	DWT_GetDeltaT(&pid->DWT_CNT); // 初始化时间戳
+  95:Components/Controller/Src/pid.c **** }
+  96:Components/Controller/Src/pid.c **** //------------------------------------------------------------------------------
+  97:Components/Controller/Src/pid.c **** 
+  98:Components/Controller/Src/pid.c **** /**
+  99:Components/Controller/Src/pid.c ****  * @brief  Judge the pid error status
+ 100:Components/Controller/Src/pid.c ****  * @param pid: pointer to a PID_Info_TypeDef structure that
+ 101:Components/Controller/Src/pid.c ****  *         contains the information for the PID controller.
+ 102:Components/Controller/Src/pid.c ****  * @retval None
+ 103:Components/Controller/Src/pid.c ****  */
+ 104:Components/Controller/Src/pid.c **** static void PID_ErrorHandle(PID_Info_TypeDef *pid)
+ 105:Components/Controller/Src/pid.c **** {
+ 106:Components/Controller/Src/pid.c **** 	/* Judge NAN/INF */
+ 107:Components/Controller/Src/pid.c **** 	if (isnan(pid->Output) == true || isinf(pid->Output) == true)
+ 108:Components/Controller/Src/pid.c **** 	{
+ 109:Components/Controller/Src/pid.c **** 		pid->ERRORHandler.Status = PID_CALC_NANINF;
+ 110:Components/Controller/Src/pid.c **** 	}
+ 111:Components/Controller/Src/pid.c **** }
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 5
+
+
+ 112:Components/Controller/Src/pid.c **** 
+ 113:Components/Controller/Src/pid.c **** // 梯形积分
+ 114:Components/Controller/Src/pid.c **** static void f_Trapezoid_Intergral(PID_Info_TypeDef *pid)
+ 115:Components/Controller/Src/pid.c **** {
+ 118              		.loc 1 115 1 is_stmt 1 view -0
+ 119              		.cfi_startproc
+ 120              		@ args = 0, pretend = 0, frame = 0
+ 121              		@ frame_needed = 0, uses_anonymous_args = 0
+ 122              		@ link register save eliminated.
+ 116:Components/Controller/Src/pid.c **** 	// 计算梯形的面积,(上底+下底)*高/2
+ 117:Components/Controller/Src/pid.c **** 	pid->ITerm = pid->param.Ki * ((pid->Err[0] + pid->Err[1]) / 2) * pid->dt;
+ 123              		.loc 1 117 2 view .LVU36
+ 124              		.loc 1 117 25 is_stmt 0 view .LVU37
+ 125 0000 D0ED137A 		vldr.32	s15, [r0, #76]
+ 126              		.loc 1 117 41 view .LVU38
+ 127 0004 90ED047A 		vldr.32	s14, [r0, #16]
+ 128              		.loc 1 117 55 view .LVU39
+ 129 0008 D0ED056A 		vldr.32	s13, [r0, #20]
+ 130              		.loc 1 117 45 view .LVU40
+ 131 000c 37EE267A 		vadd.f32	s14, s14, s13
+ 132              		.loc 1 117 60 view .LVU41
+ 133 0010 F6EE006A 		vmov.f32	s13, #5.0e-1
+ 134 0014 27EE267A 		vmul.f32	s14, s14, s13
+ 135              		.loc 1 117 29 view .LVU42
+ 136 0018 67EE877A 		vmul.f32	s15, s15, s14
+ 137              		.loc 1 117 70 view .LVU43
+ 138 001c 90ED107A 		vldr.32	s14, [r0, #64]
+ 139              		.loc 1 117 65 view .LVU44
+ 140 0020 67EE877A 		vmul.f32	s15, s15, s14
+ 141              		.loc 1 117 13 view .LVU45
+ 142 0024 C0ED077A 		vstr.32	s15, [r0, #28]
+ 118:Components/Controller/Src/pid.c **** }
+ 143              		.loc 1 118 1 view .LVU46
+ 144 0028 7047     		bx	lr
+ 145              		.cfi_endproc
+ 146              	.LFE9:
+ 148              		.section	.text.f_Derivative_On_Measurement,"ax",%progbits
+ 149              		.align	1
+ 150              		.syntax unified
+ 151              		.thumb
+ 152              		.thumb_func
+ 154              	f_Derivative_On_Measurement:
+ 155              	.LVL7:
+ 156              	.LFB10:
+ 119:Components/Controller/Src/pid.c **** 
+ 120:Components/Controller/Src/pid.c **** // 微分先行(仅使用反馈值而不计参考输入的微分)
+ 121:Components/Controller/Src/pid.c **** static void f_Derivative_On_Measurement(PID_Info_TypeDef *pid)
+ 122:Components/Controller/Src/pid.c **** {
+ 157              		.loc 1 122 1 is_stmt 1 view -0
+ 158              		.cfi_startproc
+ 159              		@ args = 0, pretend = 0, frame = 0
+ 160              		@ frame_needed = 0, uses_anonymous_args = 0
+ 161              		@ link register save eliminated.
+ 123:Components/Controller/Src/pid.c **** 	pid->Dout = pid->param.Kd * (pid->Last_Measure - pid->Measure) / pid->dt;
+ 162              		.loc 1 123 2 view .LVU48
+ 163              		.loc 1 123 24 is_stmt 0 view .LVU49
+ 164 0000 D0ED147A 		vldr.32	s15, [r0, #80]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 6
+
+
+ 165              		.loc 1 123 34 view .LVU50
+ 166 0004 90ED037A 		vldr.32	s14, [r0, #12]
+ 167              		.loc 1 123 54 view .LVU51
+ 168 0008 D0ED026A 		vldr.32	s13, [r0, #8]
+ 169              		.loc 1 123 49 view .LVU52
+ 170 000c 37EE667A 		vsub.f32	s14, s14, s13
+ 171              		.loc 1 123 28 view .LVU53
+ 172 0010 67EE877A 		vmul.f32	s15, s15, s14
+ 173              		.loc 1 123 70 view .LVU54
+ 174 0014 D0ED106A 		vldr.32	s13, [r0, #64]
+ 175              		.loc 1 123 65 view .LVU55
+ 176 0018 87EEA67A 		vdiv.f32	s14, s15, s13
+ 177              		.loc 1 123 12 view .LVU56
+ 178 001c 80ED0B7A 		vstr.32	s14, [r0, #44]
+ 124:Components/Controller/Src/pid.c **** }
+ 179              		.loc 1 124 1 view .LVU57
+ 180 0020 7047     		bx	lr
+ 181              		.cfi_endproc
+ 182              	.LFE10:
+ 184              		.section	.text.f_Integral_Limit,"ax",%progbits
+ 185              		.align	1
+ 186              		.syntax unified
+ 187              		.thumb
+ 188              		.thumb_func
+ 190              	f_Integral_Limit:
+ 191              	.LVL8:
+ 192              	.LFB11:
+ 125:Components/Controller/Src/pid.c **** 
+ 126:Components/Controller/Src/pid.c **** // 积分限幅
+ 127:Components/Controller/Src/pid.c **** static void f_Integral_Limit(PID_Info_TypeDef *pid)
+ 128:Components/Controller/Src/pid.c **** {
+ 193              		.loc 1 128 1 is_stmt 1 view -0
+ 194              		.cfi_startproc
+ 195              		@ args = 0, pretend = 0, frame = 0
+ 196              		@ frame_needed = 0, uses_anonymous_args = 0
+ 197              		@ link register save eliminated.
+ 129:Components/Controller/Src/pid.c **** 	static float temp_Output, temp_Iout;
+ 198              		.loc 1 129 2 view .LVU59
+ 130:Components/Controller/Src/pid.c **** 	temp_Iout = pid->Iout + pid->ITerm;
+ 199              		.loc 1 130 2 view .LVU60
+ 200              		.loc 1 130 17 is_stmt 0 view .LVU61
+ 201 0000 D0ED0A6A 		vldr.32	s13, [r0, #40]
+ 202              		.loc 1 130 29 view .LVU62
+ 203 0004 90ED077A 		vldr.32	s14, [r0, #28]
+ 204              		.loc 1 130 24 view .LVU63
+ 205 0008 36EE877A 		vadd.f32	s14, s13, s14
+ 206              		.loc 1 130 12 view .LVU64
+ 207 000c 1F4B     		ldr	r3, .L21
+ 208 000e 83ED007A 		vstr.32	s14, [r3]
+ 131:Components/Controller/Src/pid.c **** 	temp_Output = pid->Pout + pid->Iout + pid->Dout;
+ 209              		.loc 1 131 2 is_stmt 1 view .LVU65
+ 210              		.loc 1 131 19 is_stmt 0 view .LVU66
+ 211 0012 D0ED097A 		vldr.32	s15, [r0, #36]
+ 212              		.loc 1 131 26 view .LVU67
+ 213 0016 76EEA77A 		vadd.f32	s15, s13, s15
+ 214              		.loc 1 131 43 view .LVU68
+ 215 001a 90ED0B6A 		vldr.32	s12, [r0, #44]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 7
+
+
+ 216              		.loc 1 131 38 view .LVU69
+ 217 001e 77EE867A 		vadd.f32	s15, s15, s12
+ 218              		.loc 1 131 14 view .LVU70
+ 219 0022 1B4B     		ldr	r3, .L21+4
+ 220 0024 C3ED007A 		vstr.32	s15, [r3]
+ 132:Components/Controller/Src/pid.c **** 	if (abs(temp_Output) > pid->param.limitOutput)
+ 221              		.loc 1 132 2 is_stmt 1 view .LVU71
+ 222              		.loc 1 132 6 is_stmt 0 view .LVU72
+ 223 0028 F5EEC07A 		vcmpe.f32	s15, #0
+ 224 002c F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 225 0030 28DD     		ble	.L20
+ 226              	.L8:
+ 227              		.loc 1 132 35 discriminator 4 view .LVU73
+ 228 0032 90ED176A 		vldr.32	s12, [r0, #92]
+ 229              		.loc 1 132 5 discriminator 4 view .LVU74
+ 230 0036 B4EEE76A 		vcmpe.f32	s12, s15
+ 231 003a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 232 003e 0AD5     		bpl	.L9
+ 133:Components/Controller/Src/pid.c **** 	{
+ 134:Components/Controller/Src/pid.c **** 		if (pid->Err[0] * pid->Iout > 0) // 积分却还在累积
+ 233              		.loc 1 134 3 is_stmt 1 view .LVU75
+ 234              		.loc 1 134 15 is_stmt 0 view .LVU76
+ 235 0040 D0ED047A 		vldr.32	s15, [r0, #16]
+ 236              		.loc 1 134 19 view .LVU77
+ 237 0044 66EEA76A 		vmul.f32	s13, s13, s15
+ 238              		.loc 1 134 6 view .LVU78
+ 239 0048 F5EEC06A 		vcmpe.f32	s13, #0
+ 240 004c F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 241 0050 01DD     		ble	.L9
+ 135:Components/Controller/Src/pid.c **** 		{
+ 136:Components/Controller/Src/pid.c **** 			pid->ITerm = 0; // 当前积分项置零
+ 242              		.loc 1 136 4 is_stmt 1 view .LVU79
+ 243              		.loc 1 136 15 is_stmt 0 view .LVU80
+ 244 0052 0023     		movs	r3, #0
+ 245 0054 C361     		str	r3, [r0, #28]	@ float
+ 246              	.L9:
+ 137:Components/Controller/Src/pid.c **** 		}
+ 138:Components/Controller/Src/pid.c **** 	}
+ 139:Components/Controller/Src/pid.c **** 
+ 140:Components/Controller/Src/pid.c **** 	if (temp_Iout > pid->param.limitIntegral)
+ 247              		.loc 1 140 2 is_stmt 1 view .LVU81
+ 248              		.loc 1 140 28 is_stmt 0 view .LVU82
+ 249 0056 D0ED167A 		vldr.32	s15, [r0, #88]
+ 250              		.loc 1 140 5 view .LVU83
+ 251 005a B4EEE77A 		vcmpe.f32	s14, s15
+ 252 005e F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 253 0062 03DD     		ble	.L12
+ 141:Components/Controller/Src/pid.c **** 	{
+ 142:Components/Controller/Src/pid.c **** 		pid->ITerm = 0;
+ 254              		.loc 1 142 3 is_stmt 1 view .LVU84
+ 255              		.loc 1 142 14 is_stmt 0 view .LVU85
+ 256 0064 0023     		movs	r3, #0
+ 257 0066 C361     		str	r3, [r0, #28]	@ float
+ 143:Components/Controller/Src/pid.c **** 		pid->Iout = pid->param.limitIntegral;
+ 258              		.loc 1 143 3 is_stmt 1 view .LVU86
+ 259              		.loc 1 143 13 is_stmt 0 view .LVU87
+ 260 0068 C0ED0A7A 		vstr.32	s15, [r0, #40]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 8
+
+
+ 261              	.L12:
+ 144:Components/Controller/Src/pid.c **** 	}
+ 145:Components/Controller/Src/pid.c **** 	if (temp_Iout < -pid->param.limitIntegral)
+ 262              		.loc 1 145 2 is_stmt 1 view .LVU88
+ 263              		.loc 1 145 18 is_stmt 0 view .LVU89
+ 264 006c F1EE677A 		vneg.f32	s15, s15
+ 265              		.loc 1 145 5 view .LVU90
+ 266 0070 B4EEE77A 		vcmpe.f32	s14, s15
+ 267 0074 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 268 0078 03D5     		bpl	.L7
+ 146:Components/Controller/Src/pid.c **** 	{
+ 147:Components/Controller/Src/pid.c **** 		pid->ITerm = 0;
+ 269              		.loc 1 147 3 is_stmt 1 view .LVU91
+ 270              		.loc 1 147 14 is_stmt 0 view .LVU92
+ 271 007a 0023     		movs	r3, #0
+ 272 007c C361     		str	r3, [r0, #28]	@ float
+ 148:Components/Controller/Src/pid.c **** 		pid->Iout = -pid->param.limitIntegral;
+ 273              		.loc 1 148 3 is_stmt 1 view .LVU93
+ 274              		.loc 1 148 13 is_stmt 0 view .LVU94
+ 275 007e C0ED0A7A 		vstr.32	s15, [r0, #40]
+ 276              	.L7:
+ 149:Components/Controller/Src/pid.c **** 	}
+ 150:Components/Controller/Src/pid.c **** }
+ 277              		.loc 1 150 1 view .LVU95
+ 278 0082 7047     		bx	lr
+ 279              	.L20:
+ 132:Components/Controller/Src/pid.c **** 	{
+ 280              		.loc 1 132 6 discriminator 2 view .LVU96
+ 281 0084 F1EE677A 		vneg.f32	s15, s15
+ 282 0088 D3E7     		b	.L8
+ 283              	.L22:
+ 284 008a 00BF     		.align	2
+ 285              	.L21:
+ 286 008c 00000000 		.word	.LANCHOR0
+ 287 0090 00000000 		.word	.LANCHOR1
+ 288              		.cfi_endproc
+ 289              	.LFE11:
+ 291              		.section	.text.f_Output_Limit,"ax",%progbits
+ 292              		.align	1
+ 293              		.syntax unified
+ 294              		.thumb
+ 295              		.thumb_func
+ 297              	f_Output_Limit:
+ 298              	.LVL9:
+ 299              	.LFB12:
+ 151:Components/Controller/Src/pid.c **** 
+ 152:Components/Controller/Src/pid.c **** // 输出限幅
+ 153:Components/Controller/Src/pid.c **** static void f_Output_Limit(PID_Info_TypeDef *pid)
+ 154:Components/Controller/Src/pid.c **** {
+ 300              		.loc 1 154 1 is_stmt 1 view -0
+ 301              		.cfi_startproc
+ 302              		@ args = 0, pretend = 0, frame = 0
+ 303              		@ frame_needed = 0, uses_anonymous_args = 0
+ 304              		@ link register save eliminated.
+ 155:Components/Controller/Src/pid.c **** 	if (pid->Output > pid->param.limitOutput)
+ 305              		.loc 1 155 2 view .LVU98
+ 306              		.loc 1 155 9 is_stmt 0 view .LVU99
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 9
+
+
+ 307 0000 90ED0D7A 		vldr.32	s14, [r0, #52]
+ 308              		.loc 1 155 30 view .LVU100
+ 309 0004 D0ED177A 		vldr.32	s15, [r0, #92]
+ 310              		.loc 1 155 5 view .LVU101
+ 311 0008 B4EEE77A 		vcmpe.f32	s14, s15
+ 312 000c F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 313 0010 01DD     		ble	.L24
+ 156:Components/Controller/Src/pid.c **** 	{
+ 157:Components/Controller/Src/pid.c **** 		pid->Output = pid->param.limitOutput;
+ 314              		.loc 1 157 3 is_stmt 1 view .LVU102
+ 315              		.loc 1 157 15 is_stmt 0 view .LVU103
+ 316 0012 C0ED0D7A 		vstr.32	s15, [r0, #52]
+ 317              	.L24:
+ 158:Components/Controller/Src/pid.c **** 	}
+ 159:Components/Controller/Src/pid.c **** 
+ 160:Components/Controller/Src/pid.c **** 	if (pid->Output < -(pid->param.limitOutput))
+ 318              		.loc 1 160 2 is_stmt 1 view .LVU104
+ 319              		.loc 1 160 9 is_stmt 0 view .LVU105
+ 320 0016 90ED0D7A 		vldr.32	s14, [r0, #52]
+ 321              		.loc 1 160 20 view .LVU106
+ 322 001a F1EE677A 		vneg.f32	s15, s15
+ 323              		.loc 1 160 5 view .LVU107
+ 324 001e B4EEE77A 		vcmpe.f32	s14, s15
+ 325 0022 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 326 0026 01D5     		bpl	.L23
+ 161:Components/Controller/Src/pid.c **** 	{
+ 162:Components/Controller/Src/pid.c **** 		pid->Output = -(pid->param.limitOutput);
+ 327              		.loc 1 162 3 is_stmt 1 view .LVU108
+ 328              		.loc 1 162 15 is_stmt 0 view .LVU109
+ 329 0028 C0ED0D7A 		vstr.32	s15, [r0, #52]
+ 330              	.L23:
+ 163:Components/Controller/Src/pid.c **** 	}
+ 164:Components/Controller/Src/pid.c **** }
+ 331              		.loc 1 164 1 view .LVU110
+ 332 002c 7047     		bx	lr
+ 333              		.cfi_endproc
+ 334              	.LFE12:
+ 336              		.section	.text.f_Changing_Integration_Rate,"ax",%progbits
+ 337              		.align	1
+ 338              		.syntax unified
+ 339              		.thumb
+ 340              		.thumb_func
+ 342              	f_Changing_Integration_Rate:
+ 343              	.LVL10:
+ 344              	.LFB13:
+ 165:Components/Controller/Src/pid.c **** 
+ 166:Components/Controller/Src/pid.c **** // 变速积分(误差小时积分作用更强)
+ 167:Components/Controller/Src/pid.c **** static void f_Changing_Integration_Rate(PID_Info_TypeDef *pid)
+ 168:Components/Controller/Src/pid.c **** {
+ 345              		.loc 1 168 1 is_stmt 1 view -0
+ 346              		.cfi_startproc
+ 347              		@ args = 0, pretend = 0, frame = 0
+ 348              		@ frame_needed = 0, uses_anonymous_args = 0
+ 349              		@ link register save eliminated.
+ 169:Components/Controller/Src/pid.c **** 	if (pid->Err[0] * pid->Iout > 0)
+ 350              		.loc 1 169 2 view .LVU112
+ 351              		.loc 1 169 14 is_stmt 0 view .LVU113
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 10
+
+
+ 352 0000 D0ED047A 		vldr.32	s15, [r0, #16]
+ 353              		.loc 1 169 23 view .LVU114
+ 354 0004 90ED0A7A 		vldr.32	s14, [r0, #40]
+ 355              		.loc 1 169 18 view .LVU115
+ 356 0008 27EE877A 		vmul.f32	s14, s15, s14
+ 357              		.loc 1 169 5 view .LVU116
+ 358 000c B5EEC07A 		vcmpe.f32	s14, #0
+ 359 0010 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 360 0014 26DD     		ble	.L30
+ 170:Components/Controller/Src/pid.c **** 	{
+ 171:Components/Controller/Src/pid.c **** 		// 积分呈累积趋势
+ 172:Components/Controller/Src/pid.c **** 		if (abs(pid->Err[0]) <= pid->param.CoefB)
+ 361              		.loc 1 172 3 is_stmt 1 view .LVU117
+ 362              		.loc 1 172 7 is_stmt 0 view .LVU118
+ 363 0016 F5EEC07A 		vcmpe.f32	s15, #0
+ 364 001a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 365 001e 1CDD     		ble	.L39
+ 366              	.L33:
+ 367              		.loc 1 172 37 discriminator 4 view .LVU119
+ 368 0020 90ED197A 		vldr.32	s14, [r0, #100]
+ 369              		.loc 1 172 6 discriminator 4 view .LVU120
+ 370 0024 B4EEE77A 		vcmpe.f32	s14, s15
+ 371 0028 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 372 002c 1ADA     		bge	.L30
+ 173:Components/Controller/Src/pid.c **** 			return; // Full integral
+ 174:Components/Controller/Src/pid.c **** 		if (abs(pid->Err[0]) <= (pid->param.CoefA + pid->param.CoefB))
+ 373              		.loc 1 174 3 is_stmt 1 discriminator 4 view .LVU121
+ 374              		.loc 1 174 38 is_stmt 0 discriminator 4 view .LVU122
+ 375 002e D0ED186A 		vldr.32	s13, [r0, #96]
+ 376              		.loc 1 174 45 discriminator 4 view .LVU123
+ 377 0032 37EE266A 		vadd.f32	s12, s14, s13
+ 378              		.loc 1 174 6 discriminator 4 view .LVU124
+ 379 0036 B4EEE76A 		vcmpe.f32	s12, s15
+ 380 003a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 381 003e 0FDB     		blt	.L38
+ 175:Components/Controller/Src/pid.c **** 			pid->ITerm *= (pid->param.CoefA - abs(pid->Err[0]) + pid->param.CoefB) / pid->param.CoefA;
+ 382              		.loc 1 175 4 is_stmt 1 view .LVU125
+ 383              		.loc 1 175 36 is_stmt 0 view .LVU126
+ 384 0040 76EEE77A 		vsub.f32	s15, s13, s15
+ 385              		.loc 1 175 55 view .LVU127
+ 386 0044 77EE277A 		vadd.f32	s15, s14, s15
+ 387              		.loc 1 175 75 view .LVU128
+ 388 0048 87EEA67A 		vdiv.f32	s14, s15, s13
+ 389              		.loc 1 175 15 view .LVU129
+ 390 004c D0ED077A 		vldr.32	s15, [r0, #28]
+ 391 0050 67EE877A 		vmul.f32	s15, s15, s14
+ 392 0054 C0ED077A 		vstr.32	s15, [r0, #28]
+ 393 0058 7047     		bx	lr
+ 394              	.L39:
+ 172:Components/Controller/Src/pid.c **** 			return; // Full integral
+ 395              		.loc 1 172 7 discriminator 2 view .LVU130
+ 396 005a F1EE677A 		vneg.f32	s15, s15
+ 397 005e DFE7     		b	.L33
+ 398              	.L38:
+ 176:Components/Controller/Src/pid.c **** 		else // 最大阈值,不使用积分
+ 177:Components/Controller/Src/pid.c **** 			pid->ITerm = 0;
+ 399              		.loc 1 177 4 is_stmt 1 view .LVU131
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 11
+
+
+ 400              		.loc 1 177 15 is_stmt 0 view .LVU132
+ 401 0060 0023     		movs	r3, #0
+ 402 0062 C361     		str	r3, [r0, #28]	@ float
+ 403              	.L30:
+ 178:Components/Controller/Src/pid.c **** 	}
+ 179:Components/Controller/Src/pid.c **** }
+ 404              		.loc 1 179 1 view .LVU133
+ 405 0064 7047     		bx	lr
+ 406              		.cfi_endproc
+ 407              	.LFE13:
+ 409              		.section	.text.f_Derivative_Filter,"ax",%progbits
+ 410              		.align	1
+ 411              		.syntax unified
+ 412              		.thumb
+ 413              		.thumb_func
+ 415              	f_Derivative_Filter:
+ 416              	.LVL11:
+ 417              	.LFB14:
+ 180:Components/Controller/Src/pid.c **** 
+ 181:Components/Controller/Src/pid.c **** // 微分滤波(采集微分时,滤除高频噪声)
+ 182:Components/Controller/Src/pid.c **** static void f_Derivative_Filter(PID_Info_TypeDef *pid)
+ 183:Components/Controller/Src/pid.c **** {
+ 418              		.loc 1 183 1 is_stmt 1 view -0
+ 419              		.cfi_startproc
+ 420              		@ args = 0, pretend = 0, frame = 0
+ 421              		@ frame_needed = 0, uses_anonymous_args = 0
+ 422              		@ link register save eliminated.
+ 184:Components/Controller/Src/pid.c **** 	pid->Dout = pid->Dout * pid->dt / (pid->param.Derivative_LPF_RC + pid->dt) +
+ 423              		.loc 1 184 2 view .LVU135
+ 424              		.loc 1 184 17 is_stmt 0 view .LVU136
+ 425 0000 90ED0B6A 		vldr.32	s12, [r0, #44]
+ 426              		.loc 1 184 29 view .LVU137
+ 427 0004 D0ED107A 		vldr.32	s15, [r0, #64]
+ 428              		.loc 1 184 24 view .LVU138
+ 429 0008 26EE276A 		vmul.f32	s12, s12, s15
+ 430              		.loc 1 184 47 view .LVU139
+ 431 000c 90ED1B7A 		vldr.32	s14, [r0, #108]
+ 432              		.loc 1 184 66 view .LVU140
+ 433 0010 77EE877A 		vadd.f32	s15, s15, s14
+ 434              		.loc 1 184 34 view .LVU141
+ 435 0014 C6EE276A 		vdiv.f32	s13, s12, s15
+ 185:Components/Controller/Src/pid.c **** 				pid->Last_Dout * pid->param.Derivative_LPF_RC / (pid->param.Derivative_LPF_RC + pid->dt);
+ 436              		.loc 1 185 8 view .LVU142
+ 437 0018 90ED0C6A 		vldr.32	s12, [r0, #48]
+ 438              		.loc 1 185 20 view .LVU143
+ 439 001c 27EE067A 		vmul.f32	s14, s14, s12
+ 440              		.loc 1 185 51 view .LVU144
+ 441 0020 87EE276A 		vdiv.f32	s12, s14, s15
+ 184:Components/Controller/Src/pid.c **** 	pid->Dout = pid->Dout * pid->dt / (pid->param.Derivative_LPF_RC + pid->dt) +
+ 442              		.loc 1 184 77 view .LVU145
+ 443 0024 76EE867A 		vadd.f32	s15, s13, s12
+ 184:Components/Controller/Src/pid.c **** 	pid->Dout = pid->Dout * pid->dt / (pid->param.Derivative_LPF_RC + pid->dt) +
+ 444              		.loc 1 184 12 view .LVU146
+ 445 0028 C0ED0B7A 		vstr.32	s15, [r0, #44]
+ 186:Components/Controller/Src/pid.c **** }
+ 446              		.loc 1 186 1 view .LVU147
+ 447 002c 7047     		bx	lr
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 12
+
+
+ 448              		.cfi_endproc
+ 449              	.LFE14:
+ 451              		.section	.text.f_Output_Filter,"ax",%progbits
+ 452              		.align	1
+ 453              		.syntax unified
+ 454              		.thumb
+ 455              		.thumb_func
+ 457              	f_Output_Filter:
+ 458              	.LVL12:
+ 459              	.LFB15:
+ 187:Components/Controller/Src/pid.c **** 
+ 188:Components/Controller/Src/pid.c **** // 输出滤波
+ 189:Components/Controller/Src/pid.c **** static void f_Output_Filter(PID_Info_TypeDef *pid)
+ 190:Components/Controller/Src/pid.c **** {
+ 460              		.loc 1 190 1 is_stmt 1 view -0
+ 461              		.cfi_startproc
+ 462              		@ args = 0, pretend = 0, frame = 0
+ 463              		@ frame_needed = 0, uses_anonymous_args = 0
+ 464              		@ link register save eliminated.
+ 191:Components/Controller/Src/pid.c **** 	pid->Output = pid->Output * pid->dt / (pid->param.Output_LPF_RC + pid->dt) +
+ 465              		.loc 1 191 2 view .LVU149
+ 466              		.loc 1 191 19 is_stmt 0 view .LVU150
+ 467 0000 90ED0D6A 		vldr.32	s12, [r0, #52]
+ 468              		.loc 1 191 33 view .LVU151
+ 469 0004 D0ED107A 		vldr.32	s15, [r0, #64]
+ 470              		.loc 1 191 28 view .LVU152
+ 471 0008 26EE276A 		vmul.f32	s12, s12, s15
+ 472              		.loc 1 191 51 view .LVU153
+ 473 000c 90ED1A7A 		vldr.32	s14, [r0, #104]
+ 474              		.loc 1 191 66 view .LVU154
+ 475 0010 77EE877A 		vadd.f32	s15, s15, s14
+ 476              		.loc 1 191 38 view .LVU155
+ 477 0014 C6EE276A 		vdiv.f32	s13, s12, s15
+ 192:Components/Controller/Src/pid.c **** 				  pid->Last_Output * pid->param.Output_LPF_RC / (pid->param.Output_LPF_RC + pid->dt);
+ 478              		.loc 1 192 10 view .LVU156
+ 479 0018 90ED0E6A 		vldr.32	s12, [r0, #56]
+ 480              		.loc 1 192 24 view .LVU157
+ 481 001c 27EE067A 		vmul.f32	s14, s14, s12
+ 482              		.loc 1 192 51 view .LVU158
+ 483 0020 87EE276A 		vdiv.f32	s12, s14, s15
+ 191:Components/Controller/Src/pid.c **** 	pid->Output = pid->Output * pid->dt / (pid->param.Output_LPF_RC + pid->dt) +
+ 484              		.loc 1 191 77 view .LVU159
+ 485 0024 76EE867A 		vadd.f32	s15, s13, s12
+ 191:Components/Controller/Src/pid.c **** 	pid->Output = pid->Output * pid->dt / (pid->param.Output_LPF_RC + pid->dt) +
+ 486              		.loc 1 191 14 view .LVU160
+ 487 0028 C0ED0D7A 		vstr.32	s15, [r0, #52]
+ 193:Components/Controller/Src/pid.c **** }
+ 488              		.loc 1 193 1 view .LVU161
+ 489 002c 7047     		bx	lr
+ 490              		.cfi_endproc
+ 491              	.LFE15:
+ 493              		.section	.text.PID_Calc_Clear,"ax",%progbits
+ 494              		.align	1
+ 495              		.syntax unified
+ 496              		.thumb
+ 497              		.thumb_func
+ 499              	PID_Calc_Clear:
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 13
+
+
+ 500              	.LVL13:
+ 501              	.LFB6:
+  62:Components/Controller/Src/pid.c **** 	memset(pid->Err, 0, sizeof(pid->Err));
+ 502              		.loc 1 62 1 is_stmt 1 view -0
+ 503              		.cfi_startproc
+ 504              		@ args = 0, pretend = 0, frame = 0
+ 505              		@ frame_needed = 0, uses_anonymous_args = 0
+ 506              		@ link register save eliminated.
+  63:Components/Controller/Src/pid.c **** 	pid->ITerm = 0;
+ 507              		.loc 1 63 2 view .LVU163
+ 508 0000 0023     		movs	r3, #0
+ 509 0002 0361     		str	r3, [r0, #16]	@ unaligned
+ 510 0004 4361     		str	r3, [r0, #20]	@ unaligned
+ 511 0006 8361     		str	r3, [r0, #24]	@ unaligned
+  64:Components/Controller/Src/pid.c **** 
+ 512              		.loc 1 64 2 view .LVU164
+  64:Components/Controller/Src/pid.c **** 
+ 513              		.loc 1 64 13 is_stmt 0 view .LVU165
+ 514 0008 0023     		movs	r3, #0
+ 515 000a C361     		str	r3, [r0, #28]	@ float
+  66:Components/Controller/Src/pid.c **** 	pid->Iout = 0;
+ 516              		.loc 1 66 2 is_stmt 1 view .LVU166
+  66:Components/Controller/Src/pid.c **** 	pid->Iout = 0;
+ 517              		.loc 1 66 12 is_stmt 0 view .LVU167
+ 518 000c 4362     		str	r3, [r0, #36]	@ float
+  67:Components/Controller/Src/pid.c **** 	pid->Dout = 0;
+ 519              		.loc 1 67 2 is_stmt 1 view .LVU168
+  67:Components/Controller/Src/pid.c **** 	pid->Dout = 0;
+ 520              		.loc 1 67 12 is_stmt 0 view .LVU169
+ 521 000e 8362     		str	r3, [r0, #40]	@ float
+  68:Components/Controller/Src/pid.c **** 	pid->Output = 0;
+ 522              		.loc 1 68 2 is_stmt 1 view .LVU170
+  68:Components/Controller/Src/pid.c **** 	pid->Output = 0;
+ 523              		.loc 1 68 12 is_stmt 0 view .LVU171
+ 524 0010 C362     		str	r3, [r0, #44]	@ float
+  69:Components/Controller/Src/pid.c **** }
+ 525              		.loc 1 69 2 is_stmt 1 view .LVU172
+  69:Components/Controller/Src/pid.c **** }
+ 526              		.loc 1 69 14 is_stmt 0 view .LVU173
+ 527 0012 4363     		str	r3, [r0, #52]	@ float
+  70:Components/Controller/Src/pid.c **** //------------------------------------------------------------------------------
+ 528              		.loc 1 70 1 view .LVU174
+ 529 0014 7047     		bx	lr
+ 530              		.cfi_endproc
+ 531              	.LFE6:
+ 533              		.section	.text.PID_ErrorHandle,"ax",%progbits
+ 534              		.align	1
+ 535              		.syntax unified
+ 536              		.thumb
+ 537              		.thumb_func
+ 539              	PID_ErrorHandle:
+ 540              	.LVL14:
+ 541              	.LFB8:
+ 105:Components/Controller/Src/pid.c **** 	/* Judge NAN/INF */
+ 542              		.loc 1 105 1 is_stmt 1 view -0
+ 543              		.cfi_startproc
+ 544              		@ args = 0, pretend = 0, frame = 0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 14
+
+
+ 545              		@ frame_needed = 0, uses_anonymous_args = 0
+ 546              		@ link register save eliminated.
+ 107:Components/Controller/Src/pid.c **** 	{
+ 547              		.loc 1 107 2 view .LVU176
+ 107:Components/Controller/Src/pid.c **** 	{
+ 548              		.loc 1 107 6 is_stmt 0 view .LVU177
+ 549 0000 D0ED0D7A 		vldr.32	s15, [r0, #52]
+ 107:Components/Controller/Src/pid.c **** 	{
+ 550              		.loc 1 107 5 view .LVU178
+ 551 0004 F4EE677A 		vcmp.f32	s15, s15
+ 552 0008 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 553 000c 0CD6     		bvs	.L44
+ 107:Components/Controller/Src/pid.c **** 	{
+ 554              		.loc 1 107 36 discriminator 1 view .LVU179
+ 555 000e B0EEE77A 		vabs.f32	s14, s15
+ 107:Components/Controller/Src/pid.c **** 	{
+ 556              		.loc 1 107 33 discriminator 1 view .LVU180
+ 557 0012 DFED076A 		vldr.32	s13, .L46
+ 558 0016 B4EE667A 		vcmp.f32	s14, s13
+ 559 001a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 560 001e 06DD     		ble	.L43
+ 107:Components/Controller/Src/pid.c **** 	{
+ 561              		.loc 1 107 36 discriminator 2 view .LVU181
+ 562 0020 17EE903A 		vmov	r3, s15	@ int
+ 107:Components/Controller/Src/pid.c **** 	{
+ 563              		.loc 1 107 55 discriminator 2 view .LVU182
+ 564 0024 002B     		cmp	r3, #0
+ 565 0026 02DB     		blt	.L43
+ 566              	.L44:
+ 109:Components/Controller/Src/pid.c **** 	}
+ 567              		.loc 1 109 3 is_stmt 1 view .LVU183
+ 109:Components/Controller/Src/pid.c **** 	}
+ 568              		.loc 1 109 28 is_stmt 0 view .LVU184
+ 569 0028 0223     		movs	r3, #2
+ 570 002a 80F87230 		strb	r3, [r0, #114]
+ 571              	.L43:
+ 111:Components/Controller/Src/pid.c **** 
+ 572              		.loc 1 111 1 view .LVU185
+ 573 002e 7047     		bx	lr
+ 574              	.L47:
+ 575              		.align	2
+ 576              	.L46:
+ 577 0030 FFFF7F7F 		.word	2139095039
+ 578              		.cfi_endproc
+ 579              	.LFE8:
+ 581              		.section	.text.PID_Init,"ax",%progbits
+ 582              		.align	1
+ 583              		.global	PID_Init
+ 584              		.syntax unified
+ 585              		.thumb
+ 586              		.thumb_func
+ 588              	PID_Init:
+ 589              	.LVL15:
+ 590              	.LFB7:
+  83:Components/Controller/Src/pid.c **** 	pid->type = type;
+ 591              		.loc 1 83 1 is_stmt 1 view -0
+ 592              		.cfi_startproc
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 15
+
+
+ 593              		@ args = 0, pretend = 0, frame = 0
+ 594              		@ frame_needed = 0, uses_anonymous_args = 0
+  83:Components/Controller/Src/pid.c **** 	pid->type = type;
+ 595              		.loc 1 83 1 is_stmt 0 view .LVU187
+ 596 0000 38B5     		push	{r3, r4, r5, lr}
+ 597              	.LCFI0:
+ 598              		.cfi_def_cfa_offset 16
+ 599              		.cfi_offset 3, -16
+ 600              		.cfi_offset 4, -12
+ 601              		.cfi_offset 5, -8
+ 602              		.cfi_offset 14, -4
+ 603 0002 0446     		mov	r4, r0
+ 604 0004 1546     		mov	r5, r2
+  84:Components/Controller/Src/pid.c **** 
+ 605              		.loc 1 84 2 is_stmt 1 view .LVU188
+  84:Components/Controller/Src/pid.c **** 
+ 606              		.loc 1 84 12 is_stmt 0 view .LVU189
+ 607 0006 0170     		strb	r1, [r0]
+  86:Components/Controller/Src/pid.c **** 	pid->PID_Param_Init = PID_Param_Init;
+ 608              		.loc 1 86 2 is_stmt 1 view .LVU190
+  86:Components/Controller/Src/pid.c **** 	pid->PID_Param_Init = PID_Param_Init;
+ 609              		.loc 1 86 22 is_stmt 0 view .LVU191
+ 610 0008 094A     		ldr	r2, .L50
+ 611              	.LVL16:
+  86:Components/Controller/Src/pid.c **** 	pid->PID_Param_Init = PID_Param_Init;
+ 612              		.loc 1 86 22 view .LVU192
+ 613 000a 8267     		str	r2, [r0, #120]
+  87:Components/Controller/Src/pid.c **** 
+ 614              		.loc 1 87 2 is_stmt 1 view .LVU193
+  87:Components/Controller/Src/pid.c **** 
+ 615              		.loc 1 87 22 is_stmt 0 view .LVU194
+ 616 000c 094A     		ldr	r2, .L50+4
+ 617 000e 4267     		str	r2, [r0, #116]
+  89:Components/Controller/Src/pid.c **** 
+ 618              		.loc 1 89 2 is_stmt 1 view .LVU195
+  89:Components/Controller/Src/pid.c **** 
+ 619              		.loc 1 89 15 is_stmt 0 view .LVU196
+ 620 0010 80F84430 		strb	r3, [r0, #68]
+  91:Components/Controller/Src/pid.c **** 	pid->ERRORHandler.Status = pid->PID_Param_Init(pid, para);
+ 621              		.loc 1 91 2 is_stmt 1 view .LVU197
+ 622 0014 FFF7FEFF 		bl	PID_Calc_Clear
+ 623              	.LVL17:
+  92:Components/Controller/Src/pid.c **** 
+ 624              		.loc 1 92 2 view .LVU198
+  92:Components/Controller/Src/pid.c **** 
+ 625              		.loc 1 92 32 is_stmt 0 view .LVU199
+ 626 0018 636F     		ldr	r3, [r4, #116]
+  92:Components/Controller/Src/pid.c **** 
+ 627              		.loc 1 92 29 view .LVU200
+ 628 001a 2946     		mov	r1, r5
+ 629 001c 2046     		mov	r0, r4
+ 630 001e 9847     		blx	r3
+ 631              	.LVL18:
+  92:Components/Controller/Src/pid.c **** 
+ 632              		.loc 1 92 27 view .LVU201
+ 633 0020 84F87200 		strb	r0, [r4, #114]
+  94:Components/Controller/Src/pid.c **** }
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 16
+
+
+ 634              		.loc 1 94 2 is_stmt 1 view .LVU202
+ 635 0024 04F13C00 		add	r0, r4, #60
+ 636 0028 FFF7FEFF 		bl	DWT_GetDeltaT
+ 637              	.LVL19:
+  95:Components/Controller/Src/pid.c **** //------------------------------------------------------------------------------
+ 638              		.loc 1 95 1 is_stmt 0 view .LVU203
+ 639 002c 38BD     		pop	{r3, r4, r5, pc}
+ 640              	.LVL20:
+ 641              	.L51:
+  95:Components/Controller/Src/pid.c **** //------------------------------------------------------------------------------
+ 642              		.loc 1 95 1 view .LVU204
+ 643 002e 00BF     		.align	2
+ 644              	.L50:
+ 645 0030 00000000 		.word	PID_Calc_Clear
+ 646 0034 00000000 		.word	PID_Param_Init
+ 647              		.cfi_endproc
+ 648              	.LFE7:
+ 650              		.section	.text.f_PID_Calculate,"ax",%progbits
+ 651              		.align	1
+ 652              		.global	f_PID_Calculate
+ 653              		.syntax unified
+ 654              		.thumb
+ 655              		.thumb_func
+ 657              	f_PID_Calculate:
+ 658              	.LVL21:
+ 659              	.LFB16:
+ 194:Components/Controller/Src/pid.c **** 
+ 195:Components/Controller/Src/pid.c **** //------------------------------------------------------------------------------
+ 196:Components/Controller/Src/pid.c **** 
+ 197:Components/Controller/Src/pid.c **** /**
+ 198:Components/Controller/Src/pid.c ****  * @brief  Caculate the PID Controller
+ 199:Components/Controller/Src/pid.c ****  * @param  *pid pointer to a PID_TypeDef_t structure that contains
+ 200:Components/Controller/Src/pid.c ****  *              the configuration information for the specified PID.
+ 201:Components/Controller/Src/pid.c ****  * @param  Target  Target for the pid controller
+ 202:Components/Controller/Src/pid.c ****  * @param  Measure Measure for the pid controller
+ 203:Components/Controller/Src/pid.c ****  * @retval the Pid Output
+ 204:Components/Controller/Src/pid.c ****  */
+ 205:Components/Controller/Src/pid.c **** float f_PID_Calculate(PID_Info_TypeDef *pid, float target, float measure)
+ 206:Components/Controller/Src/pid.c **** {
+ 660              		.loc 1 206 1 is_stmt 1 view -0
+ 661              		.cfi_startproc
+ 662              		@ args = 0, pretend = 0, frame = 0
+ 663              		@ frame_needed = 0, uses_anonymous_args = 0
+ 664              		.loc 1 206 1 is_stmt 0 view .LVU206
+ 665 0000 10B5     		push	{r4, lr}
+ 666              	.LCFI1:
+ 667              		.cfi_def_cfa_offset 8
+ 668              		.cfi_offset 4, -8
+ 669              		.cfi_offset 14, -4
+ 670 0002 2DED028B 		vpush.64	{d8}
+ 671              	.LCFI2:
+ 672              		.cfi_def_cfa_offset 16
+ 673              		.cfi_offset 80, -16
+ 674              		.cfi_offset 81, -12
+ 675 0006 0446     		mov	r4, r0
+ 676 0008 B0EE408A 		vmov.f32	s16, s0
+ 677 000c F0EE608A 		vmov.f32	s17, s1
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 17
+
+
+ 207:Components/Controller/Src/pid.c **** 	/* update the pid error status */
+ 208:Components/Controller/Src/pid.c **** 	PID_ErrorHandle(pid);
+ 678              		.loc 1 208 2 is_stmt 1 view .LVU207
+ 679 0010 FFF7FEFF 		bl	PID_ErrorHandle
+ 680              	.LVL22:
+ 209:Components/Controller/Src/pid.c **** 	if (pid->ERRORHandler.Status != PID_ERROR_NONE)
+ 681              		.loc 1 209 2 view .LVU208
+ 682              		.loc 1 209 23 is_stmt 0 view .LVU209
+ 683 0014 94F87230 		ldrb	r3, [r4, #114]	@ zero_extendqisi2
+ 684              		.loc 1 209 5 view .LVU210
+ 685 0018 3BB1     		cbz	r3, .L53
+ 210:Components/Controller/Src/pid.c **** 	{
+ 211:Components/Controller/Src/pid.c **** 		pid->PID_Calc_Clear(pid);
+ 686              		.loc 1 211 3 is_stmt 1 view .LVU211
+ 687              		.loc 1 211 6 is_stmt 0 view .LVU212
+ 688 001a A36F     		ldr	r3, [r4, #120]
+ 689              		.loc 1 211 3 view .LVU213
+ 690 001c 2046     		mov	r0, r4
+ 691 001e 9847     		blx	r3
+ 692              	.LVL23:
+ 212:Components/Controller/Src/pid.c **** 		return 0;
+ 693              		.loc 1 212 3 is_stmt 1 view .LVU214
+ 694              		.loc 1 212 10 is_stmt 0 view .LVU215
+ 695 0020 9FED6D0A 		vldr.32	s0, .L81
+ 696              	.LVL24:
+ 697              	.L52:
+ 213:Components/Controller/Src/pid.c **** 	}
+ 214:Components/Controller/Src/pid.c **** 
+ 215:Components/Controller/Src/pid.c **** 	pid->dt = DWT_GetDeltaT(&pid->DWT_CNT); // 获取两次pid计算的时间间隔,用于积分和微
+ 216:Components/Controller/Src/pid.c **** 
+ 217:Components/Controller/Src/pid.c **** 	/* update the target/measure */
+ 218:Components/Controller/Src/pid.c **** 	pid->Target = target;
+ 219:Components/Controller/Src/pid.c **** 	pid->Measure = measure;
+ 220:Components/Controller/Src/pid.c **** 
+ 221:Components/Controller/Src/pid.c **** 	/* update the error */
+ 222:Components/Controller/Src/pid.c **** 	pid->Err[2] = pid->Err[1];
+ 223:Components/Controller/Src/pid.c **** 	pid->Err[1] = pid->Err[0];
+ 224:Components/Controller/Src/pid.c **** 	pid->Err[0] = pid->Target - pid->Measure;
+ 225:Components/Controller/Src/pid.c **** 
+ 226:Components/Controller/Src/pid.c **** 	if (fabsf(pid->Err[0]) >= pid->param.Deadband)
+ 227:Components/Controller/Src/pid.c **** 	{
+ 228:Components/Controller/Src/pid.c **** 		/* update the pid controller output */
+ 229:Components/Controller/Src/pid.c **** 		if (pid->type == PID_POSITION)
+ 230:Components/Controller/Src/pid.c **** 		{
+ 231:Components/Controller/Src/pid.c **** 			/* Update the Proportional Output,Integral Output,Derivative Output */
+ 232:Components/Controller/Src/pid.c **** 			// 位置式PID计算
+ 233:Components/Controller/Src/pid.c **** 			pid->Pout = pid->param.Kp * pid->Err[0];
+ 234:Components/Controller/Src/pid.c **** 			pid->ITerm = pid->param.Ki * pid->Err[0] * pid->dt;
+ 235:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - pid->Err[1]) / pid->dt;
+ 236:Components/Controller/Src/pid.c **** 
+ 237:Components/Controller/Src/pid.c **** 			// 梯形积分
+ 238:Components/Controller/Src/pid.c **** 			if (pid->Improve & Trapezoid_Intergral)
+ 239:Components/Controller/Src/pid.c **** 				f_Trapezoid_Intergral(pid);
+ 240:Components/Controller/Src/pid.c **** 			// 变速积分
+ 241:Components/Controller/Src/pid.c **** 			if (pid->Improve & ChangingIntegrationRate)
+ 242:Components/Controller/Src/pid.c **** 				f_Changing_Integration_Rate(pid);
+ 243:Components/Controller/Src/pid.c **** 			// 微分先行
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 18
+
+
+ 244:Components/Controller/Src/pid.c **** 			if (pid->Improve & Derivative_On_Measurement)
+ 245:Components/Controller/Src/pid.c **** 				f_Derivative_On_Measurement(pid);
+ 246:Components/Controller/Src/pid.c **** 			// 微分滤波器
+ 247:Components/Controller/Src/pid.c **** 			if (pid->Improve & DerivativeFilter)
+ 248:Components/Controller/Src/pid.c **** 				f_Derivative_Filter(pid);
+ 249:Components/Controller/Src/pid.c **** 			// 积分限幅
+ 250:Components/Controller/Src/pid.c **** 			f_Integral_Limit(pid);
+ 251:Components/Controller/Src/pid.c **** 
+ 252:Components/Controller/Src/pid.c **** 			/*update the Integral output*/
+ 253:Components/Controller/Src/pid.c **** 			if (pid->param.Ki != 0)
+ 254:Components/Controller/Src/pid.c **** 				pid->Iout += pid->ITerm;
+ 255:Components/Controller/Src/pid.c **** 			else
+ 256:Components/Controller/Src/pid.c **** 				pid->Iout = 0;
+ 257:Components/Controller/Src/pid.c **** 
+ 258:Components/Controller/Src/pid.c **** 			/* update the PID output */
+ 259:Components/Controller/Src/pid.c **** 			pid->Output = pid->Pout + pid->Iout + pid->Dout;
+ 260:Components/Controller/Src/pid.c **** 
+ 261:Components/Controller/Src/pid.c **** 			// 输出滤波
+ 262:Components/Controller/Src/pid.c **** 			if (pid->Improve & OutputFilter)
+ 263:Components/Controller/Src/pid.c **** 				f_Output_Filter(pid);
+ 264:Components/Controller/Src/pid.c **** 
+ 265:Components/Controller/Src/pid.c **** 			// 输出限幅
+ 266:Components/Controller/Src/pid.c **** 			f_Output_Limit(pid);
+ 267:Components/Controller/Src/pid.c **** 		}
+ 268:Components/Controller/Src/pid.c **** 		else if (pid->type == PID_VELOCITY)
+ 269:Components/Controller/Src/pid.c **** 		{
+ 270:Components/Controller/Src/pid.c **** 			/* Update the Proportional Output,Integral Output,Derivative Output */
+ 271:Components/Controller/Src/pid.c **** 			pid->Pout = pid->param.Kp * (pid->Err[0] - pid->Err[1]);
+ 272:Components/Controller/Src/pid.c **** 			pid->Iout = pid->param.Ki * (pid->Err[0]);
+ 273:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - 2.f * pid->Err[1] + pid->Err[2]);
+ 274:Components/Controller/Src/pid.c **** 
+ 275:Components/Controller/Src/pid.c **** 			/* update the PID output */
+ 276:Components/Controller/Src/pid.c **** 			pid->Output += pid->Pout + pid->Iout + pid->Dout;
+ 277:Components/Controller/Src/pid.c **** 			VAL_LIMIT(pid->Output, -pid->param.limitOutput, pid->param.limitOutput);
+ 278:Components/Controller/Src/pid.c **** 		}
+ 279:Components/Controller/Src/pid.c **** 	}
+ 280:Components/Controller/Src/pid.c **** 	else // 进入死区, 则清空积分和输出
+ 281:Components/Controller/Src/pid.c **** 	{
+ 282:Components/Controller/Src/pid.c **** 		pid->Output = 0;
+ 283:Components/Controller/Src/pid.c **** 		pid->ITerm = 0;
+ 284:Components/Controller/Src/pid.c **** 	}
+ 285:Components/Controller/Src/pid.c **** 
+ 286:Components/Controller/Src/pid.c **** 	pid->Last_Measure = pid->Measure;
+ 287:Components/Controller/Src/pid.c **** 	pid->Last_Output = pid->Output;
+ 288:Components/Controller/Src/pid.c **** 	pid->Last_Dout = pid->Dout;
+ 289:Components/Controller/Src/pid.c **** 	pid->Last_ITerm = pid->ITerm;
+ 290:Components/Controller/Src/pid.c **** 
+ 291:Components/Controller/Src/pid.c **** 	return pid->Output;
+ 292:Components/Controller/Src/pid.c **** }
+ 698              		.loc 1 292 1 view .LVU216
+ 699 0024 BDEC028B 		vldm	sp!, {d8}
+ 700              	.LCFI3:
+ 701              		.cfi_remember_state
+ 702              		.cfi_restore 80
+ 703              		.cfi_restore 81
+ 704              		.cfi_def_cfa_offset 8
+ 705 0028 10BD     		pop	{r4, pc}
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 19
+
+
+ 706              	.LVL25:
+ 707              	.L53:
+ 708              	.LCFI4:
+ 709              		.cfi_restore_state
+ 215:Components/Controller/Src/pid.c **** 
+ 710              		.loc 1 215 2 is_stmt 1 view .LVU217
+ 215:Components/Controller/Src/pid.c **** 
+ 711              		.loc 1 215 12 is_stmt 0 view .LVU218
+ 712 002a 04F13C00 		add	r0, r4, #60
+ 713 002e FFF7FEFF 		bl	DWT_GetDeltaT
+ 714              	.LVL26:
+ 215:Components/Controller/Src/pid.c **** 
+ 715              		.loc 1 215 10 view .LVU219
+ 716 0032 84ED100A 		vstr.32	s0, [r4, #64]
+ 218:Components/Controller/Src/pid.c **** 	pid->Measure = measure;
+ 717              		.loc 1 218 2 is_stmt 1 view .LVU220
+ 218:Components/Controller/Src/pid.c **** 	pid->Measure = measure;
+ 718              		.loc 1 218 14 is_stmt 0 view .LVU221
+ 719 0036 84ED018A 		vstr.32	s16, [r4, #4]
+ 219:Components/Controller/Src/pid.c **** 
+ 720              		.loc 1 219 2 is_stmt 1 view .LVU222
+ 219:Components/Controller/Src/pid.c **** 
+ 721              		.loc 1 219 15 is_stmt 0 view .LVU223
+ 722 003a C4ED028A 		vstr.32	s17, [r4, #8]
+ 222:Components/Controller/Src/pid.c **** 	pid->Err[1] = pid->Err[0];
+ 723              		.loc 1 222 2 is_stmt 1 view .LVU224
+ 222:Components/Controller/Src/pid.c **** 	pid->Err[1] = pid->Err[0];
+ 724              		.loc 1 222 24 is_stmt 0 view .LVU225
+ 725 003e 94ED057A 		vldr.32	s14, [r4, #20]
+ 222:Components/Controller/Src/pid.c **** 	pid->Err[1] = pid->Err[0];
+ 726              		.loc 1 222 14 view .LVU226
+ 727 0042 84ED067A 		vstr.32	s14, [r4, #24]
+ 223:Components/Controller/Src/pid.c **** 	pid->Err[0] = pid->Target - pid->Measure;
+ 728              		.loc 1 223 2 is_stmt 1 view .LVU227
+ 223:Components/Controller/Src/pid.c **** 	pid->Err[0] = pid->Target - pid->Measure;
+ 729              		.loc 1 223 24 is_stmt 0 view .LVU228
+ 730 0046 D4ED047A 		vldr.32	s15, [r4, #16]
+ 223:Components/Controller/Src/pid.c **** 	pid->Err[0] = pid->Target - pid->Measure;
+ 731              		.loc 1 223 14 view .LVU229
+ 732 004a C4ED057A 		vstr.32	s15, [r4, #20]
+ 224:Components/Controller/Src/pid.c **** 
+ 733              		.loc 1 224 2 is_stmt 1 view .LVU230
+ 224:Components/Controller/Src/pid.c **** 
+ 734              		.loc 1 224 28 is_stmt 0 view .LVU231
+ 735 004e 38EE688A 		vsub.f32	s16, s16, s17
+ 736              	.LVL27:
+ 224:Components/Controller/Src/pid.c **** 
+ 737              		.loc 1 224 14 view .LVU232
+ 738 0052 84ED048A 		vstr.32	s16, [r4, #16]
+ 226:Components/Controller/Src/pid.c **** 	{
+ 739              		.loc 1 226 2 is_stmt 1 view .LVU233
+ 226:Components/Controller/Src/pid.c **** 	{
+ 740              		.loc 1 226 6 is_stmt 0 view .LVU234
+ 741 0056 B0EEC86A 		vabs.f32	s12, s16
+ 226:Components/Controller/Src/pid.c **** 	{
+ 742              		.loc 1 226 38 view .LVU235
+ 743 005a D4ED156A 		vldr.32	s13, [r4, #84]
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 20
+
+
+ 226:Components/Controller/Src/pid.c **** 	{
+ 744              		.loc 1 226 5 view .LVU236
+ 745 005e B4EEE66A 		vcmpe.f32	s12, s13
+ 746 0062 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 747 0066 C0F2A880 		blt	.L72
+ 229:Components/Controller/Src/pid.c **** 		{
+ 748              		.loc 1 229 3 is_stmt 1 view .LVU237
+ 229:Components/Controller/Src/pid.c **** 		{
+ 749              		.loc 1 229 10 is_stmt 0 view .LVU238
+ 750 006a 2378     		ldrb	r3, [r4]	@ zero_extendqisi2
+ 229:Components/Controller/Src/pid.c **** 		{
+ 751              		.loc 1 229 6 view .LVU239
+ 752 006c 012B     		cmp	r3, #1
+ 753 006e 30D0     		beq	.L75
+ 268:Components/Controller/Src/pid.c **** 		{
+ 754              		.loc 1 268 8 is_stmt 1 view .LVU240
+ 268:Components/Controller/Src/pid.c **** 		{
+ 755              		.loc 1 268 11 is_stmt 0 view .LVU241
+ 756 0070 022B     		cmp	r3, #2
+ 757 0072 40F0A580 		bne	.L65
+ 271:Components/Controller/Src/pid.c **** 			pid->Iout = pid->param.Ki * (pid->Err[0]);
+ 758              		.loc 1 271 4 is_stmt 1 view .LVU242
+ 271:Components/Controller/Src/pid.c **** 			pid->Iout = pid->param.Ki * (pid->Err[0]);
+ 759              		.loc 1 271 26 is_stmt 0 view .LVU243
+ 760 0076 94ED126A 		vldr.32	s12, [r4, #72]
+ 271:Components/Controller/Src/pid.c **** 			pid->Iout = pid->param.Ki * (pid->Err[0]);
+ 761              		.loc 1 271 45 view .LVU244
+ 762 007a 78EE676A 		vsub.f32	s13, s16, s15
+ 271:Components/Controller/Src/pid.c **** 			pid->Iout = pid->param.Ki * (pid->Err[0]);
+ 763              		.loc 1 271 30 view .LVU245
+ 764 007e 26EE266A 		vmul.f32	s12, s12, s13
+ 271:Components/Controller/Src/pid.c **** 			pid->Iout = pid->param.Ki * (pid->Err[0]);
+ 765              		.loc 1 271 14 view .LVU246
+ 766 0082 84ED096A 		vstr.32	s12, [r4, #36]
+ 272:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - 2.f * pid->Err[1] + pid->Err[2]);
+ 767              		.loc 1 272 4 is_stmt 1 view .LVU247
+ 272:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - 2.f * pid->Err[1] + pid->Err[2]);
+ 768              		.loc 1 272 26 is_stmt 0 view .LVU248
+ 769 0086 D4ED135A 		vldr.32	s11, [r4, #76]
+ 272:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - 2.f * pid->Err[1] + pid->Err[2]);
+ 770              		.loc 1 272 30 view .LVU249
+ 771 008a 68EE255A 		vmul.f32	s11, s16, s11
+ 272:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - 2.f * pid->Err[1] + pid->Err[2]);
+ 772              		.loc 1 272 14 view .LVU250
+ 773 008e C4ED0A5A 		vstr.32	s11, [r4, #40]
+ 273:Components/Controller/Src/pid.c **** 
+ 774              		.loc 1 273 4 is_stmt 1 view .LVU251
+ 273:Components/Controller/Src/pid.c **** 
+ 775              		.loc 1 273 26 is_stmt 0 view .LVU252
+ 776 0092 D4ED146A 		vldr.32	s13, [r4, #80]
+ 273:Components/Controller/Src/pid.c **** 
+ 777              		.loc 1 273 51 view .LVU253
+ 778 0096 77EEA77A 		vadd.f32	s15, s15, s15
+ 273:Components/Controller/Src/pid.c **** 
+ 779              		.loc 1 273 45 view .LVU254
+ 780 009a 38EE678A 		vsub.f32	s16, s16, s15
+ 273:Components/Controller/Src/pid.c **** 
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 21
+
+
+ 781              		.loc 1 273 65 view .LVU255
+ 782 009e 37EE088A 		vadd.f32	s16, s14, s16
+ 273:Components/Controller/Src/pid.c **** 
+ 783              		.loc 1 273 30 view .LVU256
+ 784 00a2 26EE888A 		vmul.f32	s16, s13, s16
+ 273:Components/Controller/Src/pid.c **** 
+ 785              		.loc 1 273 14 view .LVU257
+ 786 00a6 84ED0B8A 		vstr.32	s16, [r4, #44]
+ 276:Components/Controller/Src/pid.c **** 			VAL_LIMIT(pid->Output, -pid->param.limitOutput, pid->param.limitOutput);
+ 787              		.loc 1 276 4 is_stmt 1 view .LVU258
+ 276:Components/Controller/Src/pid.c **** 			VAL_LIMIT(pid->Output, -pid->param.limitOutput, pid->param.limitOutput);
+ 788              		.loc 1 276 29 is_stmt 0 view .LVU259
+ 789 00aa 76EE257A 		vadd.f32	s15, s12, s11
+ 276:Components/Controller/Src/pid.c **** 			VAL_LIMIT(pid->Output, -pid->param.limitOutput, pid->param.limitOutput);
+ 790              		.loc 1 276 41 view .LVU260
+ 791 00ae 38EE278A 		vadd.f32	s16, s16, s15
+ 276:Components/Controller/Src/pid.c **** 			VAL_LIMIT(pid->Output, -pid->param.limitOutput, pid->param.limitOutput);
+ 792              		.loc 1 276 16 view .LVU261
+ 793 00b2 D4ED0D7A 		vldr.32	s15, [r4, #52]
+ 794 00b6 78EE277A 		vadd.f32	s15, s16, s15
+ 795 00ba C4ED0D7A 		vstr.32	s15, [r4, #52]
+ 277:Components/Controller/Src/pid.c **** 		}
+ 796              		.loc 1 277 4 is_stmt 1 view .LVU262
+ 277:Components/Controller/Src/pid.c **** 		}
+ 797              		.loc 1 277 4 view .LVU263
+ 798 00be 94ED177A 		vldr.32	s14, [r4, #92]
+ 799 00c2 F4EEC77A 		vcmpe.f32	s15, s14
+ 800 00c6 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 801 00ca 6CDD     		ble	.L73
+ 277:Components/Controller/Src/pid.c **** 		}
+ 802              		.loc 1 277 4 discriminator 1 view .LVU264
+ 803 00cc 84ED0D7A 		vstr.32	s14, [r4, #52]
+ 804 00d0 76E0     		b	.L65
+ 805              	.L75:
+ 233:Components/Controller/Src/pid.c **** 			pid->ITerm = pid->param.Ki * pid->Err[0] * pid->dt;
+ 806              		.loc 1 233 4 view .LVU265
+ 233:Components/Controller/Src/pid.c **** 			pid->ITerm = pid->param.Ki * pid->Err[0] * pid->dt;
+ 807              		.loc 1 233 26 is_stmt 0 view .LVU266
+ 808 00d2 94ED127A 		vldr.32	s14, [r4, #72]
+ 233:Components/Controller/Src/pid.c **** 			pid->ITerm = pid->param.Ki * pid->Err[0] * pid->dt;
+ 809              		.loc 1 233 30 view .LVU267
+ 810 00d6 28EE077A 		vmul.f32	s14, s16, s14
+ 233:Components/Controller/Src/pid.c **** 			pid->ITerm = pid->param.Ki * pid->Err[0] * pid->dt;
+ 811              		.loc 1 233 14 view .LVU268
+ 812 00da 84ED097A 		vstr.32	s14, [r4, #36]
+ 234:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - pid->Err[1]) / pid->dt;
+ 813              		.loc 1 234 4 is_stmt 1 view .LVU269
+ 234:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - pid->Err[1]) / pid->dt;
+ 814              		.loc 1 234 27 is_stmt 0 view .LVU270
+ 815 00de 94ED137A 		vldr.32	s14, [r4, #76]
+ 234:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - pid->Err[1]) / pid->dt;
+ 816              		.loc 1 234 31 view .LVU271
+ 817 00e2 28EE077A 		vmul.f32	s14, s16, s14
+ 234:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - pid->Err[1]) / pid->dt;
+ 818              		.loc 1 234 45 view .LVU272
+ 819 00e6 20EE077A 		vmul.f32	s14, s0, s14
+ 234:Components/Controller/Src/pid.c **** 			pid->Dout = pid->param.Kd * (pid->Err[0] - pid->Err[1]) / pid->dt;
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 22
+
+
+ 820              		.loc 1 234 15 view .LVU273
+ 821 00ea 84ED077A 		vstr.32	s14, [r4, #28]
+ 235:Components/Controller/Src/pid.c **** 
+ 822              		.loc 1 235 4 is_stmt 1 view .LVU274
+ 235:Components/Controller/Src/pid.c **** 
+ 823              		.loc 1 235 26 is_stmt 0 view .LVU275
+ 824 00ee 94ED147A 		vldr.32	s14, [r4, #80]
+ 235:Components/Controller/Src/pid.c **** 
+ 825              		.loc 1 235 45 view .LVU276
+ 826 00f2 38EE678A 		vsub.f32	s16, s16, s15
+ 235:Components/Controller/Src/pid.c **** 
+ 827              		.loc 1 235 30 view .LVU277
+ 828 00f6 27EE088A 		vmul.f32	s16, s14, s16
+ 235:Components/Controller/Src/pid.c **** 
+ 829              		.loc 1 235 60 view .LVU278
+ 830 00fa C8EE007A 		vdiv.f32	s15, s16, s0
+ 235:Components/Controller/Src/pid.c **** 
+ 831              		.loc 1 235 14 view .LVU279
+ 832 00fe C4ED0B7A 		vstr.32	s15, [r4, #44]
+ 238:Components/Controller/Src/pid.c **** 				f_Trapezoid_Intergral(pid);
+ 833              		.loc 1 238 4 is_stmt 1 view .LVU280
+ 238:Components/Controller/Src/pid.c **** 				f_Trapezoid_Intergral(pid);
+ 834              		.loc 1 238 11 is_stmt 0 view .LVU281
+ 835 0102 94F84430 		ldrb	r3, [r4, #68]	@ zero_extendqisi2
+ 238:Components/Controller/Src/pid.c **** 				f_Trapezoid_Intergral(pid);
+ 836              		.loc 1 238 7 view .LVU282
+ 837 0106 13F0020F 		tst	r3, #2
+ 838 010a 35D1     		bne	.L76
+ 839              	.LVL28:
+ 840              	.L58:
+ 241:Components/Controller/Src/pid.c **** 				f_Changing_Integration_Rate(pid);
+ 841              		.loc 1 241 4 is_stmt 1 view .LVU283
+ 241:Components/Controller/Src/pid.c **** 				f_Changing_Integration_Rate(pid);
+ 842              		.loc 1 241 11 is_stmt 0 view .LVU284
+ 843 010c 94F84430 		ldrb	r3, [r4, #68]	@ zero_extendqisi2
+ 241:Components/Controller/Src/pid.c **** 				f_Changing_Integration_Rate(pid);
+ 844              		.loc 1 241 7 view .LVU285
+ 845 0110 13F0030F 		tst	r3, #3
+ 846 0114 34D1     		bne	.L77
+ 847              	.L59:
+ 244:Components/Controller/Src/pid.c **** 				f_Derivative_On_Measurement(pid);
+ 848              		.loc 1 244 4 is_stmt 1 view .LVU286
+ 244:Components/Controller/Src/pid.c **** 				f_Derivative_On_Measurement(pid);
+ 849              		.loc 1 244 11 is_stmt 0 view .LVU287
+ 850 0116 94F84430 		ldrb	r3, [r4, #68]	@ zero_extendqisi2
+ 244:Components/Controller/Src/pid.c **** 				f_Derivative_On_Measurement(pid);
+ 851              		.loc 1 244 7 view .LVU288
+ 852 011a 13F0010F 		tst	r3, #1
+ 853 011e 33D1     		bne	.L78
+ 854              	.L60:
+ 247:Components/Controller/Src/pid.c **** 				f_Derivative_Filter(pid);
+ 855              		.loc 1 247 4 is_stmt 1 view .LVU289
+ 247:Components/Controller/Src/pid.c **** 				f_Derivative_Filter(pid);
+ 856              		.loc 1 247 11 is_stmt 0 view .LVU290
+ 857 0120 94F84430 		ldrb	r3, [r4, #68]	@ zero_extendqisi2
+ 247:Components/Controller/Src/pid.c **** 				f_Derivative_Filter(pid);
+ 858              		.loc 1 247 7 view .LVU291
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 23
+
+
+ 859 0124 13F0040F 		tst	r3, #4
+ 860 0128 32D1     		bne	.L79
+ 861              	.L61:
+ 250:Components/Controller/Src/pid.c **** 
+ 862              		.loc 1 250 4 is_stmt 1 view .LVU292
+ 863 012a 2046     		mov	r0, r4
+ 864 012c FFF7FEFF 		bl	f_Integral_Limit
+ 865              	.LVL29:
+ 253:Components/Controller/Src/pid.c **** 				pid->Iout += pid->ITerm;
+ 866              		.loc 1 253 4 view .LVU293
+ 253:Components/Controller/Src/pid.c **** 				pid->Iout += pid->ITerm;
+ 867              		.loc 1 253 18 is_stmt 0 view .LVU294
+ 868 0130 D4ED137A 		vldr.32	s15, [r4, #76]
+ 253:Components/Controller/Src/pid.c **** 				pid->Iout += pid->ITerm;
+ 869              		.loc 1 253 7 view .LVU295
+ 870 0134 F5EE407A 		vcmp.f32	s15, #0
+ 871 0138 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 872 013c 2CD0     		beq	.L62
+ 254:Components/Controller/Src/pid.c **** 			else
+ 873              		.loc 1 254 5 is_stmt 1 view .LVU296
+ 254:Components/Controller/Src/pid.c **** 			else
+ 874              		.loc 1 254 21 is_stmt 0 view .LVU297
+ 875 013e 94ED077A 		vldr.32	s14, [r4, #28]
+ 254:Components/Controller/Src/pid.c **** 			else
+ 876              		.loc 1 254 15 view .LVU298
+ 877 0142 D4ED0A7A 		vldr.32	s15, [r4, #40]
+ 878 0146 77EE877A 		vadd.f32	s15, s15, s14
+ 879 014a C4ED0A7A 		vstr.32	s15, [r4, #40]
+ 880              	.L63:
+ 259:Components/Controller/Src/pid.c **** 
+ 881              		.loc 1 259 4 is_stmt 1 view .LVU299
+ 259:Components/Controller/Src/pid.c **** 
+ 882              		.loc 1 259 21 is_stmt 0 view .LVU300
+ 883 014e D4ED097A 		vldr.32	s15, [r4, #36]
+ 259:Components/Controller/Src/pid.c **** 
+ 884              		.loc 1 259 33 view .LVU301
+ 885 0152 94ED0A7A 		vldr.32	s14, [r4, #40]
+ 259:Components/Controller/Src/pid.c **** 
+ 886              		.loc 1 259 28 view .LVU302
+ 887 0156 77EE877A 		vadd.f32	s15, s15, s14
+ 259:Components/Controller/Src/pid.c **** 
+ 888              		.loc 1 259 45 view .LVU303
+ 889 015a 94ED0B7A 		vldr.32	s14, [r4, #44]
+ 259:Components/Controller/Src/pid.c **** 
+ 890              		.loc 1 259 40 view .LVU304
+ 891 015e 77EE877A 		vadd.f32	s15, s15, s14
+ 259:Components/Controller/Src/pid.c **** 
+ 892              		.loc 1 259 16 view .LVU305
+ 893 0162 C4ED0D7A 		vstr.32	s15, [r4, #52]
+ 262:Components/Controller/Src/pid.c **** 				f_Output_Filter(pid);
+ 894              		.loc 1 262 4 is_stmt 1 view .LVU306
+ 262:Components/Controller/Src/pid.c **** 				f_Output_Filter(pid);
+ 895              		.loc 1 262 11 is_stmt 0 view .LVU307
+ 896 0166 94F84430 		ldrb	r3, [r4, #68]	@ zero_extendqisi2
+ 262:Components/Controller/Src/pid.c **** 				f_Output_Filter(pid);
+ 897              		.loc 1 262 7 view .LVU308
+ 898 016a 13F0050F 		tst	r3, #5
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 24
+
+
+ 899 016e 16D1     		bne	.L80
+ 900              	.L64:
+ 266:Components/Controller/Src/pid.c **** 		}
+ 901              		.loc 1 266 4 is_stmt 1 view .LVU309
+ 902 0170 2046     		mov	r0, r4
+ 903 0172 FFF7FEFF 		bl	f_Output_Limit
+ 904              	.LVL30:
+ 905 0176 23E0     		b	.L65
+ 906              	.LVL31:
+ 907              	.L76:
+ 239:Components/Controller/Src/pid.c **** 			// 变速积分
+ 908              		.loc 1 239 5 view .LVU310
+ 909 0178 2046     		mov	r0, r4
+ 910 017a FFF7FEFF 		bl	f_Trapezoid_Intergral
+ 911              	.LVL32:
+ 239:Components/Controller/Src/pid.c **** 			// 变速积分
+ 912              		.loc 1 239 5 is_stmt 0 view .LVU311
+ 913 017e C5E7     		b	.L58
+ 914              	.L77:
+ 242:Components/Controller/Src/pid.c **** 			// 微分先行
+ 915              		.loc 1 242 5 is_stmt 1 view .LVU312
+ 916 0180 2046     		mov	r0, r4
+ 917 0182 FFF7FEFF 		bl	f_Changing_Integration_Rate
+ 918              	.LVL33:
+ 919 0186 C6E7     		b	.L59
+ 920              	.L78:
+ 245:Components/Controller/Src/pid.c **** 			// 微分滤波器
+ 921              		.loc 1 245 5 view .LVU313
+ 922 0188 2046     		mov	r0, r4
+ 923 018a FFF7FEFF 		bl	f_Derivative_On_Measurement
+ 924              	.LVL34:
+ 925 018e C7E7     		b	.L60
+ 926              	.L79:
+ 248:Components/Controller/Src/pid.c **** 			// 积分限幅
+ 927              		.loc 1 248 5 view .LVU314
+ 928 0190 2046     		mov	r0, r4
+ 929 0192 FFF7FEFF 		bl	f_Derivative_Filter
+ 930              	.LVL35:
+ 931 0196 C8E7     		b	.L61
+ 932              	.L62:
+ 256:Components/Controller/Src/pid.c **** 
+ 933              		.loc 1 256 5 view .LVU315
+ 256:Components/Controller/Src/pid.c **** 
+ 934              		.loc 1 256 15 is_stmt 0 view .LVU316
+ 935 0198 0023     		movs	r3, #0
+ 936 019a A362     		str	r3, [r4, #40]	@ float
+ 937 019c D7E7     		b	.L63
+ 938              	.L80:
+ 263:Components/Controller/Src/pid.c **** 
+ 939              		.loc 1 263 5 is_stmt 1 view .LVU317
+ 940 019e 2046     		mov	r0, r4
+ 941 01a0 FFF7FEFF 		bl	f_Output_Filter
+ 942              	.LVL36:
+ 943 01a4 E4E7     		b	.L64
+ 944              	.LVL37:
+ 945              	.L73:
+ 277:Components/Controller/Src/pid.c **** 		}
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 25
+
+
+ 946              		.loc 1 277 4 discriminator 2 view .LVU318
+ 947 01a6 B1EE477A 		vneg.f32	s14, s14
+ 948 01aa F4EEC77A 		vcmpe.f32	s15, s14
+ 949 01ae F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 950 01b2 05D5     		bpl	.L65
+ 277:Components/Controller/Src/pid.c **** 		}
+ 951              		.loc 1 277 4 discriminator 4 view .LVU319
+ 952 01b4 84ED0D7A 		vstr.32	s14, [r4, #52]
+ 953 01b8 02E0     		b	.L65
+ 954              	.L72:
+ 282:Components/Controller/Src/pid.c **** 		pid->ITerm = 0;
+ 955              		.loc 1 282 3 view .LVU320
+ 282:Components/Controller/Src/pid.c **** 		pid->ITerm = 0;
+ 956              		.loc 1 282 15 is_stmt 0 view .LVU321
+ 957 01ba 0023     		movs	r3, #0
+ 958 01bc 6363     		str	r3, [r4, #52]	@ float
+ 283:Components/Controller/Src/pid.c **** 	}
+ 959              		.loc 1 283 3 is_stmt 1 view .LVU322
+ 283:Components/Controller/Src/pid.c **** 	}
+ 960              		.loc 1 283 14 is_stmt 0 view .LVU323
+ 961 01be E361     		str	r3, [r4, #28]	@ float
+ 962              	.LVL38:
+ 963              	.L65:
+ 286:Components/Controller/Src/pid.c **** 	pid->Last_Output = pid->Output;
+ 964              		.loc 1 286 2 is_stmt 1 view .LVU324
+ 286:Components/Controller/Src/pid.c **** 	pid->Last_Output = pid->Output;
+ 965              		.loc 1 286 25 is_stmt 0 view .LVU325
+ 966 01c0 A368     		ldr	r3, [r4, #8]	@ float
+ 286:Components/Controller/Src/pid.c **** 	pid->Last_Output = pid->Output;
+ 967              		.loc 1 286 20 view .LVU326
+ 968 01c2 E360     		str	r3, [r4, #12]	@ float
+ 287:Components/Controller/Src/pid.c **** 	pid->Last_Dout = pid->Dout;
+ 969              		.loc 1 287 2 is_stmt 1 view .LVU327
+ 287:Components/Controller/Src/pid.c **** 	pid->Last_Dout = pid->Dout;
+ 970              		.loc 1 287 24 is_stmt 0 view .LVU328
+ 971 01c4 94ED0D0A 		vldr.32	s0, [r4, #52]
+ 287:Components/Controller/Src/pid.c **** 	pid->Last_Dout = pid->Dout;
+ 972              		.loc 1 287 19 view .LVU329
+ 973 01c8 84ED0E0A 		vstr.32	s0, [r4, #56]
+ 288:Components/Controller/Src/pid.c **** 	pid->Last_ITerm = pid->ITerm;
+ 974              		.loc 1 288 2 is_stmt 1 view .LVU330
+ 288:Components/Controller/Src/pid.c **** 	pid->Last_ITerm = pid->ITerm;
+ 975              		.loc 1 288 22 is_stmt 0 view .LVU331
+ 976 01cc E36A     		ldr	r3, [r4, #44]	@ float
+ 288:Components/Controller/Src/pid.c **** 	pid->Last_ITerm = pid->ITerm;
+ 977              		.loc 1 288 17 view .LVU332
+ 978 01ce 2363     		str	r3, [r4, #48]	@ float
+ 289:Components/Controller/Src/pid.c **** 
+ 979              		.loc 1 289 2 is_stmt 1 view .LVU333
+ 289:Components/Controller/Src/pid.c **** 
+ 980              		.loc 1 289 23 is_stmt 0 view .LVU334
+ 981 01d0 E369     		ldr	r3, [r4, #28]	@ float
+ 289:Components/Controller/Src/pid.c **** 
+ 982              		.loc 1 289 18 view .LVU335
+ 983 01d2 2362     		str	r3, [r4, #32]	@ float
+ 291:Components/Controller/Src/pid.c **** }
+ 984              		.loc 1 291 2 is_stmt 1 view .LVU336
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 26
+
+
+ 291:Components/Controller/Src/pid.c **** }
+ 985              		.loc 1 291 12 is_stmt 0 view .LVU337
+ 986 01d4 26E7     		b	.L52
+ 987              	.L82:
+ 988 01d6 00BF     		.align	2
+ 989              	.L81:
+ 990 01d8 00000000 		.word	0
+ 991              		.cfi_endproc
+ 992              	.LFE16:
+ 994              		.section	.bss.temp_Iout.1,"aw",%nobits
+ 995              		.align	2
+ 996              		.set	.LANCHOR0,. + 0
+ 999              	temp_Iout.1:
+ 1000 0000 00000000 		.space	4
+ 1001              		.section	.bss.temp_Output.0,"aw",%nobits
+ 1002              		.align	2
+ 1003              		.set	.LANCHOR1,. + 0
+ 1006              	temp_Output.0:
+ 1007 0000 00000000 		.space	4
+ 1008              		.text
+ 1009              	.Letext0:
+ 1010              		.file 2 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\machine
+ 1011              		.file 3 "d:\\mcu\\vscodetoolchain\\gcc-arm-none-eabi-10.3-2021.10\\arm-none-eabi\\include\\sys\\_s
+ 1012              		.file 4 "Components/Controller/Inc/pid.h"
+ 1013              		.file 5 "Bsp/Inc/bsp_dwt.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s 			page 27
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 pid.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:20     .text.PID_Param_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:25     .text.PID_Param_Init:00000000 PID_Param_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:110    .text.f_Trapezoid_Intergral:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:115    .text.f_Trapezoid_Intergral:00000000 f_Trapezoid_Intergral
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:149    .text.f_Derivative_On_Measurement:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:154    .text.f_Derivative_On_Measurement:00000000 f_Derivative_On_Measurement
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:185    .text.f_Integral_Limit:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:190    .text.f_Integral_Limit:00000000 f_Integral_Limit
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:286    .text.f_Integral_Limit:0000008c $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:292    .text.f_Output_Limit:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:297    .text.f_Output_Limit:00000000 f_Output_Limit
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:337    .text.f_Changing_Integration_Rate:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:342    .text.f_Changing_Integration_Rate:00000000 f_Changing_Integration_Rate
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:410    .text.f_Derivative_Filter:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:415    .text.f_Derivative_Filter:00000000 f_Derivative_Filter
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:452    .text.f_Output_Filter:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:457    .text.f_Output_Filter:00000000 f_Output_Filter
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:494    .text.PID_Calc_Clear:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:499    .text.PID_Calc_Clear:00000000 PID_Calc_Clear
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:534    .text.PID_ErrorHandle:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:539    .text.PID_ErrorHandle:00000000 PID_ErrorHandle
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:577    .text.PID_ErrorHandle:00000030 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:582    .text.PID_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:588    .text.PID_Init:00000000 PID_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:645    .text.PID_Init:00000030 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:651    .text.f_PID_Calculate:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:657    .text.f_PID_Calculate:00000000 f_PID_Calculate
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:990    .text.f_PID_Calculate:000001d8 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:995    .bss.temp_Iout.1:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:999    .bss.temp_Iout.1:00000000 temp_Iout.1
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:1002   .bss.temp_Output.0:00000000 $d
+C:\Users\FAKESK~1\AppData\Local\Temp\ccznRF2C.s:1006   .bss.temp_Output.0:00000000 temp_Output.0
+
+UNDEFINED SYMBOLS
+DWT_GetDeltaT

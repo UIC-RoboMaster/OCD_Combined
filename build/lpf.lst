@@ -1,0 +1,332 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"lpf.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.LowPassFilter1p_Init,"ax",%progbits
+  20              		.align	1
+  21              		.global	LowPassFilter1p_Init
+  22              		.syntax unified
+  23              		.thumb
+  24              		.thumb_func
+  26              	LowPassFilter1p_Init:
+  27              	.LVL0:
+  28              	.LFB0:
+  29              		.file 1 "Components/Algorithm/Src/lpf.c"
+   1:Components/Algorithm/Src/lpf.c **** /* USER CODE BEGIN Header */
+   2:Components/Algorithm/Src/lpf.c **** /**
+   3:Components/Algorithm/Src/lpf.c ****   ******************************************************************************
+   4:Components/Algorithm/Src/lpf.c ****   * @file           : lowpass_filter.c
+   5:Components/Algorithm/Src/lpf.c ****   * @brief          : lowpass filter 
+   6:Components/Algorithm/Src/lpf.c ****   * @author         : Yan Yuanbin
+   7:Components/Algorithm/Src/lpf.c ****   * @date           : 2023/04/27
+   8:Components/Algorithm/Src/lpf.c ****   * @version        : v1.0
+   9:Components/Algorithm/Src/lpf.c ****   ******************************************************************************
+  10:Components/Algorithm/Src/lpf.c ****   * @attention      : To be perfected
+  11:Components/Algorithm/Src/lpf.c ****   ******************************************************************************
+  12:Components/Algorithm/Src/lpf.c ****   */
+  13:Components/Algorithm/Src/lpf.c **** /* USER CODE END Header */
+  14:Components/Algorithm/Src/lpf.c **** 
+  15:Components/Algorithm/Src/lpf.c **** /* Includes ------------------------------------------------------------------*/
+  16:Components/Algorithm/Src/lpf.c **** #include "LPF.h"
+  17:Components/Algorithm/Src/lpf.c **** 
+  18:Components/Algorithm/Src/lpf.c **** /**
+  19:Components/Algorithm/Src/lpf.c ****   * @brief ³õÊ¼»¯Ò»½×µÍÍ¨ÂË²¨Æ÷.
+  20:Components/Algorithm/Src/lpf.c ****   * @param LPF: Ò»½×µÍÍ¨ÂË²¨Æ÷½á¹¹Ìå.
+  21:Components/Algorithm/Src/lpf.c ****   * @param Alpha: ÂË²¨Æ÷ÏµÊý.
+  22:Components/Algorithm/Src/lpf.c ****   * @param Frame_Period: ²ÉÑùÖÜÆÚ.
+  23:Components/Algorithm/Src/lpf.c ****   * @retval ÎÞ.
+  24:Components/Algorithm/Src/lpf.c ****   */
+  25:Components/Algorithm/Src/lpf.c **** void LowPassFilter1p_Init(LowPassFilter1p_Info_TypeDef *LPF,float Alpha)
+  26:Components/Algorithm/Src/lpf.c **** {
+  30              		.loc 1 26 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s 			page 2
+
+
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		@ link register save eliminated.
+  27:Components/Algorithm/Src/lpf.c ****   LPF->Alpha = Alpha;
+  35              		.loc 1 27 3 view .LVU1
+  36              		.loc 1 27 14 is_stmt 0 view .LVU2
+  37 0000 80ED030A 		vstr.32	s0, [r0, #12]
+  28:Components/Algorithm/Src/lpf.c ****   LPF->Input = 0;
+  38              		.loc 1 28 3 is_stmt 1 view .LVU3
+  39              		.loc 1 28 14 is_stmt 0 view .LVU4
+  40 0004 0023     		movs	r3, #0
+  41 0006 4360     		str	r3, [r0, #4]	@ float
+  29:Components/Algorithm/Src/lpf.c ****   LPF->Output = 0;
+  42              		.loc 1 29 3 is_stmt 1 view .LVU5
+  43              		.loc 1 29 15 is_stmt 0 view .LVU6
+  44 0008 8360     		str	r3, [r0, #8]	@ float
+  30:Components/Algorithm/Src/lpf.c **** }
+  45              		.loc 1 30 1 view .LVU7
+  46 000a 7047     		bx	lr
+  47              		.cfi_endproc
+  48              	.LFE0:
+  50              		.section	.text.LowPassFilter1p_Update,"ax",%progbits
+  51              		.align	1
+  52              		.global	LowPassFilter1p_Update
+  53              		.syntax unified
+  54              		.thumb
+  55              		.thumb_func
+  57              	LowPassFilter1p_Update:
+  58              	.LVL1:
+  59              	.LFB1:
+  31:Components/Algorithm/Src/lpf.c **** 
+  32:Components/Algorithm/Src/lpf.c **** /**
+  33:Components/Algorithm/Src/lpf.c ****   * @brief ¸üÐÂÒ»½×µÍÍ¨ÂË²¨Æ÷Êý¾Ý.
+  34:Components/Algorithm/Src/lpf.c ****   * @param Input: µ±Ç°ÊäÈë.
+  35:Components/Algorithm/Src/lpf.c ****   * @retval ÂË²¨ºóµÄÖµ.
+  36:Components/Algorithm/Src/lpf.c ****   */
+  37:Components/Algorithm/Src/lpf.c **** float LowPassFilter1p_Update(LowPassFilter1p_Info_TypeDef *LPF,float Input)
+  38:Components/Algorithm/Src/lpf.c **** {
+  60              		.loc 1 38 1 is_stmt 1 view -0
+  61              		.cfi_startproc
+  62              		@ args = 0, pretend = 0, frame = 0
+  63              		@ frame_needed = 0, uses_anonymous_args = 0
+  64              		@ link register save eliminated.
+  39:Components/Algorithm/Src/lpf.c **** 	
+  40:Components/Algorithm/Src/lpf.c ****   LPF->Input = Input;
+  65              		.loc 1 40 3 view .LVU9
+  66              		.loc 1 40 14 is_stmt 0 view .LVU10
+  67 0000 80ED010A 		vstr.32	s0, [r0, #4]
+  41:Components/Algorithm/Src/lpf.c **** 
+  42:Components/Algorithm/Src/lpf.c ****   if(LPF->Initialized == false)
+  68              		.loc 1 42 3 is_stmt 1 view .LVU11
+  69              		.loc 1 42 9 is_stmt 0 view .LVU12
+  70 0004 0378     		ldrb	r3, [r0]	@ zero_extendqisi2
+  71              		.loc 1 42 5 view .LVU13
+  72 0006 1BB9     		cbnz	r3, .L3
+  43:Components/Algorithm/Src/lpf.c ****   {
+  44:Components/Algorithm/Src/lpf.c ****     LPF->Output = LPF->Input;//µÚÒ»´Î½øÈë¸üÐÂº¯Êý Êä³öµÈÓÚÕâ´ÎÊäÈë
+  73              		.loc 1 44 5 is_stmt 1 view .LVU14
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s 			page 3
+
+
+  74              		.loc 1 44 17 is_stmt 0 view .LVU15
+  75 0008 80ED020A 		vstr.32	s0, [r0, #8]
+  45:Components/Algorithm/Src/lpf.c ****     LPF->Initialized = true;
+  76              		.loc 1 45 5 is_stmt 1 view .LVU16
+  77              		.loc 1 45 22 is_stmt 0 view .LVU17
+  78 000c 0123     		movs	r3, #1
+  79 000e 0370     		strb	r3, [r0]
+  80              	.L3:
+  46:Components/Algorithm/Src/lpf.c ****   }
+  47:Components/Algorithm/Src/lpf.c **** 
+  48:Components/Algorithm/Src/lpf.c **** 	/*ÂË²¨Æ÷ÏµÊý = Alhpa 0< Alhpa <1 µ±ÂË²¨ÏµÊýÔ½Ð¡£¬ÂË²¨ÇúÏßÔ½½Ó½üÊµ¼ÊÖµ£¬ÖÍºóÐÔÐ¡£¬µ«ÊÇÂË²¨ÇúÏß¸ü¶¶¡
+  49:Components/Algorithm/Src/lpf.c ****                                    µ±ÂË²¨ÏµÊýÔ½´ó£¬ÂË²¨ÇúÏßÔ½Æ½ÎÈ£¬µ«ÊÇÖÍºóÐÔ¸ü´ó */
+  50:Components/Algorithm/Src/lpf.c **** 	
+  51:Components/Algorithm/Src/lpf.c **** 	//ÂË²¨Öµ = Alhpa * ÉÏÒ»´ÎÊä³ö + £¨1 - Alhpa)*Õâ´ÎÊäÈë	
+  52:Components/Algorithm/Src/lpf.c ****   LPF->Output = LPF->Alpha * LPF->Output +(1.f - LPF->Alpha) * LPF->Input;
+  81              		.loc 1 52 3 is_stmt 1 view .LVU18
+  82              		.loc 1 52 20 is_stmt 0 view .LVU19
+  83 0010 D0ED036A 		vldr.32	s13, [r0, #12]
+  84              		.loc 1 52 33 view .LVU20
+  85 0014 D0ED027A 		vldr.32	s15, [r0, #8]
+  86              		.loc 1 52 28 view .LVU21
+  87 0018 66EEA77A 		vmul.f32	s15, s13, s15
+  88              		.loc 1 52 48 view .LVU22
+  89 001c B7EE007A 		vmov.f32	s14, #1.0e+0
+  90 0020 37EE667A 		vsub.f32	s14, s14, s13
+  91              		.loc 1 52 62 view .LVU23
+  92 0024 27EE000A 		vmul.f32	s0, s14, s0
+  93              	.LVL2:
+  94              		.loc 1 52 42 view .LVU24
+  95 0028 37EE800A 		vadd.f32	s0, s15, s0
+  96              		.loc 1 52 15 view .LVU25
+  97 002c 80ED020A 		vstr.32	s0, [r0, #8]
+  53:Components/Algorithm/Src/lpf.c **** 	
+  54:Components/Algorithm/Src/lpf.c ****   return LPF->Output;
+  98              		.loc 1 54 3 is_stmt 1 view .LVU26
+  55:Components/Algorithm/Src/lpf.c **** 
+  56:Components/Algorithm/Src/lpf.c **** }
+  99              		.loc 1 56 1 is_stmt 0 view .LVU27
+ 100 0030 7047     		bx	lr
+ 101              		.cfi_endproc
+ 102              	.LFE1:
+ 104              		.section	.text.LowPassFilter2p_Init,"ax",%progbits
+ 105              		.align	1
+ 106              		.global	LowPassFilter2p_Init
+ 107              		.syntax unified
+ 108              		.thumb
+ 109              		.thumb_func
+ 111              	LowPassFilter2p_Init:
+ 112              	.LVL3:
+ 113              	.LFB2:
+  57:Components/Algorithm/Src/lpf.c **** 
+  58:Components/Algorithm/Src/lpf.c **** /**
+  59:Components/Algorithm/Src/lpf.c ****   * @brief ³õÊ¼»¯¶þ½×µÍÍ¨ÂË²¨Æ÷.
+  60:Components/Algorithm/Src/lpf.c ****   * @param Alpha[3]: ÂË²¨Æ÷ÏµÊý[3].
+  61:Components/Algorithm/Src/lpf.c ****   * @retval ÎÞ.
+  62:Components/Algorithm/Src/lpf.c ****   */
+  63:Components/Algorithm/Src/lpf.c **** void LowPassFilter2p_Init(LowPassFilter2p_Info_TypeDef *LPF,float Alpha[3])
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s 			page 4
+
+
+  64:Components/Algorithm/Src/lpf.c **** {
+ 114              		.loc 1 64 1 is_stmt 1 view -0
+ 115              		.cfi_startproc
+ 116              		@ args = 0, pretend = 0, frame = 0
+ 117              		@ frame_needed = 0, uses_anonymous_args = 0
+ 118              		@ link register save eliminated.
+  65:Components/Algorithm/Src/lpf.c ****   memcpy(LPF->Alpha,Alpha,sizeof(LPF->Alpha));
+ 119              		.loc 1 65 3 view .LVU29
+ 120 0000 D1F800C0 		ldr	ip, [r1]	@ unaligned
+ 121 0004 4A68     		ldr	r2, [r1, #4]	@ unaligned
+ 122 0006 8B68     		ldr	r3, [r1, #8]	@ unaligned
+ 123 0008 C0F814C0 		str	ip, [r0, #20]	@ unaligned
+ 124 000c 8261     		str	r2, [r0, #24]	@ unaligned
+ 125 000e C361     		str	r3, [r0, #28]	@ unaligned
+  66:Components/Algorithm/Src/lpf.c ****   LPF->Input = 0;
+ 126              		.loc 1 66 3 view .LVU30
+ 127              		.loc 1 66 14 is_stmt 0 view .LVU31
+ 128 0010 0023     		movs	r3, #0
+ 129 0012 4360     		str	r3, [r0, #4]	@ float
+  67:Components/Algorithm/Src/lpf.c ****   memset(LPF->Output,0,sizeof(LPF->Output));
+ 130              		.loc 1 67 3 is_stmt 1 view .LVU32
+ 131 0014 0023     		movs	r3, #0
+ 132 0016 8360     		str	r3, [r0, #8]	@ unaligned
+ 133 0018 C360     		str	r3, [r0, #12]	@ unaligned
+ 134 001a 0361     		str	r3, [r0, #16]	@ unaligned
+  68:Components/Algorithm/Src/lpf.c **** }
+ 135              		.loc 1 68 1 is_stmt 0 view .LVU33
+ 136 001c 7047     		bx	lr
+ 137              		.cfi_endproc
+ 138              	.LFE2:
+ 140              		.section	.text.LowPassFilter2p_Update,"ax",%progbits
+ 141              		.align	1
+ 142              		.global	LowPassFilter2p_Update
+ 143              		.syntax unified
+ 144              		.thumb
+ 145              		.thumb_func
+ 147              	LowPassFilter2p_Update:
+ 148              	.LVL4:
+ 149              	.LFB3:
+  69:Components/Algorithm/Src/lpf.c **** 
+  70:Components/Algorithm/Src/lpf.c **** /**
+  71:Components/Algorithm/Src/lpf.c ****   * @brief ¸üÐÂ¶þ½×µÍÍ¨ÂË²¨Æ÷Êý¾Ý.
+  72:Components/Algorithm/Src/lpf.c ****   * @param Input: µ±Ç°ÊäÈë.
+  73:Components/Algorithm/Src/lpf.c ****   * @retval ÂË²¨ºóµÄÖµ.
+  74:Components/Algorithm/Src/lpf.c ****   */
+  75:Components/Algorithm/Src/lpf.c **** float LowPassFilter2p_Update(LowPassFilter2p_Info_TypeDef *LPF,float Input)
+  76:Components/Algorithm/Src/lpf.c **** {
+ 150              		.loc 1 76 1 is_stmt 1 view -0
+ 151              		.cfi_startproc
+ 152              		@ args = 0, pretend = 0, frame = 0
+ 153              		@ frame_needed = 0, uses_anonymous_args = 0
+ 154              		@ link register save eliminated.
+  77:Components/Algorithm/Src/lpf.c **** 	LPF->Input = Input;
+ 155              		.loc 1 77 2 view .LVU35
+ 156              		.loc 1 77 13 is_stmt 0 view .LVU36
+ 157 0000 80ED010A 		vstr.32	s0, [r0, #4]
+  78:Components/Algorithm/Src/lpf.c ****   
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s 			page 5
+
+
+  79:Components/Algorithm/Src/lpf.c ****   if(LPF->Initialized == false)
+ 158              		.loc 1 79 3 is_stmt 1 view .LVU37
+ 159              		.loc 1 79 9 is_stmt 0 view .LVU38
+ 160 0004 0378     		ldrb	r3, [r0]	@ zero_extendqisi2
+ 161              		.loc 1 79 5 view .LVU39
+ 162 0006 3BB9     		cbnz	r3, .L6
+  80:Components/Algorithm/Src/lpf.c ****   {
+  81:Components/Algorithm/Src/lpf.c ****     LPF->Output[0] = LPF->Input;
+ 163              		.loc 1 81 5 is_stmt 1 view .LVU40
+ 164              		.loc 1 81 20 is_stmt 0 view .LVU41
+ 165 0008 80ED020A 		vstr.32	s0, [r0, #8]
+  82:Components/Algorithm/Src/lpf.c ****     LPF->Output[1] = LPF->Input;
+ 166              		.loc 1 82 5 is_stmt 1 view .LVU42
+ 167              		.loc 1 82 20 is_stmt 0 view .LVU43
+ 168 000c 80ED030A 		vstr.32	s0, [r0, #12]
+  83:Components/Algorithm/Src/lpf.c ****     LPF->Output[2] = LPF->Input;
+ 169              		.loc 1 83 5 is_stmt 1 view .LVU44
+ 170              		.loc 1 83 20 is_stmt 0 view .LVU45
+ 171 0010 80ED040A 		vstr.32	s0, [r0, #16]
+  84:Components/Algorithm/Src/lpf.c ****     LPF->Initialized = true;
+ 172              		.loc 1 84 5 is_stmt 1 view .LVU46
+ 173              		.loc 1 84 22 is_stmt 0 view .LVU47
+ 174 0014 0123     		movs	r3, #1
+ 175 0016 0370     		strb	r3, [r0]
+ 176              	.L6:
+  85:Components/Algorithm/Src/lpf.c ****   }
+  86:Components/Algorithm/Src/lpf.c ****   
+  87:Components/Algorithm/Src/lpf.c **** 	LPF->Output[0] = LPF->Output[1];
+ 177              		.loc 1 87 2 is_stmt 1 view .LVU48
+ 178              		.loc 1 87 30 is_stmt 0 view .LVU49
+ 179 0018 90ED037A 		vldr.32	s14, [r0, #12]
+ 180              		.loc 1 87 17 view .LVU50
+ 181 001c 80ED027A 		vstr.32	s14, [r0, #8]
+  88:Components/Algorithm/Src/lpf.c **** 	LPF->Output[1] = LPF->Output[2];
+ 182              		.loc 1 88 2 is_stmt 1 view .LVU51
+ 183              		.loc 1 88 30 is_stmt 0 view .LVU52
+ 184 0020 D0ED047A 		vldr.32	s15, [r0, #16]
+ 185              		.loc 1 88 17 view .LVU53
+ 186 0024 C0ED037A 		vstr.32	s15, [r0, #12]
+  89:Components/Algorithm/Src/lpf.c ****   LPF->Output[2] = LPF->Alpha[0] * LPF->Output[1] + LPF->Alpha[1] * LPF->Output[0] + LPF->Alpha[2] 
+ 187              		.loc 1 89 3 is_stmt 1 view .LVU54
+ 188              		.loc 1 89 30 is_stmt 0 view .LVU55
+ 189 0028 D0ED056A 		vldr.32	s13, [r0, #20]
+ 190              		.loc 1 89 34 view .LVU56
+ 191 002c 67EEA67A 		vmul.f32	s15, s15, s13
+ 192              		.loc 1 89 63 view .LVU57
+ 193 0030 D0ED066A 		vldr.32	s13, [r0, #24]
+ 194              		.loc 1 89 67 view .LVU58
+ 195 0034 27EE267A 		vmul.f32	s14, s14, s13
+ 196              		.loc 1 89 51 view .LVU59
+ 197 0038 77EE877A 		vadd.f32	s15, s15, s14
+ 198              		.loc 1 89 96 view .LVU60
+ 199 003c 90ED077A 		vldr.32	s14, [r0, #28]
+ 200              		.loc 1 89 100 view .LVU61
+ 201 0040 27EE000A 		vmul.f32	s0, s14, s0
+ 202              	.LVL5:
+ 203              		.loc 1 89 84 view .LVU62
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s 			page 6
+
+
+ 204 0044 37EE800A 		vadd.f32	s0, s15, s0
+ 205              		.loc 1 89 18 view .LVU63
+ 206 0048 80ED040A 		vstr.32	s0, [r0, #16]
+  90:Components/Algorithm/Src/lpf.c **** 
+  91:Components/Algorithm/Src/lpf.c **** 	return LPF->Output[2];
+ 207              		.loc 1 91 2 is_stmt 1 view .LVU64
+  92:Components/Algorithm/Src/lpf.c **** }
+ 208              		.loc 1 92 1 is_stmt 0 view .LVU65
+ 209 004c 7047     		bx	lr
+ 210              		.cfi_endproc
+ 211              	.LFE3:
+ 213              		.text
+ 214              	.Letext0:
+ 215              		.file 2 "Components/Algorithm/Inc/LPF.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s 			page 7
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 lpf.c
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s:20     .text.LowPassFilter1p_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s:26     .text.LowPassFilter1p_Init:00000000 LowPassFilter1p_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s:51     .text.LowPassFilter1p_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s:57     .text.LowPassFilter1p_Update:00000000 LowPassFilter1p_Update
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s:105    .text.LowPassFilter2p_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s:111    .text.LowPassFilter2p_Init:00000000 LowPassFilter2p_Init
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s:141    .text.LowPassFilter2p_Update:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\ccXXboFw.s:147    .text.LowPassFilter2p_Update:00000000 LowPassFilter2p_Update
+
+NO UNDEFINED SYMBOLS

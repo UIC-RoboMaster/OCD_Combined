@@ -1,0 +1,106 @@
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc1DVUac.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"bsp_mcu.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.section	.text.MCU_Init,"ax",%progbits
+  20              		.align	1
+  21              		.global	MCU_Init
+  22              		.syntax unified
+  23              		.thumb
+  24              		.thumb_func
+  26              	MCU_Init:
+  27              	.LFB133:
+  28              		.file 1 "Bsp/Src/bsp_mcu.c"
+   1:Bsp/Src/bsp_mcu.c **** /* USER CODE BEGIN Header */
+   2:Bsp/Src/bsp_mcu.c **** /**
+   3:Bsp/Src/bsp_mcu.c ****  ******************************************************************************
+   4:Bsp/Src/bsp_mcu.c ****  * @file           : bsp_mcu.c
+   5:Bsp/Src/bsp_mcu.c ****  * @brief          : MCU peripheral initialization functions
+   6:Bsp/Src/bsp_mcu.c ****  * @author         : Yan Yuanbin
+   7:Bsp/Src/bsp_mcu.c ****  * @date           : 2023/04/27
+   8:Bsp/Src/bsp_mcu.c ****  * @version        : v1.0
+   9:Bsp/Src/bsp_mcu.c ****  ******************************************************************************
+  10:Bsp/Src/bsp_mcu.c ****  * @attention      : none
+  11:Bsp/Src/bsp_mcu.c ****  ******************************************************************************
+  12:Bsp/Src/bsp_mcu.c ****  */
+  13:Bsp/Src/bsp_mcu.c **** /* USER CODE END Header */
+  14:Bsp/Src/bsp_mcu.c **** 
+  15:Bsp/Src/bsp_mcu.c **** /* Includes ------------------------------------------------------------------*/
+  16:Bsp/Src/bsp_mcu.c **** #include "bsp_mcu.h"
+  17:Bsp/Src/bsp_mcu.c **** #include "bsp_can.h"
+  18:Bsp/Src/bsp_mcu.c **** #include "bsp_tim.h"
+  19:Bsp/Src/bsp_mcu.c **** #include "bsp_uart.h"
+  20:Bsp/Src/bsp_mcu.c **** #include "bsp_dwt.h"
+  21:Bsp/Src/bsp_mcu.c **** #include "bmi088.h"
+  22:Bsp/Src/bsp_mcu.c **** // #include "usb_device.h"
+  23:Bsp/Src/bsp_mcu.c **** 
+  24:Bsp/Src/bsp_mcu.c **** /**
+  25:Bsp/Src/bsp_mcu.c ****  * @brief Initializes the MCU.
+  26:Bsp/Src/bsp_mcu.c ****  */
+  27:Bsp/Src/bsp_mcu.c **** void MCU_Init(void)
+  28:Bsp/Src/bsp_mcu.c **** {
+  29              		.loc 1 28 1 view -0
+  30              		.cfi_startproc
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc1DVUac.s 			page 2
+
+
+  31              		@ args = 0, pretend = 0, frame = 0
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33 0000 08B5     		push	{r3, lr}
+  34              	.LCFI0:
+  35              		.cfi_def_cfa_offset 8
+  36              		.cfi_offset 3, -8
+  37              		.cfi_offset 14, -4
+  29:Bsp/Src/bsp_mcu.c ****     /* ----------------------- BSP Init ----------------------- */
+  30:Bsp/Src/bsp_mcu.c ****     Bsp_Tim_Init();
+  38              		.loc 1 30 5 view .LVU1
+  39 0002 FFF7FEFF 		bl	Bsp_Tim_Init
+  40              	.LVL0:
+  31:Bsp/Src/bsp_mcu.c ****     BSP_USART_Init();
+  41              		.loc 1 31 5 view .LVU2
+  42 0006 FFF7FEFF 		bl	BSP_USART_Init
+  43              	.LVL1:
+  32:Bsp/Src/bsp_mcu.c ****     /* ----------------------- Device Init ----------------------- */
+  33:Bsp/Src/bsp_mcu.c ****     BMI088_Init();
+  44              		.loc 1 33 5 view .LVU3
+  45 000a FFF7FEFF 		bl	BMI088_Init
+  46              	.LVL2:
+  34:Bsp/Src/bsp_mcu.c **** }
+  47              		.loc 1 34 1 is_stmt 0 view .LVU4
+  48 000e 08BD     		pop	{r3, pc}
+  49              		.cfi_endproc
+  50              	.LFE133:
+  52              		.text
+  53              	.Letext0:
+  54              		.file 2 "Bsp/Inc/bsp_tim.h"
+  55              		.file 3 "Bsp/Inc/bsp_uart.h"
+  56              		.file 4 "Components/Device/Inc/bmi088.h"
+ARM GAS  C:\Users\FAKESK~1\AppData\Local\Temp\cc1DVUac.s 			page 3
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 bsp_mcu.c
+C:\Users\FAKESK~1\AppData\Local\Temp\cc1DVUac.s:20     .text.MCU_Init:00000000 $t
+C:\Users\FAKESK~1\AppData\Local\Temp\cc1DVUac.s:26     .text.MCU_Init:00000000 MCU_Init
+
+UNDEFINED SYMBOLS
+Bsp_Tim_Init
+BSP_USART_Init
+BMI088_Init
