@@ -1,0 +1,15 @@
+*** Using Compiler 'V5.06 update 7 (build 960)', folder: 'D:\Keil\Core\ARM\ARMCC\Bin'
+Build target 'Steering_Wheel'
+compiling Motor.c...
+../BSP/Inc/bsp_can.h(25): warning:  #1-D: last line of file ends without a newline
+  #endif
+../Device/Inc/Motor.h(62): warning:  #1-D: last line of file ends without a newline
+  #endif
+..\Device\Src\Motor.c(91): error:  #147-D: declaration is incompatible with "void DM_Motor_TxMessage(FDCAN_TxFrameTypeDef *, uint8_t, float, float, float, float, float)"  (declared at line 59 of "../Device/Inc/Motor.h")
+  void DM_Motor_TxMessage(FDCAN_TxFrameTypeDef *TxFrame,DM_Motor_Info_Typedef *DM_Motor,float Postion, float Velocity, float KP, float KD, float Torque){
+..\Device\Src\Motor.c(149): warning:  #1-D: last line of file ends without a newline
+  }
+..\Device\Src\Motor.c: 3 warnings, 1 error
+"Steering_Wheel\Steering_Wheel.axf" - 1 Error(s), 3 Warning(s).
+Target not created.
+Build Time Elapsed:  00:00:06
