@@ -1,0 +1,17 @@
+.\hal_template\segger_sysview_config_freertos.o: ..\SystemView_FreeRTOSv10\FreeRTOSV10\Config\Cortex-M\SEGGER_SYSVIEW_Config_FreeRTOS.c
+.\hal_template\segger_sysview_config_freertos.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h
+.\hal_template\segger_sysview_config_freertos.o: D:\keil5+\Core\ARM\ARMCC\Bin\..\include\stddef.h
+.\hal_template\segger_sysview_config_freertos.o: D:\keil5+\Core\ARM\ARMCC\Bin\..\include\stdint.h
+.\hal_template\segger_sysview_config_freertos.o: ../Core/Inc/FreeRTOSConfig.h
+.\hal_template\segger_sysview_config_freertos.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/projdefs.h
+.\hal_template\segger_sysview_config_freertos.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/portable.h
+.\hal_template\segger_sysview_config_freertos.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/deprecated_definitions.h
+.\hal_template\segger_sysview_config_freertos.o: ../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F/portmacro.h
+.\hal_template\segger_sysview_config_freertos.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/mpu_wrappers.h
+.\hal_template\segger_sysview_config_freertos.o: ../SystemView_FreeRTOSv10/SEGGER/SEGGER_SYSVIEW.h
+.\hal_template\segger_sysview_config_freertos.o: ../SystemView_FreeRTOSv10/SEGGER/SEGGER.h
+.\hal_template\segger_sysview_config_freertos.o: D:\keil5+\Core\ARM\ARMCC\Bin\..\include\stdarg.h
+.\hal_template\segger_sysview_config_freertos.o: ../SystemView_FreeRTOSv10/Config/Global.h
+.\hal_template\segger_sysview_config_freertos.o: ../SystemView_FreeRTOSv10/SEGGER/SEGGER_SYSVIEW_ConfDefaults.h
+.\hal_template\segger_sysview_config_freertos.o: ../SystemView_FreeRTOSv10/Config/SEGGER_SYSVIEW_Conf.h
+.\hal_template\segger_sysview_config_freertos.o: ../SystemView_FreeRTOSv10/Config/SEGGER_RTT_Conf.h
