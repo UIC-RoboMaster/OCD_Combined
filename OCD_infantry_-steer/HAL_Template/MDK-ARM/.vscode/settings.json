@@ -1,0 +1,27 @@
+{
+    "files.associations": {
+        "*.md": "a51",
+        "ins_task.h": "c",
+        "stdint.h": "c",
+        "pid.h": "c",
+        "chassis_task.h": "c",
+        "string.h": "c",
+        "iostream": "c",
+        "referee_system.h": "c",
+        "rls.h": "c",
+        "bsp_can.h": "c",
+        "remote_control.h": "c",
+        "motor.h": "c",
+        "comm.h": "c",
+        "bsp_uart.h": "c",
+        "crc.h": "c",
+        "bmi088.h": "c",
+        "lpf.h": "c",
+        "ramp.h": "c",
+        "bsp_pwm.h": "c",
+        "config.h": "c",
+        "ui.h": "c"
+    },
+    "C_Cpp.errorSquiggles": "disabled",
+    "marscode.chatLanguage": "cn"
+}
